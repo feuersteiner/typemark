@@ -43,3 +43,39 @@ Names match `[a-z][a-z0-9-]*`, followed immediately by a colon and at least one 
 `items`, `layout`, `table`, and `list` are reserved structural names; unknown structural values are errors. Untyped non-document sections may carry text data properties such as `@owner: Bob`, without layout or styling effects. Typed items accept only declared fields and permitted structural declarations.
 
 A column-zero `@` line outside an opening property block is an error; write `\@` for a literal start. Property-looking lines inside code fences remain code.
+
+## 3. Collections and schemas
+
+`@items: card` names a local type; `@card: ...` supplies its schema. Both must appear together. Type names follow the property-name grammar and cannot be structural names, `title`, `desc`, or `version`. A schema property cannot collide with another property role on its owning section: document metadata (including `author` and profile names) or an outer schema's fields. `author` remains valid as an item field. Names such as `card` and `task` do not import predefined fields.
+
+Every direct child is an item governed by that schema. Introductory content may precede the first item; subsequent content follows heading ownership, with no collection footer. Empty collections are valid. Bullets are not collection items. Nested sections are additional item content, not siblings or sources of parent fields. Nested collections declare their own schemas. Level-six sections cannot declare collections or tables.
+
+Each field declares exactly one base type, followed by space-separated rules:
+
+```text
+name(type rule rule)
+name?(type rule rule)
+```
+
+Field names use the property-name grammar. Declarations and their inner tokens are separated by one or more ASCII spaces, with no padding inside parentheses; tabs are invalid. `?` means optional; otherwise the field is required. Rules may be omitted. Declaration order defines field and table-column order. Bare fields, empty parentheses, multiple base types, duplicate fields/rules, commas, and unknown tokens are errors.
+
+| Type | Value contract |
+| --- | --- |
+| `text` | Nonempty literal text; preserve markup characters and backslashes |
+| `markdown` | Nonempty inline content using canonical formatting |
+| `number` | Exact finite decimal without units or exponent |
+| `boolean` | Exactly `true` or `false` |
+| `link` | Exactly one `[label](destination)` |
+| `image` | Exactly one `![alternative text](destination)` |
+
+Numbers match `-?(0|[1-9][0-9]*)(\.[0-9]+)?`.
+
+Types never follow from field names: `thumb(image)` and `portrait(image)` use the same mechanism. Link/image fields cannot contain bare URLs or surrounding prose. Labels, alternative text, and destinations must be nonempty. Link labels use inline Markdown and must yield text. Image alternative text decodes punctuation escapes but does not interpret formatting.
+
+Every schema must declare required `title(text)`, optionally with compatible rules. Its value is extracted from the item's inline-parsed heading: discard formatting wrappers, retain text, code content, and link-label text, omit images, then trim outer spaces/tabs. Thus `**Alpha**` and `[Alpha](https://example.com)` both yield `Alpha`; an image-only heading is invalid. This extraction also defines whether a paragraph contains text. Properties of type `text` instead retain their trimmed literal value.
+
+`desc` may only be declared as `desc(markdown)` or `desc?(markdown)`. Its source is the first direct body paragraph containing text, excluding image-only paragraphs and paragraphs in quotes, lists, or child sections. `@desc` is invalid. All other fields come from properties.
+
+Later paragraphs, images, and nested sections remain additional content. Renderers must preserve it and make it accessible when compact views omit it. Required values cannot be blank. Optional means absent; a supplied value must satisfy its type and rules. `null` has no special meaning: it is valid text, but is not an absent value.
+
+Structural names and `version` cannot be fields. Nested collections may add structural declarations if property roles do not collide. Undeclared properties are errors; parent properties cannot supply missing fields.
