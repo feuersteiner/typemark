@@ -79,3 +79,16 @@ Every schema must declare required `title(text)`, optionally with compatible rul
 Later paragraphs, images, and nested sections remain additional content. Renderers must preserve it and make it accessible when compact views omit it. Required values cannot be blank. Optional means absent; a supplied value must satisfy its type and rules. `null` has no special meaning: it is valid text, but is not an absent value.
 
 Structural names and `version` cannot be fields. Nested collections may add structural declarations if property roles do not collide. Undeclared properties are errors; parent properties cannot supply missing fields.
+
+## 4. Rules and uniqueness
+
+Rules validate without rewriting values. Unknown rules are errors; executable validators and additional case formats are outside this draft.
+
+| Rule | Types | Requirement |
+| --- | --- | --- |
+| `kebab` | `text` | Match `[a-z0-9]+(-[a-z0-9]+)*` exactly |
+| `unique` | `text`, `number`, `boolean`, `link`, `image` | No equal supplied values among sibling items |
+
+For example, `slug(text kebab unique)` requires kebab-case text distinct within its collection. Applying `kebab` to another type is a schema error.
+
+Uniqueness compares case-sensitive text from the defined field source; exact decimal values (`1` equals `1.00`, `-0` equals `0`); booleans; or parsed link/image destinations after punctuation escapes. Labels and alternative text do not count. Destinations compare exactly, without percent decoding, fetching, filesystem resolution, case folding, or URL normalization. Missing optional values do not collide. Scope is one collection or table; separate, parent, and nested collections are independent. Fields without `unique` allow duplicates; `markdown` cannot be unique.
