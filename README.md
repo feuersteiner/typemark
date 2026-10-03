@@ -92,3 +92,19 @@ Rules validate without rewriting values. Unknown rules are errors; executable va
 For example, `slug(text kebab unique)` requires kebab-case text distinct within its collection. Applying `kebab` to another type is a schema error.
 
 Uniqueness compares case-sensitive text from the defined field source; exact decimal values (`1` equals `1.00`, `-0` equals `0`); booleans; or parsed link/image destinations after punctuation escapes. Labels and alternative text do not count. Destinations compare exactly, without percent decoding, fetching, filesystem resolution, case folding, or URL normalization. Missing optional values do not collide. Scope is one collection or table; separate, parent, and nested collections are independent. Fields without `unique` allow duplicates; `markdown` cannot be unique.
+
+## 5. Layout
+
+`@layout` arranges direct child sections in source order:
+
+| Value | Arrangement |
+| --- | --- |
+| `row` | Horizontal |
+| `column` | Vertical; default |
+| `grid(x, y)` | `x` columns, `y` rows; left to right, then top to bottom |
+
+Both dimensions match `[1-9][0-9]*`. Write one space after the comma: `grid(2, 3)`. Fewer than `x * y` children leave empty positions; more is an error, without resizing, pagination, or overflow. Row and column have no child-count limit. A layout without children is valid. Bare `grid`, nonpositive dimensions, `list`, and `table` are invalid layout values.
+
+Collection items are those same direct children. Introductory content precedes the arrangement. Layout never arranges words, paragraphs, or list entries. Tables cannot declare layout, but a parent may arrange a table section alongside others. Pixels, spacing, colors, fonts, borders, and positions are outside core layout.
+
+Renderers may offer temporary source-preserving overrides using this vocabulary and validating capacity. Layout changes preserve field requirements, values, identity, and source order.
