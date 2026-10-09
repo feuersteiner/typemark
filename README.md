@@ -108,3 +108,24 @@ Both dimensions match `[1-9][0-9]*`. Write one space after the comma: `grid(2, 3
 Collection items are those same direct children. Introductory content precedes the arrangement. Layout never arranges words, paragraphs, or list entries. Tables cannot declare layout, but a parent may arrange a table section alongside others. Pixels, spacing, colors, fonts, borders, and positions are outside core layout.
 
 Renderers may offer temporary source-preserving overrides using this vocabulary and validating capacity. Layout changes preserve field requirements, values, identity, and source order.
+
+## 6. Tables
+
+`@table` declares a typed column schema. Direct child headings supply rows; properties supply cells using the same field rules as collections. Fragment:
+
+```md
+## Tasks
+@table: title(text) owner(text) status(text)
+
+### Write proposal
+@owner: Alice
+@status: Draft
+
+### Review budget
+@owner: Bob
+@status: Ready
+```
+
+Column order follows the schema; headers equal field names. The heading supplies `title`; a description paragraph supplies `desc` when declared. Every required cell must be supplied; absent optional cells are empty. Types and uniqueness apply normally.
+
+A table cannot declare `@items`, `@layout`, or `@list`. Introductory content is allowed before the first row, with default bullet mode for lists. Rows contain only declared cells: their sole permitted body block is one text-containing paragraph for a declared `desc`. Extra blocks, nested sections, and structural declarations on rows are errors. Empty tables retain headers. Merged cells, hidden columns, formulas, and cell styling are outside core.
