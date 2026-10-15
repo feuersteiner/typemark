@@ -129,3 +129,31 @@ Renderers may offer temporary source-preserving overrides using this vocabulary 
 Column order follows the schema; headers equal field names. The heading supplies `title`; a description paragraph supplies `desc` when declared. Every required cell must be supplied; absent optional cells are empty. Types and uniqueness apply normally.
 
 A table cannot declare `@items`, `@layout`, or `@list`. Introductory content is allowed before the first row, with default bullet mode for lists. Rows contain only declared cells: their sole permitted body block is one text-containing paragraph for a declared `desc`. Extra blocks, nested sections, and structural declarations on rows are errors. Empty tables retain headers. Merged cells, hidden columns, formulas, and cell styling are outside core.
+
+## 7. Lists
+
+Every entry uses `- `; its section declares the mode:
+
+| Property | Entry | Behavior |
+| --- | --- | --- |
+| `@list: bullets` | `- Item` | Bullets; default |
+| `@list: numbered` | `- Item` | Generated numbers starting at 1 in source order |
+| `@list: check` | `- [ ] Item` / `- [x] Item` | Independent unchecked/checked states |
+| `@list: radio` | `- [ ] Item` / `- [x] Item` | At most one selected sibling per group |
+
+Fragment:
+
+```md
+## Priority
+@list: radio
+
+- [ ] Normal
+- [x] High
+- [ ] Urgent
+```
+
+Every entry requires nonempty textual content. Check/radio entries require exactly `[ ] ` or `[x] ` before that content. Bare `-`, missing state/text, and `- [x]Item` are errors. Zero radio selections is valid. Writable renderers must clear the previous sibling selection atomically when selecting another.
+
+`@list` applies to every list in that section, including nested lists, without inheriting into child sections; it requires at least one directly owned list. Different modes need separate sections. A blank line or non-list block ends a contiguous list group. Root entries start at column zero; nested entries indent with exactly two ASCII spaces per level, without tabs or skipped levels. Each parent's child entries form a sibling group; nested descendants do not split their parent's group. Radio selection is independent per group; numbering restarts at 1 per group. Entries occupy one physical line of inline Markdown and cannot own properties.
+
+Alternate CommonMark list markers (`*`, `+`, and numeric markers) are errors. Leading `[ ]`, `[x]`, `[X]`, `( )`, and `(x)` are reserved state tokens; only the first two are valid, in check/radio modes. Escape a leading token for literal text. List modes and states do not declare layout or styling.
