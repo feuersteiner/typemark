@@ -157,3 +157,35 @@ Every entry requires nonempty textual content. Check/radio entries require exact
 `@list` applies to every list in that section, including nested lists, without inheriting into child sections; it requires at least one directly owned list. Different modes need separate sections. A blank line or non-list block ends a contiguous list group. Root entries start at column zero; nested entries indent with exactly two ASCII spaces per level, without tabs or skipped levels. Each parent's child entries form a sibling group; nested descendants do not split their parent's group. Radio selection is independent per group; numbering restarts at 1 per group. Entries occupy one physical line of inline Markdown and cannot own properties.
 
 Alternate CommonMark list markers (`*`, `+`, and numeric markers) are errors. Leading `[ ]`, `[x]`, `[X]`, `( )`, and `(x)` are reserved state tokens; only the first two are valid, in check/radio modes. Escape a leading token for literal text. List modes and states do not declare layout or styling.
+
+## 8. Canonical Markdown
+
+Retained constructs follow [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/) with the overrides below. Explicitly excluded constructs produce diagnostics. Other punctuation stays literal: `2 * 3`, `file_name.txt`, `[draft]`, and `x^2` are prose. Syntax scanning excludes code, literal `text` properties, destinations, and image alternative text except for their stated rules. Repository documentation is ordinary Markdown; only examples presented as Typemark source follow these restrictions. Examples without a document title are fragments.
+
+### Inline syntax
+
+| Operation | Spelling |
+| --- | --- |
+| Bold | `**text**` |
+| Italic | `*text*` |
+| Underline | `__text__` |
+| Code | Backtick delimiters |
+| Link | `[label](destination)` |
+| Image | `![alternative text](destination)` |
+
+Bold/italic use CommonMark's double/single-asterisk rules; underline uses double-underscore delimiter rules with underline meaning. Single-underscore emphasis is invalid. Formats may nest, but cannot cross, self-nest redundantly, or enclose empty/whitespace-only content. Unescaped runs eligible to open or close formatting under those flanking rules must match; asterisk runs longer than three and underscore runs of three or more are invalid formatting candidates. Noncandidate punctuation stays literal.
+
+Formats sharing an exact span must nest bold → underline → italic: `**__*text*__**`. For coextensive bold/italic, `***text***` parses as bold outside italic; other delimiter-order aliases are invalid. Partial spans retain ordinary delimiter matching: `*alpha **beta***` is italic containing bold on `beta`; `***alpha** beta*` is italic containing bold on `alpha`. `**Important: *review* this**` is also valid.
+
+Links cannot contain links or images. Use exactly `](destination)`, without angle wrappers, padding, whitespace, or title strings. Literal destination parentheses require backslash escapes; parsed destinations decode punctuation escapes once. Reference links and autolinks are errors; bare URLs remain unlinked text.
+
+Backslash escapes one ASCII punctuation character; escape literal markup where it would form a construct. Escapes do not activate inside code. Code spans follow CommonMark content rules and use the smallest positive backtick-run length absent from their content. Raw HTML and CommonMark named/numeric character references are errors in Markdown contexts, including destinations and image alternative text; use literal Unicode or punctuation escapes. Matched `~~…~~` and `==…==` with nonempty same-line content are rejected extension forms. No other annotation syntax is recognized.
+
+### Blocks
+
+- Headings, lists, and tables use only the forms above; Setext headings are errors. Reject pipe syntax: a line starting and ending with unescaped `|`, or a delimiter row of two or more `:?-+:?` cells separated by pipes, with optional spaces and outer pipes.
+- Paragraphs are blank-line separated; soft wraps become spaces. End-of-line backslash is the only explicit hard break; two trailing spaces do not create one.
+- Every block-quote line starts with `> `; an empty quoted line separates paragraphs. After removing that one prefix, only inline paragraphs are allowed. Unescaped headings, properties, lists, nested quotes, and fences are errors; quotes create no sections or list groups. Lazy continuation is invalid.
+- Code blocks use matching column-zero backtick fences. Fence length is the smallest length of at least three greater than any content backtick run. An optional language identifier matching `[a-z][a-z0-9-]*` immediately follows the opening fence; the closing fence contains only its delimiter. Fenced content is literal. Tilde fences and indented code are errors.
+
+Thematic breaks and raw HTML blocks recognized by CommonMark are errors. Only the operations defined here are interpreted; punctuation is not scanned for unspecified extensions.
