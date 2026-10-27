@@ -189,3 +189,11 @@ Backslash escapes one ASCII punctuation character; escape literal markup where i
 - Code blocks use matching column-zero backtick fences. Fence length is the smallest length of at least three greater than any content backtick run. An optional language identifier matching `[a-z][a-z0-9-]*` immediately follows the opening fence; the closing fence contains only its delimiter. Fenced content is literal. Tilde fences and indented code are errors.
 
 Thematic breaks and raw HTML blocks recognized by CommonMark are errors. Only the operations defined here are interpreted; punctuation is not scanned for unspecified extensions.
+
+## 9. References
+
+Links accept `https://` URIs with nonempty hosts under [RFC 3986](https://www.rfc-editor.org/rfc/rfc3986), `mailto:` URIs under [RFC 6068](https://www.rfc-editor.org/rfc/rfc6068), or relative file paths. Images accept only HTTPS or relative file paths. Other schemes are invalid.
+
+Relative paths use RFC 3986 `path-noscheme`: slash-separated, without a leading slash, query, or fragment. Percent escapes must decode once to valid UTF-8 for file lookup; decoded separators, backslashes, and NUL are invalid within segments. Thus `images/site%20plan.png` names `images/site plan.png`; `//host/path` and `plan.pdf#budget` are invalid. Resolve from the source file's directory. Files must exist when source location and filesystem are available; otherwise report incomplete reference checking. Packaged assets, anchors, and stable IDs need separate specifications.
+
+Remote references are syntax-checked without fetching or proving availability. Renderers report unavailable assets. Reference checks are separate from type and uniqueness checks.
