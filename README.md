@@ -197,3 +197,16 @@ Links accept `https://` URIs with nonempty hosts under [RFC 3986](https://www.rf
 Relative paths use RFC 3986 `path-noscheme`: slash-separated, without a leading slash, query, or fragment. Percent escapes must decode once to valid UTF-8 for file lookup; decoded separators, backslashes, and NUL are invalid within segments. Thus `images/site%20plan.png` names `images/site plan.png`; `//host/path` and `plan.pdf#budget` are invalid. Resolve from the source file's directory. Files must exist when source location and filesystem are available; otherwise report incomplete reference checking. Packaged assets, anchors, and stable IDs need separate specifications.
 
 Remote references are syntax-checked without fetching or proving availability. Renderers report unavailable assets. Reference checks are separate from type and uniqueness checks.
+
+## 10. Validation and tooling
+
+Editor diagnostics, CLI validation, previews, and export must share one parser, source-located tree, and validator covering ownership, schemas, field sources, types/rules, layouts, tables, lists, and references.
+
+The LSP must provide:
+
+- Diagnostics for violations of the rules above, including missing/duplicate titles, misplaced/duplicate properties, hierarchy, schema/field/type/rule errors, invalid values, uniqueness conflicts, noncanonical syntax, layout capacity, and selection state.
+- Completion for types, compatible rules, structural properties/values, and current collection fields.
+- Source ranges on invalid values; missing fields point to item headings; duplicates identify both occurrences.
+- Explicit edit actions to insert missing property placeholders, canonicalize spellings, or apply formatting suggestions. Placeholders do not satisfy validation; fixes never apply silently.
+
+Invalid drafts may preview with visible diagnostics. Export and publishing must fail on validation errors. Incomplete reference checks must be distinguished from a successful full check. Tools must not invent values, inherit missing fields, rewrite silently, or change selection state inconsistently.
