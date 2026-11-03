@@ -1,5 +1,7 @@
 # Typemark
 
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/BvNZXkmed2)
+
 Markdown with native properties, typed sections, and layout declarations.
 
 ```md
