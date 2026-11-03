@@ -210,3 +210,7 @@ The LSP must provide:
 - Explicit edit actions to insert missing property placeholders, canonicalize spellings, or apply formatting suggestions. Placeholders do not satisfy validation; fixes never apply silently.
 
 Invalid drafts may preview with visible diagnostics. Export and publishing must fail on validation errors. Incomplete reference checks must be distinguished from a successful full check. Tools must not invent values, inherit missing fields, rewrite silently, or change selection state inconsistently.
+
+## 11. Remaining work
+
+Before implementation: machine-readable grammar and conformance fixtures, exact source-preserving serialization, stable IDs/references, media packaging, and version migration. Fixtures must exercise these rules; no checks exist yet. Document/deck profiles, application forms, page formats, export, and themes remain separate and cannot add alternate core spellings or property-ownership rules.
