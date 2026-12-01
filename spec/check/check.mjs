@@ -184,9 +184,23 @@ function checkTree(where, result, src) {
     if (s > e || e > len) fail(where, `${what}: range ${s}-${e} outside source of ${len} bytes`);
     return [s, e];
   };
+  // member order outside typed nodes
+  const keysAre = (obj, keys, what) => {
+    if (JSON.stringify(Object.keys(obj)) !== JSON.stringify(keys)) fail(where, `${what}: members must be ${keys.join(", ")} in that order`);
+  };
+  keysAre(result, ["document", "diagnostics"], "output");
+  const rangeOrder = (v) => {
+    if (Array.isArray(v)) v.forEach(rangeOrder);
+    else if (v && typeof v === "object") {
+      if ("start" in v && "end" in v && Object.keys(v).length === 2) keysAre(v, ["start", "end"], "range");
+      Object.values(v).forEach(rangeOrder);
+    }
+  };
+  rangeOrder(result);
   // diagnostics
   let prev = null;
   for (const d of result.diagnostics) {
+    keysAre(d, Object.keys(schema.$defs.diagnostic.properties), `diagnostic ${d.code}`);
     const spec = codes.get(d.code);
     if (!spec) {
       fail(where, `unknown diagnostic code '${d.code}'`);
