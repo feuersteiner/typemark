@@ -162,7 +162,6 @@
                       },
                       "src": "images/photo.png",
                       "alt": "Ann smiling",
-                      "title": null,
                       "width": "640",
                       "height": "480"
                     }
@@ -200,7 +199,6 @@
                       },
                       "src": "images/photo.png",
                       "alt": "Ann smiling",
-                      "title": null,
                       "width": "640",
                       "height": "480"
                     }
@@ -250,7 +248,6 @@
                       },
                       "src": "images/photo.png",
                       "alt": null,
-                      "title": null,
                       "width": null,
                       "height": "200"
                     }
@@ -288,7 +285,6 @@
                       },
                       "src": "images/photo.png",
                       "alt": null,
-                      "title": null,
                       "width": null,
                       "height": "200"
                     }

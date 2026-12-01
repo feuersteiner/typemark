@@ -3,7 +3,7 @@
     {
       "code": "unsupported-encoding",
       "severity": "error",
-      "message": "The source is not UTF-8: it starts with a UTF-16 byte order mark.",
+      "message": "The source is not UTF-8: it starts with a UTF-16 or UTF-32 byte order mark.",
       "parameters": []
     },
     {

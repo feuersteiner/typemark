@@ -8,7 +8,7 @@ Fixtures shared by every Typemark implementation layer: the core, the CLI, the W
 - `fixtures/images/` and `fixtures/docs/` are files that fixtures reference.
 - `index.json` maps every rule ID to its valid and invalid fixtures.
 
-Each fixture is processed with its own directory as the reference root and with a file system. Outputs must match the expected files byte for byte.
+Each fixture is processed with its own directory as the reference root, with a file system unless `index.json` sets `"fileSystem": false` for it under `options` (spec section 18.2). Outputs must match the expected files byte for byte.
 
 Check the fixtures and the spec files from the repository root:
 

@@ -38,7 +38,7 @@ atx-heading-line = 0*3SP 1*6"#" [ WSP *line-char ]
 ; ---------------------------------------------------------------------------
 ; Properties (PROP-1, PROP-3, ENC-4)
 
-property-line   = "@" property-name ":" 1*SP property-value *WSP
+property-line   = "@" property-name ":" 1*WSP property-value *WSP
 property-name   = lc-alpha *( lc-alpha / DIGIT / "-" )
 property-value  = value-char *( *WSP value-char )
 value-char      = %x01-08 / %x0B-0C / %x0E-1F / %x21-D7FF / %xE000-10FFFF
@@ -51,8 +51,8 @@ lc-alpha        = %x61-7A
 ; Structural values (SCH-1, SCH-2, LAY-1, LST-1)
 
 type-name       = property-name
-schema          = field-decl *( 1*SP field-decl )
-field-decl      = field-name [ "?" ] "(" identifier *( 1*SP identifier ) ")"
+schema          = field-decl *( 1*WSP field-decl )
+field-decl      = field-name [ "?" ] "(" identifier *( 1*WSP identifier ) ")"
                   ; the first identifier is the field type, the rest are rules
 field-name      = property-name
 identifier      = property-name
