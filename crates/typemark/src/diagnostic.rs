@@ -66,7 +66,7 @@ macro_rules! codes {
 }
 
 codes! {
-    UnsupportedEncoding => "unsupported-encoding", Error, "The source is not UTF-8: it starts with a UTF-16 byte order mark.";
+    UnsupportedEncoding => "unsupported-encoding", Error, "The source is not UTF-8: it starts with a UTF-16 or UTF-32 byte order mark.";
     InvalidUtf8 => "invalid-utf8", Error, "Invalid UTF-8 byte sequence.";
     MissingTitle => "missing-title", Error, "The document has no level-one heading.";
     ContentBeforeTitle => "content-before-title", Error, "Content appears before the document title; the first line must start the level-one heading.";
