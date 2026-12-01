@@ -64,7 +64,6 @@ export function renderHtml(result) {
         break;
       case "image":
         lit(`<img class="typemark-image" src="${escapeHtml(n.src)}" alt="${escapeHtml(n.alt ?? "")}"`);
-        if (n.title !== null) lit(` title="${escapeHtml(n.title)}"`);
         if (n.width !== null) lit(` width="${n.width}"`);
         if (n.height !== null) lit(` height="${n.height}"`);
         lit(" />");

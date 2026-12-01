@@ -8,7 +8,10 @@
 //   disagrees with an example in spec/grammar-tests.json;
 // - spec/diagnostics.json or spec/rules.json is malformed or inconsistent;
 // - a rule lacks a valid or an invalid fixture (a definition lacks a valid one);
-// - an index entry points to a missing file, or a fixture is not indexed;
+// - an index entry points to a missing file, a fixture is not indexed, or an
+//   index option is unknown;
+// - a diagnostic code appears in no fixture, or the file-system option of a
+//   fixture disagrees with its REF-4 diagnostics;
 // - an expected JSON file does not validate against spec/tree.schema.json, is
 //   not in canonical serialization, or breaks a range invariant;
 // - a diagnostic code is not in spec/diagnostics.json, or its severity or
@@ -124,7 +127,7 @@ const indexed = new Set();
 for (const id of Object.keys(index.rules)) if (!ruleIds.has(id)) fail("tests/conformance/index.json", `unknown rule '${id}'`);
 
 function sourceText(bytes) {
-  if ((bytes[0] === 0xfe && bytes[1] === 0xff) || (bytes[0] === 0xff && bytes[1] === 0xfe)) return Buffer.alloc(0);
+  if ((bytes[0] === 0xfe && bytes[1] === 0xff) || (bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0 && bytes[1] === 0 && bytes[2] === 0xfe && bytes[3] === 0xff)) return Buffer.alloc(0);
   let b = bytes;
   if (b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) b = b.subarray(3);
   return Buffer.from(new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(b).replace(/\0/g, "�"), "utf8");
@@ -267,23 +270,41 @@ for (const r of rules) {
     const f = loadFixture(name);
     if (f && f.result.diagnostics.length > 0) fail(where, `valid fixture ${name} has diagnostics`);
   }
+  const errorCodes = r.codes.filter((c) => codes.has(c) && codes.get(c).severity === "error");
+  let errorSeen = false;
   for (const name of entry.invalid) {
     indexed.add(name);
     const f = loadFixture(name);
     if (f && !r.codes.some((c) => f.codes.has(c))) fail(where, `invalid fixture ${name} has no diagnostic of this rule (${r.codes.join(", ")})`);
-    if (f && !f.result.diagnostics.some((d) => d.severity === "error")) fail(where, `invalid fixture ${name} has no error`);
+    if (f && f.result.diagnostics.some((d) => d.severity === "error" && errorCodes.includes(d.code))) errorSeen = true;
   }
+  if (errorCodes.length > 0 && entry.invalid.length > 0 && !errorSeen) fail(where, "no invalid fixture has an error of this rule");
 }
 for (const f of fs.readdirSync(FIX)) {
   const m = /^(.*)\.(tmd|json|html)$/.exec(f);
   if (!m) continue;
   if (!indexed.has(m[1])) fail("tests/conformance", `${f} is not referenced by index.json`);
 }
+// options and file-system consistency
+const options = index.options || {};
+for (const [name, opt] of Object.entries(options)) {
+  const where = `tests/conformance/index.json options ${name}`;
+  if (!indexed.has(name)) fail(where, "option for a fixture that is not indexed");
+  for (const [k, v] of Object.entries(opt)) {
+    if (k !== "fileSystem" || typeof v !== "boolean") fail(where, `unknown option ${k}=${JSON.stringify(v)}`);
+  }
+}
+const usedCodes = new Set();
 for (const [name, info] of loaded) {
   if (!info) continue;
   if (info.result.diagnostics.length === 0) validCount++;
   else invalidCount++;
+  for (const c of info.codes) usedCodes.add(c);
+  const noFs = options[name] && options[name].fileSystem === false;
+  if (info.codes.has("reference-check-incomplete") && !noFs) fail(`fixture ${name}`, "reference-check-incomplete in a fixture that runs with a file system");
+  if (noFs && (info.codes.has("reference-outside-root") || info.codes.has("reference-not-found"))) fail(`fixture ${name}`, "a fixture without a file system cannot report REF-3 or REF-4 errors");
 }
+for (const c of codes.keys()) if (!usedCodes.has(c)) fail("tests/conformance", `diagnostic code '${c}' appears in no fixture`);
 
 // ---------------------------------------------------------------- report
 const kinds = { rule: 0, definition: 0 };
