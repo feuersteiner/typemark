@@ -16,6 +16,12 @@ use crate::source::{line_of, Line};
 pub(crate) const NONE: usize = usize::MAX;
 const CODE_INDENT: usize = 4;
 
+/// The deepest a block can be nested. CommonMark sets no limit, but every
+/// tree must stay shallow enough to walk, serialise and drop recursively on
+/// a small stack (WASM). A container start that would nest deeper is not
+/// recognised, so its line continues as text. Real documents never get near.
+pub(crate) const MAX_BLOCK_DEPTH: usize = 64;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     Document,
@@ -88,6 +94,8 @@ pub(crate) struct Block {
     pub destination: String,
     pub title: Option<String>,
     pub end_off: usize,
+    /// Nesting depth: 0 for the document.
+    pub depth: usize,
 }
 
 impl Block {
@@ -119,6 +127,7 @@ impl Block {
             destination: String::new(),
             title: None,
             end_off: 0,
+            depth: 0,
         }
     }
 }
@@ -457,6 +466,7 @@ impl<'a> Parser<'a> {
         }
         b.start_off = self.line_start() + p0;
         b.last_line = self.line_number - 1;
+        b.depth = self.blocks[self.tip].depth + 1;
         self.blocks.push(b);
         let id = self.blocks.len() - 1;
         self.append_child(self.tip, id);
@@ -578,58 +588,58 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// Removes the link reference definitions at the start of a paragraph's
+    /// content, inserting a definition block before the paragraph for each.
     fn extract_definitions(&mut self, node: usize) {
-        while self.blocks[node].content.starts_with('[') {
-            let Some(r) = parse_reference(&self.blocks[node].content) else {
+        let mut offset = 0;
+        let mut found = false;
+        loop {
+            let b = &self.blocks[node];
+            let rest = &b.content[offset..];
+            if !rest.starts_with('[') {
+                break;
+            }
+            let Some(r) = parse_reference(rest) else {
                 break;
             };
-            self.extract_definition(node, r.consumed, r.raw_label, r.destination, r.title);
-        }
-    }
-
-    fn extract_definition(
-        &mut self,
-        node: usize,
-        pos: usize,
-        raw_label: String,
-        destination: String,
-        title: Option<String>,
-    ) {
-        let (start, last) = {
-            let b = &self.blocks[node];
             let bytes = b.content.as_bytes();
-            let mut k = pos.saturating_sub(1).min(b.map.len().saturating_sub(1));
-            while k > 0 && (b.map[k].nl || is_space_or_tab(bytes[k])) {
+            let end = offset + r.consumed;
+            let mut k = end.saturating_sub(1).min(b.map.len().saturating_sub(1));
+            while k > offset && (b.map[k].nl || is_space_or_tab(bytes[k])) {
                 k -= 1;
             }
-            (
-                b.map.first().map_or(0, |m| m.s),
-                b.map.get(k).map_or(0, |m| m.s),
-            )
-        };
-        let line = line_of(self.lines, last);
-        let mut def = Block::new(Kind::Definition);
-        def.open = false;
-        def.start_off = start;
-        def.end_off = self.lines.get(line).map_or(start, |l| l.end);
-        def.start_line = self.blocks[node].start_line;
-        def.end_line = line + 1;
-        def.last_line = line;
-        def.label = raw_label[1..raw_label.len() - 1].to_string();
-        def.destination = destination.clone();
-        def.title = title.clone().filter(|t| !t.is_empty());
-        self.refs.push(RefDef {
-            key: normalize_label(&raw_label),
-            start,
-            destination,
-            title,
-        });
-        self.blocks.push(def);
-        let id = self.blocks.len() - 1;
-        self.insert_before(node, id);
+            let start = b.map.get(offset).map_or(0, |m| m.s);
+            let line = line_of(self.lines, b.map.get(k).map_or(start, |m| m.s));
+            let mut def = Block::new(Kind::Definition);
+            def.open = false;
+            def.start_off = start;
+            def.end_off = self.lines.get(line).map_or(start, |l| l.end);
+            def.start_line = line_of(self.lines, start) + 1;
+            def.end_line = line + 1;
+            def.last_line = line;
+            def.depth = b.depth;
+            def.label = r.raw_label[1..r.raw_label.len() - 1].to_string();
+            def.destination = r.destination.clone();
+            def.title = r.title.clone().filter(|t| !t.is_empty());
+            self.refs.push(RefDef {
+                key: normalize_label(&r.raw_label),
+                start,
+                destination: r.destination,
+                title: r.title,
+            });
+            self.blocks.push(def);
+            let id = self.blocks.len() - 1;
+            self.insert_before(node, id);
+            offset = end;
+            found = true;
+        }
+        if !found {
+            return;
+        }
+        let lines = self.lines;
         let b = &mut self.blocks[node];
-        b.content = b.content[pos..].to_string();
-        b.map = b.map.split_off(pos.min(b.map.len()));
+        b.content = b.content[offset..].to_string();
+        b.map = b.map.split_off(offset.min(b.map.len()));
         let q = b
             .content
             .bytes()
@@ -638,7 +648,7 @@ impl<'a> Parser<'a> {
         if let Some(m) = b.map.get(q) {
             let s = m.s;
             b.start_off = s;
-            b.start_line = line_of(self.lines, s) + 1;
+            b.start_line = line_of(lines, s) + 1;
         }
     }
 
@@ -810,7 +820,7 @@ impl<'a> Parser<'a> {
 
     fn try_start(&mut self, which: usize, container: usize) -> u8 {
         match which {
-            0 => self.start_block_quote(),
+            0 => self.start_block_quote(container),
             1 => self.start_atx_heading(),
             2 => self.start_fenced_code(),
             3 => self.start_html_block(container),
@@ -821,8 +831,11 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn start_block_quote(&mut self) -> u8 {
-        if self.indented || peek(self.current, self.next_nonspace) != Some(b'>') {
+    fn start_block_quote(&mut self, container: usize) -> u8 {
+        if self.indented
+            || peek(self.current, self.next_nonspace) != Some(b'>')
+            || self.blocks[container].depth + 1 > MAX_BLOCK_DEPTH
+        {
             return 0;
         }
         self.advance_next_nonspace();
@@ -971,6 +984,15 @@ impl<'a> Parser<'a> {
 
     fn start_list_item(&mut self, container: usize) -> u8 {
         if self.indented && self.blocks[container].kind != Kind::List {
+            return 0;
+        }
+        // A new item may need a new list too.
+        let levels = if self.blocks[container].kind == Kind::List {
+            1
+        } else {
+            2
+        };
+        if self.blocks[container].depth + levels > MAX_BLOCK_DEPTH {
             return 0;
         }
         let Some(data) = self.parse_list_marker(container) else {

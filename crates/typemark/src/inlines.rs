@@ -14,6 +14,14 @@ use crate::tree::{Image, Inline, Link, Range};
 
 const NONE: usize = usize::MAX;
 
+const MAX_DESTINATION_PARENS: usize = 32;
+
+/// The deepest emphasis, underline, links and images can nest. CommonMark
+/// sets no limit; like [`crate::blocks::MAX_BLOCK_DEPTH`] this keeps every
+/// tree shallow enough for recursive walks on a small stack. Delimiters or
+/// brackets that would nest deeper stay text.
+pub(crate) const MAX_INLINE_DEPTH: usize = 64;
+
 /// Where a byte of block content came from in the source text.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct MapEntry {
@@ -178,6 +186,13 @@ impl<'a> Scanner<'a> {
             {
                 self.pos += 2;
             } else if c == b'(' {
+                // CommonMark allows a limit on nested parentheses (§6.3);
+                // like cmark, allow 32 levels, which also bounds the cost of
+                // scanning unclosed destinations.
+                if open >= MAX_DESTINATION_PARENS {
+                    self.pos = save;
+                    return None;
+                }
                 self.pos += 1;
                 open += 1;
             } else if c == b')' {
@@ -339,6 +354,8 @@ struct Node {
     last: usize,
     prev: usize,
     next: usize,
+    /// 1 for a leaf, otherwise 1 more than the highest child.
+    height: usize,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -402,6 +419,7 @@ impl<'a> Parser<'a> {
                 last: NONE,
                 prev: NONE,
                 next: NONE,
+                height: 1,
             }],
             delims: Vec::new(),
             top_delim: NONE,
@@ -433,6 +451,7 @@ impl<'a> Parser<'a> {
             last: NONE,
             prev: NONE,
             next: NONE,
+            height: 1,
         });
         self.nodes.len() - 1
     }
@@ -482,6 +501,28 @@ impl<'a> Parser<'a> {
         } else if parent != NONE {
             self.nodes[parent].last = sibling;
         }
+    }
+
+    /// The greatest height among the siblings after `from` and before `to`
+    /// (`NONE` for the end), or 0.
+    fn height_between(&self, from: usize, to: usize) -> usize {
+        let mut h = 0;
+        let mut n = self.nodes[from].next;
+        while n != NONE && n != to {
+            h = h.max(self.nodes[n].height);
+            n = self.nodes[n].next;
+        }
+        h
+    }
+
+    fn children_height(&self, parent: usize) -> usize {
+        let mut h = 0;
+        let mut n = self.nodes[parent].first;
+        while n != NONE {
+            h = h.max(self.nodes[n].height);
+            n = self.nodes[n].next;
+        }
+        h
     }
 
     fn text(&mut self, literal: String, s: usize, e: usize) -> usize {
@@ -828,6 +869,10 @@ impl<'a> Parser<'a> {
                 }
                 opener = od.prev;
             }
+            if found && self.height_between(self.delims[opener].node, cd.node) >= MAX_INLINE_DEPTH {
+                // Nesting deeper would exceed the limit: leave the closer unmatched.
+                found = false;
+            }
             let old_closer = closer;
             if !found {
                 closer = cd.next;
@@ -860,6 +905,7 @@ impl<'a> Parser<'a> {
                 let e = self.nodes[closer_inl].s + use_delims;
                 self.nodes[closer_inl].s += use_delims;
                 let emph = self.new_node(kind, s, e);
+                self.nodes[emph].height = 1 + self.height_between(opener_inl, closer_inl);
                 let mut tmp = self.nodes[opener_inl].next;
                 while tmp != NONE && tmp != closer_inl {
                     let next = self.nodes[tmp].next;
@@ -1011,6 +1057,13 @@ impl<'a> Parser<'a> {
             self.text("]".to_string(), start - 1, start);
             return true;
         };
+        if self.height_between(opener.node, NONE) >= MAX_INLINE_DEPTH {
+            // Nesting deeper would exceed the limit: the bracket stays text.
+            self.remove_bracket();
+            self.pos = start;
+            self.text("]".to_string(), start - 1, start);
+            return true;
+        }
         let s = self.nodes[opener.node].s;
         let node = self.new_node(
             Kind::Link {
@@ -1030,6 +1083,7 @@ impl<'a> Parser<'a> {
         }
         self.append_child(ROOT, node);
         self.process_emphasis(opener.prev_delim);
+        self.nodes[node].height = 1 + self.children_height(node);
         self.remove_bracket();
         self.unlink(opener.node);
         if !is_image {

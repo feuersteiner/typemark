@@ -471,8 +471,12 @@ pub(crate) fn https_uri(s: &str) -> bool {
             None => (hostport, ""),
         }
     };
-    if !port.is_empty() && !(port.starts_with(':') && port[1..].bytes().all(|c| c.is_ascii_digit()))
-    {
+    // `[ ":" port ]` with `port = *DIGIT`.
+    let port_ok = match port.strip_prefix(':') {
+        Some(digits) => digits.bytes().all(|c| c.is_ascii_digit()),
+        None => port.is_empty(),
+    };
+    if !port_ok {
         return false;
     }
     let host_ok = if host.starts_with('[') {
