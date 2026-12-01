@@ -1,0 +1,7 @@
+# Doc
+
+[Guide][g], [guide][], [guide], and ![photo][p].
+
+[guide]: docs/guide.pdf "The guide"
+[g]: docs/guide.pdf
+[p]: images/photo.png

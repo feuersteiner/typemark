@@ -1,0 +1,225 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "88"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "87"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "87"
+            },
+            "depth": "2",
+            "title": "Plan",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "14"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "14"
+                  },
+                  "value": "Plan"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "15",
+                  "end": "27"
+                },
+                "name": "list",
+                "value": {
+                  "type": "list-mode",
+                  "range": {
+                    "start": "22",
+                    "end": "27"
+                  },
+                  "value": "check"
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "list",
+                "range": {
+                  "start": "29",
+                  "end": "87"
+                },
+                "ordered": true,
+                "start": "1",
+                "tight": true,
+                "mode": "check",
+                "children": [
+                  {
+                    "type": "list-item",
+                    "range": {
+                      "start": "29",
+                      "end": "74"
+                    },
+                    "checked": true,
+                    "children": [
+                      {
+                        "type": "paragraph",
+                        "range": {
+                          "start": "32",
+                          "end": "42"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "range": {
+                              "start": "36",
+                              "end": "42"
+                            },
+                            "value": "Design"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "list",
+                        "range": {
+                          "start": "46",
+                          "end": "74"
+                        },
+                        "ordered": false,
+                        "start": null,
+                        "tight": true,
+                        "mode": "check",
+                        "children": [
+                          {
+                            "type": "list-item",
+                            "range": {
+                              "start": "46",
+                              "end": "58"
+                            },
+                            "checked": false,
+                            "children": [
+                              {
+                                "type": "paragraph",
+                                "range": {
+                                  "start": "48",
+                                  "end": "58"
+                                },
+                                "children": [
+                                  {
+                                    "type": "text",
+                                    "range": {
+                                      "start": "52",
+                                      "end": "58"
+                                    },
+                                    "value": "Sketch"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "type": "list-item",
+                            "range": {
+                              "start": "62",
+                              "end": "74"
+                            },
+                            "checked": true,
+                            "children": [
+                              {
+                                "type": "paragraph",
+                                "range": {
+                                  "start": "64",
+                                  "end": "74"
+                                },
+                                "children": [
+                                  {
+                                    "type": "text",
+                                    "range": {
+                                      "start": "68",
+                                      "end": "74"
+                                    },
+                                    "value": "Review"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "list-item",
+                    "range": {
+                      "start": "75",
+                      "end": "87"
+                    },
+                    "checked": false,
+                    "children": [
+                      {
+                        "type": "paragraph",
+                        "range": {
+                          "start": "78",
+                          "end": "87"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "range": {
+                              "start": "82",
+                              "end": "87"
+                            },
+                            "value": "Build"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

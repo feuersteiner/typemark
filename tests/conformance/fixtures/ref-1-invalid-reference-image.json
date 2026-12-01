@@ -1,0 +1,85 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "46"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "45"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "17"
+            },
+            "children": [
+              {
+                "type": "image",
+                "range": {
+                  "start": "7",
+                  "end": "17"
+                },
+                "src": "mailto:me@example.com",
+                "alt": "Mail",
+                "title": null,
+                "width": null,
+                "height": null
+              }
+            ]
+          },
+          {
+            "type": "definition",
+            "range": {
+              "start": "19",
+              "end": "45"
+            },
+            "label": "m",
+            "destination": "mailto:me@example.com",
+            "title": null
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "unsupported-scheme",
+      "severity": "error",
+      "message": "Unsupported URL scheme.",
+      "range": {
+        "start": "7",
+        "end": "17"
+      },
+      "related": []
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "44"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "43"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "list",
+            "range": {
+              "start": "7",
+              "end": "43"
+            },
+            "ordered": false,
+            "start": null,
+            "tight": true,
+            "mode": null,
+            "children": [
+              {
+                "type": "list-item",
+                "range": {
+                  "start": "7",
+                  "end": "28"
+                },
+                "checked": null,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "9",
+                      "end": "28"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "9",
+                          "end": "28"
+                        },
+                        "value": "[ ] not a task here"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "list-item",
+                "range": {
+                  "start": "29",
+                  "end": "43"
+                },
+                "checked": null,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "31",
+                      "end": "43"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "31",
+                          "end": "43"
+                        },
+                        "value": "[x] nor here"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

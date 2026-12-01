@@ -1,0 +1,353 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "154"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "153"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "153"
+            },
+            "depth": "2",
+            "title": "Notes",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Notes"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "28"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "24",
+                    "end": "28"
+                  },
+                  "value": "note"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "29",
+                  "end": "76"
+                },
+                "name": "note",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "36",
+                    "end": "76"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "36",
+                        "end": "47"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "48",
+                        "end": "58"
+                      },
+                      "name": "code",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "59",
+                        "end": "76"
+                      },
+                      "name": "summary",
+                      "optional": false,
+                      "fieldType": "markdown",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "78",
+                  "end": "153"
+                },
+                "depth": "3",
+                "title": "First",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "78",
+                    "end": "87"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "82",
+                        "end": "87"
+                      },
+                      "value": "First"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "88",
+                      "end": "115"
+                    },
+                    "name": "code",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "95",
+                        "end": "115"
+                      },
+                      "value": "**not bold** \\* kept"
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "116",
+                      "end": "153"
+                    },
+                    "name": "summary",
+                    "value": {
+                      "type": "markdown-value",
+                      "range": {
+                        "start": "126",
+                        "end": "153"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "126",
+                            "end": "131"
+                          },
+                          "value": "Some "
+                        },
+                        {
+                          "type": "italic",
+                          "range": {
+                            "start": "131",
+                            "end": "141"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "range": {
+                                "start": "132",
+                                "end": "140"
+                              },
+                              "value": "emphasis"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "141",
+                            "end": "146"
+                          },
+                          "value": " and "
+                        },
+                        {
+                          "type": "code",
+                          "range": {
+                            "start": "146",
+                            "end": "152"
+                          },
+                          "value": "code"
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "152",
+                            "end": "153"
+                          },
+                          "value": "."
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "78",
+                      "end": "87"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "82",
+                        "end": "87"
+                      },
+                      "value": "First"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "88",
+                      "end": "115"
+                    },
+                    "name": "code",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "95",
+                        "end": "115"
+                      },
+                      "value": "**not bold** \\* kept"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "116",
+                      "end": "153"
+                    },
+                    "name": "summary",
+                    "value": {
+                      "type": "markdown-value",
+                      "range": {
+                        "start": "126",
+                        "end": "153"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "126",
+                            "end": "131"
+                          },
+                          "value": "Some "
+                        },
+                        {
+                          "type": "italic",
+                          "range": {
+                            "start": "131",
+                            "end": "141"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "range": {
+                                "start": "132",
+                                "end": "140"
+                              },
+                              "value": "emphasis"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "141",
+                            "end": "146"
+                          },
+                          "value": " and "
+                        },
+                        {
+                          "type": "code",
+                          "range": {
+                            "start": "146",
+                            "end": "152"
+                          },
+                          "value": "code"
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "152",
+                            "end": "153"
+                          },
+                          "value": "."
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

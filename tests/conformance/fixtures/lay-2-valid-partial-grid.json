@@ -1,0 +1,183 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "57"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "56"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "56"
+            },
+            "depth": "2",
+            "title": "Board",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Board"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "35"
+                },
+                "name": "layout",
+                "value": {
+                  "type": "layout",
+                  "range": {
+                    "start": "25",
+                    "end": "35"
+                  },
+                  "mode": "grid",
+                  "columns": "2",
+                  "rows": "2"
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "37",
+                  "end": "42"
+                },
+                "depth": "3",
+                "title": "A",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "37",
+                    "end": "42"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "41",
+                        "end": "42"
+                      },
+                      "value": "A"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": null,
+                "children": []
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "44",
+                  "end": "49"
+                },
+                "depth": "3",
+                "title": "B",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "44",
+                    "end": "49"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "48",
+                        "end": "49"
+                      },
+                      "value": "B"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": null,
+                "children": []
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "51",
+                  "end": "56"
+                },
+                "depth": "3",
+                "title": "C",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "51",
+                    "end": "56"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "55",
+                        "end": "56"
+                      },
+                      "value": "C"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": null,
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

@@ -1,0 +1,15 @@
+# Doc
+
+## Teams
+@items: team
+@team: title(text) lead(text)
+
+### Core
+@lead: Ann
+@items: member
+@member: title(text)
+@layout: row
+
+#### Ann
+
+#### Bob

@@ -1,0 +1,88 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "36"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "35"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "35"
+            },
+            "depth": "2",
+            "title": "",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "35"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "image",
+                  "range": {
+                    "start": "10",
+                    "end": "35"
+                  },
+                  "src": "images/photo.png",
+                  "alt": "Logo",
+                  "title": null,
+                  "width": null,
+                  "height": null
+                }
+              ]
+            },
+            "properties": [],
+            "fields": null,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "empty-heading",
+      "severity": "error",
+      "message": "Section heading has no text.",
+      "range": {
+        "start": "7",
+        "end": "35"
+      },
+      "related": []
+    }
+  ]
+}

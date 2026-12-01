@@ -1,0 +1,8 @@
+# Doc
+
+## Pages
+@items: page
+@page: title(text) slug(text kebab)
+
+### Home
+@slug: Home_Page

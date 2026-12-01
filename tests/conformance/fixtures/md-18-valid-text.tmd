@@ -1,0 +1,3 @@
+# Doc
+
+Escapes \* \_ \[x\], entities &amp; &copy; &#35; &#x22;, ~~strike~~, ==mark==, https://example.com, note[^1].

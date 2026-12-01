@@ -1,0 +1,253 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "115"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "114"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "114"
+            },
+            "depth": "2",
+            "title": "Prices",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "16"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "16"
+                  },
+                  "value": "Prices"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "17",
+                  "end": "30"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "25",
+                    "end": "30"
+                  },
+                  "value": "price"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "31",
+                  "end": "79"
+                },
+                "name": "price",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "39",
+                    "end": "79"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "39",
+                        "end": "50"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "51",
+                        "end": "65"
+                      },
+                      "name": "amount",
+                      "optional": false,
+                      "fieldType": "number",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "66",
+                        "end": "79"
+                      },
+                      "name": "count",
+                      "optional": false,
+                      "fieldType": "number",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "81",
+                  "end": "114"
+                },
+                "depth": "3",
+                "title": "Tea",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "81",
+                    "end": "88"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "85",
+                        "end": "88"
+                      },
+                      "value": "Tea"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "89",
+                      "end": "104"
+                    },
+                    "name": "amount",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "98",
+                        "end": "104"
+                      },
+                      "value": "-12.50"
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "105",
+                      "end": "114"
+                    },
+                    "name": "count",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "113",
+                        "end": "114"
+                      },
+                      "value": "0"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "81",
+                      "end": "88"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "85",
+                        "end": "88"
+                      },
+                      "value": "Tea"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "89",
+                      "end": "104"
+                    },
+                    "name": "amount",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "98",
+                        "end": "104"
+                      },
+                      "value": "-12.50"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "105",
+                      "end": "114"
+                    },
+                    "name": "count",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "113",
+                        "end": "114"
+                      },
+                      "value": "0"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

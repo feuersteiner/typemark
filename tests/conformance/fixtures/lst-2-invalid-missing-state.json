@@ -1,0 +1,169 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "54"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "53"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "53"
+            },
+            "depth": "2",
+            "title": "Chores",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "16"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "16"
+                  },
+                  "value": "Chores"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "17",
+                  "end": "29"
+                },
+                "name": "list",
+                "value": {
+                  "type": "list-mode",
+                  "range": {
+                    "start": "24",
+                    "end": "29"
+                  },
+                  "value": "check"
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "list",
+                "range": {
+                  "start": "31",
+                  "end": "53"
+                },
+                "ordered": false,
+                "start": null,
+                "tight": true,
+                "mode": "check",
+                "children": [
+                  {
+                    "type": "list-item",
+                    "range": {
+                      "start": "31",
+                      "end": "43"
+                    },
+                    "checked": false,
+                    "children": [
+                      {
+                        "type": "paragraph",
+                        "range": {
+                          "start": "33",
+                          "end": "43"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "range": {
+                              "start": "37",
+                              "end": "43"
+                            },
+                            "value": "Dishes"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "list-item",
+                    "range": {
+                      "start": "44",
+                      "end": "53"
+                    },
+                    "checked": null,
+                    "children": [
+                      {
+                        "type": "paragraph",
+                        "range": {
+                          "start": "46",
+                          "end": "53"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "range": {
+                              "start": "46",
+                              "end": "53"
+                            },
+                            "value": "Laundry"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "missing-task-state",
+      "severity": "error",
+      "message": "List item needs a `[ ]` or `[x]` state.",
+      "range": {
+        "start": "44",
+        "end": "53"
+      },
+      "related": []
+    }
+  ]
+}

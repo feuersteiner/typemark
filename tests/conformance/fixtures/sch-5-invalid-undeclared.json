@@ -1,0 +1,194 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "74"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "73"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "73"
+            },
+            "depth": "2",
+            "title": "People",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "16"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "16"
+                  },
+                  "value": "People"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "17",
+                  "end": "31"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "25",
+                    "end": "31"
+                  },
+                  "value": "person"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "32",
+                  "end": "52"
+                },
+                "name": "person",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "41",
+                    "end": "52"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "41",
+                        "end": "52"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "54",
+                  "end": "73"
+                },
+                "depth": "3",
+                "title": "Ann",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "54",
+                    "end": "61"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "58",
+                        "end": "61"
+                      },
+                      "value": "Ann"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "62",
+                      "end": "73"
+                    },
+                    "name": "color",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "70",
+                        "end": "73"
+                      },
+                      "value": "red"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "54",
+                      "end": "61"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "58",
+                        "end": "61"
+                      },
+                      "value": "Ann"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "undeclared-field",
+      "severity": "error",
+      "message": "Property is not a declared field.",
+      "range": {
+        "start": "62",
+        "end": "73"
+      },
+      "related": []
+    }
+  ]
+}

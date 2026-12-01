@@ -1,0 +1,221 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "84"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "83"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "83"
+            },
+            "depth": "2",
+            "title": "Tasks",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Tasks"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "28"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "24",
+                    "end": "28"
+                  },
+                  "value": "task"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "29",
+                  "end": "61"
+                },
+                "name": "task",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "36",
+                    "end": "61"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "36",
+                        "end": "47"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "48",
+                        "end": "61"
+                      },
+                      "name": "done",
+                      "optional": false,
+                      "fieldType": "boolean",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "63",
+                  "end": "83"
+                },
+                "depth": "3",
+                "title": "Write",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "63",
+                    "end": "72"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "67",
+                        "end": "72"
+                      },
+                      "value": "Write"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "73",
+                      "end": "83"
+                    },
+                    "name": "done",
+                    "value": {
+                      "type": "invalid-value",
+                      "range": {
+                        "start": "80",
+                        "end": "83"
+                      },
+                      "raw": "yes"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "63",
+                      "end": "72"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "67",
+                        "end": "72"
+                      },
+                      "value": "Write"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "73",
+                      "end": "83"
+                    },
+                    "name": "done",
+                    "value": {
+                      "type": "invalid-value",
+                      "range": {
+                        "start": "80",
+                        "end": "83"
+                      },
+                      "raw": "yes"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "invalid-boolean-value",
+      "severity": "error",
+      "message": "Invalid boolean; expected `true` or `false`.",
+      "range": {
+        "start": "80",
+        "end": "83"
+      },
+      "related": []
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "26"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "25"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "12"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "7",
+                  "end": "12"
+                },
+                "value": "Text."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "14",
+              "end": "25"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "14",
+                  "end": "25"
+                },
+                "value": "@owner: Bob"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "misplaced-property",
+      "severity": "error",
+      "message": "Property line outside a property block; properties go directly beneath a heading. Write `\\@` for a literal `@`.",
+      "range": {
+        "start": "14",
+        "end": "25"
+      },
+      "related": []
+    }
+  ]
+}

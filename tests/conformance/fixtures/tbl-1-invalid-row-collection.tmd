@@ -1,0 +1,8 @@
+# Doc
+
+## Tasks
+@table: title(text)
+
+### Write
+@items: step
+@step: title(text)

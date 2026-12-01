@@ -1,0 +1,126 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "88"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "87"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "87"
+            },
+            "children": [
+              {
+                "type": "image",
+                "range": {
+                  "start": "7",
+                  "end": "38"
+                },
+                "src": "images/site%20plan.png",
+                "alt": "Plan",
+                "title": null,
+                "width": null,
+                "height": null
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "38",
+                  "end": "43"
+                },
+                "value": " and "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "43",
+                  "end": "68"
+                },
+                "destination": "./docs/guide.pdf",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "44",
+                      "end": "49"
+                    },
+                    "value": "guide"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "68",
+                  "end": "73"
+                },
+                "value": " and "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "73",
+                  "end": "86"
+                },
+                "destination": "docs/",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "74",
+                      "end": "78"
+                    },
+                    "value": "docs"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "86",
+                  "end": "87"
+                },
+                "value": "."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

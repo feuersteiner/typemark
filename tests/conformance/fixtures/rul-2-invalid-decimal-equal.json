@@ -1,0 +1,308 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "103"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "102"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "102"
+            },
+            "depth": "2",
+            "title": "Pages",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Pages"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "28"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "24",
+                    "end": "28"
+                  },
+                  "value": "page"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "29",
+                  "end": "67"
+                },
+                "name": "page",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "36",
+                    "end": "67"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "36",
+                        "end": "47"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "48",
+                        "end": "67"
+                      },
+                      "name": "rank",
+                      "optional": false,
+                      "fieldType": "number",
+                      "rules": [
+                        "unique"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "69",
+                  "end": "83"
+                },
+                "depth": "3",
+                "title": "A",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "69",
+                    "end": "74"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "73",
+                        "end": "74"
+                      },
+                      "value": "A"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "75",
+                      "end": "83"
+                    },
+                    "name": "rank",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "82",
+                        "end": "83"
+                      },
+                      "value": "1"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "69",
+                      "end": "74"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "73",
+                        "end": "74"
+                      },
+                      "value": "A"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "75",
+                      "end": "83"
+                    },
+                    "name": "rank",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "82",
+                        "end": "83"
+                      },
+                      "value": "1"
+                    }
+                  }
+                ],
+                "children": []
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "85",
+                  "end": "102"
+                },
+                "depth": "3",
+                "title": "B",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "85",
+                    "end": "90"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "89",
+                        "end": "90"
+                      },
+                      "value": "B"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "91",
+                      "end": "102"
+                    },
+                    "name": "rank",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "98",
+                        "end": "102"
+                      },
+                      "value": "1.00"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "85",
+                      "end": "90"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "89",
+                        "end": "90"
+                      },
+                      "value": "B"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "91",
+                      "end": "102"
+                    },
+                    "name": "rank",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "98",
+                        "end": "102"
+                      },
+                      "value": "1.00"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "duplicate-value",
+      "severity": "error",
+      "message": "Value must be unique among sibling items.",
+      "range": {
+        "start": "98",
+        "end": "102"
+      },
+      "related": [
+        {
+          "start": "82",
+          "end": "83"
+        }
+      ]
+    }
+  ]
+}

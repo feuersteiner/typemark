@@ -1,0 +1,90 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "38"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "37"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "8",
+              "end": "37"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "8",
+                  "end": "16"
+                },
+                "value": "Line one"
+              },
+              {
+                "type": "soft-break",
+                "range": {
+                  "start": "16",
+                  "end": "17"
+                }
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "17",
+                  "end": "25"
+                },
+                "value": "line two"
+              },
+              {
+                "type": "soft-break",
+                "range": {
+                  "start": "25",
+                  "end": "27"
+                }
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "27",
+                  "end": "37"
+                },
+                "value": "line three"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

@@ -1,0 +1,60 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "45"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "44"
+        },
+        "depth": "1",
+        "title": "Café ☕",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "11"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "11"
+              },
+              "value": "Café ☕"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "13",
+              "end": "44"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "13",
+                  "end": "44"
+                },
+                "value": "Naïve 🎉 text, “quoted”."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

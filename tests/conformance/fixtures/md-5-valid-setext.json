@@ -1,0 +1,135 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "50"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "49"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "34"
+            },
+            "depth": "2",
+            "title": "Section",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "22"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "7",
+                    "end": "14"
+                  },
+                  "value": "Section"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "23",
+                  "end": "34"
+                },
+                "name": "owner",
+                "value": {
+                  "type": "text-value",
+                  "range": {
+                    "start": "31",
+                    "end": "34"
+                  },
+                  "value": "Bob"
+                }
+              }
+            ],
+            "fields": null,
+            "children": []
+          },
+          {
+            "type": "section",
+            "range": {
+              "start": "36",
+              "end": "49"
+            },
+            "depth": "2",
+            "title": "Multi line",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "36",
+                "end": "49"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "36",
+                    "end": "41"
+                  },
+                  "value": "Multi"
+                },
+                {
+                  "type": "soft-break",
+                  "range": {
+                    "start": "41",
+                    "end": "42"
+                  }
+                },
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "42",
+                    "end": "46"
+                  },
+                  "value": "line"
+                }
+              ]
+            },
+            "properties": [],
+            "fields": null,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

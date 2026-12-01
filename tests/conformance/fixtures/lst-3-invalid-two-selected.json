@@ -1,0 +1,174 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "57"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "56"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "56"
+            },
+            "depth": "2",
+            "title": "Priority",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "18"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "18"
+                  },
+                  "value": "Priority"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "19",
+                  "end": "31"
+                },
+                "name": "list",
+                "value": {
+                  "type": "list-mode",
+                  "range": {
+                    "start": "26",
+                    "end": "31"
+                  },
+                  "value": "radio"
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "list",
+                "range": {
+                  "start": "33",
+                  "end": "56"
+                },
+                "ordered": false,
+                "start": null,
+                "tight": true,
+                "mode": "radio",
+                "children": [
+                  {
+                    "type": "list-item",
+                    "range": {
+                      "start": "33",
+                      "end": "45"
+                    },
+                    "checked": true,
+                    "children": [
+                      {
+                        "type": "paragraph",
+                        "range": {
+                          "start": "35",
+                          "end": "45"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "range": {
+                              "start": "39",
+                              "end": "45"
+                            },
+                            "value": "Normal"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "list-item",
+                    "range": {
+                      "start": "46",
+                      "end": "56"
+                    },
+                    "checked": true,
+                    "children": [
+                      {
+                        "type": "paragraph",
+                        "range": {
+                          "start": "48",
+                          "end": "56"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "range": {
+                              "start": "52",
+                              "end": "56"
+                            },
+                            "value": "High"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "multiple-radio-selections",
+      "severity": "error",
+      "message": "Only one item in a radio list can be selected.",
+      "range": {
+        "start": "46",
+        "end": "56"
+      },
+      "related": [
+        {
+          "start": "33",
+          "end": "45"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Doc
+
+## Tasks
+@table: title(text) desc?(markdown) owner(text) due?(number)
+
+Open work items.
+
+### Write proposal
+@owner: Alice
+@due: 3
+
+First *draft*.
+
+### Review budget
+@owner: Bob

@@ -1,0 +1,105 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "57"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "56"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "56"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "7",
+                  "end": "16"
+                },
+                "value": "Backslash"
+              },
+              {
+                "type": "hard-break",
+                "range": {
+                  "start": "16",
+                  "end": "18"
+                }
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "18",
+                  "end": "35"
+                },
+                "value": "break, two spaces"
+              },
+              {
+                "type": "hard-break",
+                "range": {
+                  "start": "35",
+                  "end": "38"
+                }
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "38",
+                  "end": "49"
+                },
+                "value": "break, soft"
+              },
+              {
+                "type": "soft-break",
+                "range": {
+                  "start": "49",
+                  "end": "50"
+                }
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "50",
+                  "end": "56"
+                },
+                "value": "break."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

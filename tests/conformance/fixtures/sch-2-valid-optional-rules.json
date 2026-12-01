@@ -1,0 +1,371 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "136"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "135"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "135"
+            },
+            "depth": "2",
+            "title": "Cards",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Cards"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "28"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "24",
+                    "end": "28"
+                  },
+                  "value": "card"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "29",
+                  "end": "85"
+                },
+                "name": "card",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "36",
+                    "end": "85"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "36",
+                        "end": "47"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "49",
+                        "end": "64"
+                      },
+                      "name": "note",
+                      "optional": true,
+                      "fieldType": "markdown",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "65",
+                        "end": "85"
+                      },
+                      "name": "rank",
+                      "optional": true,
+                      "fieldType": "number",
+                      "rules": [
+                        "unique"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "87",
+                  "end": "103"
+                },
+                "depth": "3",
+                "title": "One",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "87",
+                    "end": "94"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "91",
+                        "end": "94"
+                      },
+                      "value": "One"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "95",
+                      "end": "103"
+                    },
+                    "name": "rank",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "102",
+                        "end": "103"
+                      },
+                      "value": "1"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "87",
+                      "end": "94"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "91",
+                        "end": "94"
+                      },
+                      "value": "One"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "95",
+                      "end": "103"
+                    },
+                    "name": "rank",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "102",
+                        "end": "103"
+                      },
+                      "value": "1"
+                    }
+                  }
+                ],
+                "children": []
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "105",
+                  "end": "135"
+                },
+                "depth": "3",
+                "title": "Two",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "105",
+                    "end": "112"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "109",
+                        "end": "112"
+                      },
+                      "value": "Two"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "113",
+                      "end": "135"
+                    },
+                    "name": "note",
+                    "value": {
+                      "type": "markdown-value",
+                      "range": {
+                        "start": "120",
+                        "end": "135"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "120",
+                            "end": "122"
+                          },
+                          "value": "A "
+                        },
+                        {
+                          "type": "italic",
+                          "range": {
+                            "start": "122",
+                            "end": "129"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "range": {
+                                "start": "123",
+                                "end": "128"
+                              },
+                              "value": "short"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "129",
+                            "end": "135"
+                          },
+                          "value": " note."
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "105",
+                      "end": "112"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "109",
+                        "end": "112"
+                      },
+                      "value": "Two"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "113",
+                      "end": "135"
+                    },
+                    "name": "note",
+                    "value": {
+                      "type": "markdown-value",
+                      "range": {
+                        "start": "120",
+                        "end": "135"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "120",
+                            "end": "122"
+                          },
+                          "value": "A "
+                        },
+                        {
+                          "type": "italic",
+                          "range": {
+                            "start": "122",
+                            "end": "129"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "range": {
+                                "start": "123",
+                                "end": "128"
+                              },
+                              "value": "short"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "129",
+                            "end": "135"
+                          },
+                          "value": " note."
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

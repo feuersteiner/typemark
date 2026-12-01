@@ -1,0 +1,516 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "378"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "377"
+        },
+        "depth": "1",
+        "title": "Project plan",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "14"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "14"
+              },
+              "value": "Project plan"
+            }
+          ]
+        },
+        "properties": [
+          {
+            "type": "property",
+            "range": {
+              "start": "15",
+              "end": "29"
+            },
+            "name": "author",
+            "value": {
+              "type": "text-value",
+              "range": {
+                "start": "24",
+                "end": "29"
+              },
+              "value": "Alice"
+            }
+          }
+        ],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "31",
+              "end": "377"
+            },
+            "depth": "2",
+            "title": "Projects",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "31",
+                "end": "42"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "34",
+                    "end": "42"
+                  },
+                  "value": "Projects"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "43",
+                  "end": "55"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "51",
+                    "end": "55"
+                  },
+                  "value": "card"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "56",
+                  "end": "126"
+                },
+                "name": "card",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "63",
+                    "end": "126"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "63",
+                        "end": "74"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "75",
+                        "end": "87"
+                      },
+                      "name": "thumb",
+                      "optional": false,
+                      "fieldType": "image",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "88",
+                        "end": "102"
+                      },
+                      "name": "desc",
+                      "optional": false,
+                      "fieldType": "markdown",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "103",
+                        "end": "126"
+                      },
+                      "name": "slug",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": [
+                        "kebab",
+                        "unique"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "127",
+                  "end": "146"
+                },
+                "name": "layout",
+                "value": {
+                  "type": "layout",
+                  "range": {
+                    "start": "136",
+                    "end": "146"
+                  },
+                  "mode": "grid",
+                  "columns": "2",
+                  "rows": "1"
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "148",
+                  "end": "268"
+                },
+                "depth": "3",
+                "title": "Weather app",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "148",
+                    "end": "163"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "152",
+                        "end": "163"
+                      },
+                      "value": "Weather app"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "164",
+                      "end": "182"
+                    },
+                    "name": "slug",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "171",
+                        "end": "182"
+                      },
+                      "value": "weather-app"
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "183",
+                      "end": "230"
+                    },
+                    "name": "thumb",
+                    "value": {
+                      "type": "image",
+                      "range": {
+                        "start": "191",
+                        "end": "230"
+                      },
+                      "src": "images/weather.webp",
+                      "alt": "Weather preview",
+                      "title": null,
+                      "width": null,
+                      "height": null
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "148",
+                      "end": "163"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "152",
+                        "end": "163"
+                      },
+                      "value": "Weather app"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "183",
+                      "end": "230"
+                    },
+                    "name": "thumb",
+                    "value": {
+                      "type": "image",
+                      "range": {
+                        "start": "191",
+                        "end": "230"
+                      },
+                      "src": "images/weather.webp",
+                      "alt": "Weather preview",
+                      "title": null,
+                      "width": null,
+                      "height": null
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "232",
+                      "end": "268"
+                    },
+                    "name": "desc",
+                    "value": {
+                      "type": "markdown-value",
+                      "range": {
+                        "start": "232",
+                        "end": "268"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "232",
+                            "end": "268"
+                          },
+                          "value": "Local forecasts with hourly updates."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "164",
+                      "end": "182"
+                    },
+                    "name": "slug",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "171",
+                        "end": "182"
+                      },
+                      "value": "weather-app"
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "232",
+                      "end": "268"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "232",
+                          "end": "268"
+                        },
+                        "value": "Local forecasts with hourly updates."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "270",
+                  "end": "377"
+                },
+                "depth": "3",
+                "title": "Notes app",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "270",
+                    "end": "283"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "274",
+                        "end": "283"
+                      },
+                      "value": "Notes app"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "284",
+                      "end": "300"
+                    },
+                    "name": "slug",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "291",
+                        "end": "300"
+                      },
+                      "value": "notes-app"
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "301",
+                      "end": "344"
+                    },
+                    "name": "thumb",
+                    "value": {
+                      "type": "image",
+                      "range": {
+                        "start": "309",
+                        "end": "344"
+                      },
+                      "src": "images/notes.webp",
+                      "alt": "Notes preview",
+                      "title": null,
+                      "width": null,
+                      "height": null
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "270",
+                      "end": "283"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "274",
+                        "end": "283"
+                      },
+                      "value": "Notes app"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "301",
+                      "end": "344"
+                    },
+                    "name": "thumb",
+                    "value": {
+                      "type": "image",
+                      "range": {
+                        "start": "309",
+                        "end": "344"
+                      },
+                      "src": "images/notes.webp",
+                      "alt": "Notes preview",
+                      "title": null,
+                      "width": null,
+                      "height": null
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "346",
+                      "end": "377"
+                    },
+                    "name": "desc",
+                    "value": {
+                      "type": "markdown-value",
+                      "range": {
+                        "start": "346",
+                        "end": "377"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "346",
+                            "end": "377"
+                          },
+                          "value": "A quiet place to collect ideas."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "284",
+                      "end": "300"
+                    },
+                    "name": "slug",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "291",
+                        "end": "300"
+                      },
+                      "value": "notes-app"
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "346",
+                      "end": "377"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "346",
+                          "end": "377"
+                        },
+                        "value": "A quiet place to collect ideas."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

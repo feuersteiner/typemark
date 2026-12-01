@@ -1,0 +1,9 @@
+# Doc
+
+## Prices
+@items: price
+@price: title(text) amount(number) count(number)
+
+### Tea
+@amount: -12.50
+@count: 0

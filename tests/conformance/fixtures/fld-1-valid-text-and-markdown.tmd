@@ -1,0 +1,9 @@
+# Doc
+
+## Notes
+@items: note
+@note: title(text) code(text) summary(markdown)
+
+### First
+@code: **not bold** \* kept
+@summary: Some *emphasis* and `code`.

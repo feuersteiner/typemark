@@ -1,0 +1,192 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "61"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "60"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "60"
+            },
+            "depth": "2",
+            "title": "Tasks",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Tasks"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "35"
+                },
+                "name": "table",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "24",
+                    "end": "35"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "24",
+                        "end": "35"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "37",
+                  "end": "60"
+                },
+                "depth": "3",
+                "title": "Write",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "37",
+                    "end": "46"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "41",
+                        "end": "46"
+                      },
+                      "value": "Write"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "37",
+                      "end": "46"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "41",
+                        "end": "46"
+                      },
+                      "value": "Write"
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "section",
+                    "range": {
+                      "start": "48",
+                      "end": "60"
+                    },
+                    "depth": "4",
+                    "title": "Details",
+                    "heading": {
+                      "type": "heading",
+                      "range": {
+                        "start": "48",
+                        "end": "60"
+                      },
+                      "depth": "4",
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "53",
+                            "end": "60"
+                          },
+                          "value": "Details"
+                        }
+                      ]
+                    },
+                    "properties": [],
+                    "fields": null,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "table-row-content",
+      "severity": "error",
+      "message": "Table rows contain only declared cells and an optional description paragraph.",
+      "range": {
+        "start": "48",
+        "end": "60"
+      },
+      "related": []
+    }
+  ]
+}

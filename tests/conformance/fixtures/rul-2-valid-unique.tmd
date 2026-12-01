@@ -1,0 +1,15 @@
+# Doc
+
+## Pages
+@items: page
+@page: title(text) rank?(number unique) site?(link unique)
+
+### A
+@rank: 1
+@site: [A](https://example.com/a)
+
+### B
+@rank: 2
+@site: [Also A](https://example.com/b)
+
+### C

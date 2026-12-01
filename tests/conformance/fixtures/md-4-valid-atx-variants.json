@@ -1,0 +1,135 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "64"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "63"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "63"
+            },
+            "depth": "2",
+            "title": "Spaced title",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "29"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "12",
+                    "end": "24"
+                  },
+                  "value": "Spaced title"
+                }
+              ]
+            },
+            "properties": [],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "33",
+                  "end": "63"
+                },
+                "depth": "3",
+                "title": "Indented",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "33",
+                    "end": "45"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "37",
+                        "end": "45"
+                      },
+                      "value": "Indented"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": null,
+                "children": [
+                  {
+                    "type": "section",
+                    "range": {
+                      "start": "47",
+                      "end": "63"
+                    },
+                    "depth": "4",
+                    "title": "Closed",
+                    "heading": {
+                      "type": "heading",
+                      "range": {
+                        "start": "47",
+                        "end": "63"
+                      },
+                      "depth": "4",
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "52",
+                            "end": "58"
+                          },
+                          "value": "Closed"
+                        }
+                      ]
+                    },
+                    "properties": [],
+                    "fields": null,
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

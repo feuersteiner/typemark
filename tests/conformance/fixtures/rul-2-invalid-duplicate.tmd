@@ -1,0 +1,11 @@
+# Doc
+
+## Pages
+@items: page
+@page: title(text) slug(text unique)
+
+### A
+@slug: same
+
+### B
+@slug: same

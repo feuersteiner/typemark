@@ -1,0 +1,153 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "50"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "49"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "49"
+            },
+            "depth": "2",
+            "title": "Board",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Board"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "28"
+                },
+                "name": "layout",
+                "value": {
+                  "type": "layout",
+                  "range": {
+                    "start": "25",
+                    "end": "28"
+                  },
+                  "mode": "row",
+                  "columns": null,
+                  "rows": null
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "30",
+                  "end": "38"
+                },
+                "depth": "3",
+                "title": "Left",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "30",
+                    "end": "38"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "34",
+                        "end": "38"
+                      },
+                      "value": "Left"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": null,
+                "children": []
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "40",
+                  "end": "49"
+                },
+                "depth": "3",
+                "title": "Right",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "40",
+                    "end": "49"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "44",
+                        "end": "49"
+                      },
+                      "value": "Right"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": null,
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}
