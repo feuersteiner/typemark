@@ -1,0 +1,87 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "87"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "86"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "86"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "7",
+                  "end": "47"
+                },
+                "value": "Escaped <div> and <div> and real "
+              },
+              {
+                "type": "html-inline",
+                "range": {
+                  "start": "47",
+                  "end": "62"
+                },
+                "value": "<div class=\"x\">"
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "62",
+                  "end": "86"
+                },
+                "value": ", ~~strike~~ & [^1]."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "47",
+        "end": "62"
+      },
+      "related": []
+    }
+  ]
+}

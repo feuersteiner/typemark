@@ -1,0 +1,202 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "79"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "78"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "78"
+            },
+            "children": [
+              {
+                "type": "italic",
+                "range": {
+                  "start": "7",
+                  "end": "41"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "8",
+                      "end": "15"
+                    },
+                    "value": "italic "
+                  },
+                  {
+                    "type": "link",
+                    "range": {
+                      "start": "15",
+                      "end": "40"
+                    },
+                    "destination": "http://example.com",
+                    "title": null,
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "16",
+                          "end": "19"
+                        },
+                        "value": "bad"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "41",
+                  "end": "46"
+                },
+                "value": " and "
+              },
+              {
+                "type": "bold",
+                "range": {
+                  "start": "46",
+                  "end": "63"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "48",
+                      "end": "53"
+                    },
+                    "value": "bold "
+                  },
+                  {
+                    "type": "html-inline",
+                    "range": {
+                      "start": "53",
+                      "end": "56"
+                    },
+                    "value": "<b>"
+                  },
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "56",
+                      "end": "57"
+                    },
+                    "value": "x"
+                  },
+                  {
+                    "type": "html-inline",
+                    "range": {
+                      "start": "57",
+                      "end": "61"
+                    },
+                    "value": "</b>"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "63",
+                  "end": "68"
+                },
+                "value": " and "
+              },
+              {
+                "type": "italic",
+                "range": {
+                  "start": "68",
+                  "end": "78"
+                },
+                "children": [
+                  {
+                    "type": "bold",
+                    "range": {
+                      "start": "69",
+                      "end": "77"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "71",
+                          "end": "75"
+                        },
+                        "value": "both"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "unsupported-scheme",
+      "severity": "error",
+      "message": "Unsupported URL scheme.",
+      "range": {
+        "start": "15",
+        "end": "40"
+      },
+      "related": []
+    },
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "53",
+        "end": "56"
+      },
+      "related": []
+    },
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "57",
+        "end": "61"
+      },
+      "related": []
+    }
+  ]
+}

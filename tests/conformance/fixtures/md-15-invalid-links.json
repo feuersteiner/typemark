@@ -1,0 +1,186 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "123"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "122"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "122"
+            },
+            "children": [
+              {
+                "type": "link",
+                "range": {
+                  "start": "7",
+                  "end": "32"
+                },
+                "destination": "https://example.com",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "8",
+                      "end": "10"
+                    },
+                    "value": "ok"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "32",
+                  "end": "33"
+                },
+                "value": " "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "33",
+                  "end": "63"
+                },
+                "destination": "ftp://example.com",
+                "title": "T",
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "34",
+                      "end": "39"
+                    },
+                    "value": "title"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "63",
+                  "end": "64"
+                },
+                "value": " "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "64",
+                  "end": "84"
+                },
+                "destination": "http://example.com",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "65",
+                      "end": "83"
+                    },
+                    "value": "http://example.com"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "84",
+                  "end": "85"
+                },
+                "value": " "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "85",
+                  "end": "122"
+                },
+                "destination": "https://example.com",
+                "title": null,
+                "children": [
+                  {
+                    "type": "image",
+                    "range": {
+                      "start": "86",
+                      "end": "100"
+                    },
+                    "src": "/a.png",
+                    "alt": "img",
+                    "width": null,
+                    "height": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "unsupported-scheme",
+      "severity": "error",
+      "message": "Unsupported URL scheme.",
+      "range": {
+        "start": "33",
+        "end": "63"
+      },
+      "related": []
+    },
+    {
+      "code": "unsupported-scheme",
+      "severity": "error",
+      "message": "Unsupported URL scheme.",
+      "range": {
+        "start": "64",
+        "end": "84"
+      },
+      "related": []
+    },
+    {
+      "code": "invalid-relative-path",
+      "severity": "error",
+      "message": "Invalid relative path.",
+      "range": {
+        "start": "86",
+        "end": "100"
+      },
+      "related": []
+    }
+  ]
+}

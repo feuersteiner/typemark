@@ -1,0 +1,103 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "59"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "58"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "58"
+            },
+            "children": [
+              {
+                "type": "image",
+                "range": {
+                  "start": "7",
+                  "end": "34"
+                },
+                "src": "/abs.png",
+                "alt": "alt text",
+                "width": null,
+                "height": null
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "34",
+                  "end": "35"
+                },
+                "value": " "
+              },
+              {
+                "type": "image",
+                "range": {
+                  "start": "35",
+                  "end": "58"
+                },
+                "src": "images/missing.png",
+                "alt": null,
+                "width": null,
+                "height": null
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "invalid-relative-path",
+      "severity": "error",
+      "message": "Invalid relative path.",
+      "range": {
+        "start": "7",
+        "end": "34"
+      },
+      "related": []
+    },
+    {
+      "code": "reference-not-found",
+      "severity": "error",
+      "message": "Referenced file does not exist.",
+      "range": {
+        "start": "35",
+        "end": "58"
+      },
+      "related": []
+    }
+  ]
+}

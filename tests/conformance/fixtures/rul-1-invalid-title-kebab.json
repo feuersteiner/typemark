@@ -1,0 +1,269 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "96"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "95"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "95"
+            },
+            "depth": "2",
+            "title": "Tags",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "14"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "14"
+                  },
+                  "value": "Tags"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "15",
+                  "end": "26"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "23",
+                    "end": "26"
+                  },
+                  "value": "tag"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "27",
+                  "end": "57"
+                },
+                "name": "tag",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "33",
+                    "end": "57"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "33",
+                        "end": "57"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": [
+                        "kebab",
+                        "unique"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "59",
+                  "end": "78"
+                },
+                "depth": "3",
+                "title": "Hello World",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "59",
+                    "end": "78"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "63",
+                        "end": "69"
+                      },
+                      "value": "Hello "
+                    },
+                    {
+                      "type": "bold",
+                      "range": {
+                        "start": "69",
+                        "end": "78"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "71",
+                            "end": "76"
+                          },
+                          "value": "World"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "59",
+                      "end": "78"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "63",
+                        "end": "78"
+                      },
+                      "value": "Hello World"
+                    }
+                  }
+                ],
+                "children": []
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "80",
+                  "end": "95"
+                },
+                "depth": "3",
+                "title": "Hello World",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "80",
+                    "end": "95"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "84",
+                        "end": "95"
+                      },
+                      "value": "Hello World"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "80",
+                      "end": "95"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "84",
+                        "end": "95"
+                      },
+                      "value": "Hello World"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "not-kebab-case",
+      "severity": "error",
+      "message": "Value is not kebab-case.",
+      "range": {
+        "start": "63",
+        "end": "78"
+      },
+      "related": []
+    },
+    {
+      "code": "duplicate-value",
+      "severity": "error",
+      "message": "Value must be unique among sibling items.",
+      "range": {
+        "start": "84",
+        "end": "95"
+      },
+      "related": [
+        {
+          "start": "63",
+          "end": "78"
+        }
+      ]
+    },
+    {
+      "code": "not-kebab-case",
+      "severity": "error",
+      "message": "Value is not kebab-case.",
+      "range": {
+        "start": "84",
+        "end": "95"
+      },
+      "related": []
+    }
+  ]
+}
