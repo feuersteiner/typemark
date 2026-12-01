@@ -53,7 +53,7 @@ The resulting sequence of characters is the **source text**. Every position in t
 
 If the input starts with the bytes EF BB BF, those three bytes are removed before decoding. They are not part of the source text and produce no diagnostic.
 
-If the input starts with FE FF or FF FE (a UTF-16 or UTF-32 byte order mark), the document is not processed: the source text is empty, the document has no children, and the only diagnostic is `unsupported-encoding` with range 0–0.
+If the input starts with FE FF (UTF-16 big-endian), FF FE (UTF-16 little-endian, which also covers the UTF-32 little-endian mark FF FE 00 00), or 00 00 FE FF (UTF-32 big-endian), the document is not processed: the source text is empty, the document has no children, and the only diagnostic is `unsupported-encoding` with range 0–0.
 
 A U+FEFF anywhere else is an ordinary character.
 
@@ -67,9 +67,9 @@ Ranges count line endings as written, so a CRLF is two bytes. In every string va
 
 ### ENC-4. Tabs
 
-[P2]
+[P2] Definition.
 
-In Markdown block structure, a tab behaves as CommonMark §2.2 specifies, with tab stops every four columns. Typemark's own syntax separates tokens with U+0020 only: a tab where the grammar requires a space makes the line or value invalid. In a property line that is `invalid-property` (PROP-3); in a structural value it is the value's own diagnostic, such as `invalid-schema` or `invalid-layout`. A tab inside a property value is part of the value; tabs at the end of a property line are trimmed.
+In Markdown block structure, a tab behaves as CommonMark §2.2 specifies, with tab stops every four columns. In Typemark's own syntax a tab is whitespace like a space wherever whitespace separates tokens: between the colon of a property line and its value (PROP-3), and between field declarations and between the identifiers inside a declaration in a schema (SCH-2). A tab inside a property value is part of the value, and tabs at the end of a property line are trimmed. The layout value `grid(x, y)` has a fixed form with exactly one space after the comma (LAY-1).
 
 ## 3. Processing model
 
@@ -77,12 +77,16 @@ A document is processed in this order. Each step sees the results of the steps b
 
 1. Decode the input into the source text (ENC-1, ENC-2) and split it into lines (ENC-3).
 2. Detect frontmatter on the first lines (DOC-2).
-3. Parse the block structure with the CommonMark 0.31.2 algorithm (its appendix "A parsing strategy"), with property lines taken out of the line stream as described in 3.1.
-4. Parse inline content with the CommonMark algorithm plus underline (MD-14), resolving reference links against every link reference definition in the document.
-5. Build sections from top-level headings (SEC-1).
-6. Analyse each section's properties, structural declarations, items, fields, rules, layout, and lists (sections 6 to 12), visiting a section before its child sections.
-7. Check task states (LST-2), references (section 13), raw HTML (MD-1), and pipe tables (MD-2).
-8. Sort the diagnostics (section 16), serialise the JSON output (section 15), and produce HTML if there is no error (section 17).
+3. Parse the block structure with the CommonMark 0.31.2 algorithm (its appendix "A parsing strategy"), with property lines taken out of the line stream as described in 3.1. Block parsing also collects every link reference definition.
+4. Build sections from top-level headings (SEC-1). This needs only heading levels.
+5. Parse each section's property lines (PROP-3 to PROP-5) and structural declarations (6.2: SCH-1 to SCH-7, LAY-1, LST-1), which fixes every section's role and every list's mode. None of this needs inline content.
+6. In lists owned by `check` and `radio` sections, recognise task markers and remove them from paragraph content (LST-2).
+7. Parse inline content with the CommonMark algorithm plus underline (MD-14), resolving reference links against every link reference definition in the document. This covers headings, paragraphs (after step 6), and `markdown`, `link`, and `image` field values.
+8. Finish the analysis that needs inline content, visiting a section before its child sections: titles (SEC-2), data properties and field values (section 8), item and row fields (SCH-3 to SCH-5, TBL-1), rules (section 9), grid capacity (LAY-2), and radio selection (LST-3).
+9. Check references (section 13), raw HTML (MD-1), and pipe tables (MD-2).
+10. Sort the diagnostics (section 16), serialise the JSON output (section 15), and produce HTML if there is no error (section 17).
+
+The diagnostics of a document do not depend on the order in which an implementation actually performs these steps, as long as the result equals this order.
 
 Processing never stops early: every input produces a tree and a complete list of diagnostics, except for the case in ENC-2.
 
@@ -102,7 +106,7 @@ Paragraphs and headings have inline content as CommonMark defines it. Two Typema
 
 ### DOC-1. The title starts the document
 
-[L11, DEP-5]
+[L11, DEP-5, UND-4]
 
 The **title** is the first top-level section of depth 1 (SEC-1). A document MUST have a title; otherwise there is a `missing-title` diagnostic with range 0–0, and no `content-before-title`.
 
@@ -173,7 +177,7 @@ A heading without properties may be followed directly by a paragraph, as in Comm
 
 [UND-6]
 
-A property line MUST match `property-line`. Then its **name** is the text between `@` and `:`, and its **value** is the text after the colon and the spaces that follow it, with trailing whitespace removed. The value's range covers exactly those characters. The property node's range is the whole line from `@` to the end of the line, excluding the line ending but including trailing whitespace.
+A property line MUST match `property-line`. Then its **name** is the text between `@` and `:`, and its **value** is the text after the colon and the whitespace (spaces and tabs) that follows it, with trailing whitespace removed. The value's range covers exactly those characters. The property node's range is the whole line from `@` to the end of the line, excluding the line ending but including trailing whitespace.
 
 Otherwise the line produces an `invalid-property` diagnostic with the line's range. The property node keeps, as its name, the text between `@` and the first `:` (or the rest of the line if there is no `:`), and its value is an `invalid-value` whose `raw` is the text after the first `:` with leading and trailing whitespace removed, or empty if there is no `:`. The `invalid-value` range covers `raw`, or is the empty range at the end of the line when `raw` is empty. An invalid property line takes no further part in processing.
 
@@ -295,7 +299,7 @@ A `markdown` value is *V* parsed as inline content (3.2). It MUST yield text; ot
 
 ### FLD-5. image values
 
-*V* is parsed as inline content. It MUST consist of one `image` node that starts at the start of *V*, optionally followed by exactly one `text` node whose source characters equal its value and match a non-empty `image-dimensions`. Otherwise `invalid-image-value`. The value is that `image` node with its range widened to *VR*, its `width` and `height` set from the dimensions (decimal strings, or `null` when absent), and its `alt` and `title` as MD-16 defines them.
+*V* is parsed as inline content. It MUST consist of one `image` node that starts at the start of *V*, optionally followed by exactly one `text` node whose source characters equal its value and match a non-empty `image-dimensions`. Otherwise `invalid-image-value`. The value is that `image` node with its range widened to *VR*, its `width` and `height` set from the dimensions (decimal strings, or `null` when absent), and its `alt` as MD-16 defines it. A CommonMark image title in the value is parsed and discarded, as in MD-16.
 
 Write an image value as `![alt](src) width(640) height(480)`, with width before height when both are present. `src` is always present; `alt`, `width`, and `height` are optional unless a rule requires them (RUL-3).
 
@@ -375,9 +379,9 @@ A section with a valid list mode **owns** every list in its body blocks, includi
 
 ### LST-2. Task states
 
-[X3, DEP-3]
+[X3, C10, DEP-3]
 
-In a list owned by a `check` or `radio` section, every item MUST be a **task item**: its first child is a paragraph whose content begins with a prefix matching `task-marker` and continues with at least one character that is not whitespace or a line ending. The paragraph's content here is the paragraph's text as CommonMark collects it before inline parsing: its lines without container markers and leading whitespace. An item that is not a task item produces a `missing-task-state` diagnostic whose range is the list item.
+In a list owned by a `check` or `radio` section, every item MUST be a **task item**: its first child is a paragraph whose content begins with a prefix matching `task-marker` that is followed, on the same line, by at least one character that is not whitespace. So `- [ ]` and `- [ ] ` followed by text only on the next line are not task items, and neither is an empty item [C10]. The paragraph's content here is the paragraph's text as CommonMark collects it before inline parsing: its lines without container markers and leading whitespace. An item that is not a task item produces a `missing-task-state` diagnostic whose range is the list item.
 
 For a task item, `checked` is `true` for `[x]` or `[X]` and `false` for `[ ]`. The marker and the whitespace after it are removed from the paragraph's content before inline parsing, so a definition named `x` cannot turn the marker into a link. The paragraph's range still starts at the marker's `[`.
 
@@ -394,6 +398,8 @@ In a `radio` section, each list is one sibling group, and a nested list is a sep
 The following destinations are checked: inline link destinations, autolink destinations (with `mailto:` prepended for email autolinks, as CommonMark does), inline image sources, link reference definition destinations, and the same constructs inside `link`, `image`, and `markdown` field values. A destination is checked as CommonMark decodes it: backslash escapes and character references decoded, angle brackets removed, and no percent-encoding added.
 
 A reference link or reference image is not checked itself, because its definition is. The one exception is a reference image whose destination has a scheme other than `https`: it produces `unsupported-scheme` at the image. Every diagnostic in this section has the range of the link, image, or definition node. The contents of `text-value`s, `invalid-value`s, code spans, and code blocks are never checked.
+
+Each destination goes through REF-1, REF-2, REF-3, and REF-4 in that order and stops at the first one that produces a diagnostic, so a destination has at most one diagnostic from this section. A destination with a scheme stops after REF-1 whether or not it is valid. So `/missing.pdf` is only `invalid-relative-path`, and `../missing.pdf` that leaves the root is only `reference-outside-root`.
 
 ### REF-1. Destination schemes
 
@@ -423,7 +429,7 @@ Resolution is lexical. Start with the path segments of the source file's directo
 
 When a file system is available, the resolved path MUST name an existing file or directory; otherwise there is a `reference-not-found` diagnostic. Whether names compare with or without case is up to the file system.
 
-When there is no file system or no source path, for example when parsing a string in memory, REF-3 and REF-4 are skipped. If at least one destination passed REF-2, the document then has one `reference-check-incomplete` warning with range 0–0, so that an incomplete check is never mistaken for a complete one. Conformance fixtures always run with a file system, so this warning appears in no fixture.
+When there is no file system or no source path, for example when parsing a string in memory, REF-3 and REF-4 are skipped. If at least one destination passed REF-2, the document then has one `reference-check-incomplete` warning with range 0–0, so that an incomplete check is never mistaken for a complete one. A fixture can declare that it runs without a file system (18.2).
 
 ## 14. Markdown
 
@@ -534,7 +540,7 @@ Links are CommonMark §6.3 and autolinks §6.5: titles, angle-bracket destinatio
 
 [I13, I14, I15] Definition.
 
-Images are CommonMark §6.4. An `image` node holds `src`, its destination; `alt`, the plain text of its description; `title`, or `null` when absent or empty; and `width` and `height`, which are `null` except in image field values (FLD-5). The **plain text** of inline nodes is the concatenation of: the value of `text`, `code`, and `html-inline` nodes; LF for each `soft-break` and `hard-break`; the `alt` of `image` nodes; and the plain text of the children of other nodes. `alt` is `null` when the plain text is empty.
+Images are CommonMark §6.4. An `image` has exactly four properties: `src`, its destination; `alt`, the plain text of its description; and `width` and `height`, which are `null` except in image field values (FLD-5). An image title, written inline (`![a](b "t")`) or taken from a link reference definition, is parsed as CommonMark parses it and then discarded: it is not in the tree, produces no HTML attribute, and produces no diagnostic [I14]. A definition used by an image keeps its `title` in its own `definition` node. The **plain text** of inline nodes is the concatenation of: the value of `text`, `code`, and `html-inline` nodes; LF for each `soft-break` and `hard-break`; the `alt` of `image` nodes; and the plain text of the children of other nodes. `alt` is `null` when the plain text is empty.
 
 ### MD-17. Line breaks
 
@@ -598,7 +604,7 @@ Ranges are assigned as follows:
 | `bold` | `children` | Strong emphasis |
 | `underline` | `children` | Underline (MD-14) |
 | `link` | `destination`, `title`, `children` | Link or autolink |
-| `image` | `src`, `alt`, `title`, `width`, `height` | Image (MD-16, FLD-5) |
+| `image` | `src`, `alt`, `width`, `height` | Image (MD-16, FLD-5) |
 | `html-inline` | `value` | Rejected inline HTML (MD-1) |
 | `text-value` | `value` | Literal text value |
 | `markdown-value` | `children` | Inline content value |
@@ -651,7 +657,7 @@ A document is **valid** when it has no diagnostic of severity `error`. Only vali
 | `empty-heading` | error | SEC-2 | The heading |
 | `misplaced-property` | error | PROP-1 | The line |
 | `blank-line-required` | error | PROP-2 | The line |
-| `invalid-property` | error | PROP-3, ENC-4 | The line |
+| `invalid-property` | error | PROP-3 | The line |
 | `duplicate-property` | error | PROP-4 | The later property |
 | `reserved-property` | error | PROP-5 | The property |
 | `invalid-type-name` | error | SCH-1 | The `items` property |
@@ -719,7 +725,7 @@ The HTML is built by appending to an output string. **Newline** means: append LF
 - **List**: newline, `<ul class="typemark-list">` for a bullet list, or `<ol class="typemark-list">` for an ordered list, written `<ol class="typemark-list" start="S">` when the start S is not `"1"`; newline; then for each item `<li class="typemark-list-item">`, its children, `</li>`, newline; then newline, `</ul>` or `</ol>`, newline.
 - **Task item**: before the inline children of the item's first paragraph, `<input class="typemark-task" type="checkbox"` (or `type="radio"` when the list's mode is `radio`), then ` checked=""` when checked, then ` disabled="" /> ` (ending with one space).
 - **Definition**: nothing.
-- **Inline nodes**: `text` is its escaped value. `soft-break` is LF. `hard-break` is `<br class="typemark-hard-break" />` followed by LF. `code` is `<code class="typemark-code">`, the escaped value, `</code>`. `italic` is `<em class="typemark-italic">`, `bold` is `<strong class="typemark-bold">`, and `underline` is `<u class="typemark-underline">`, each followed by the children and the closing tag. `link` is `<a class="typemark-link" href="D">`, with ` title="T"` before the `>` when the title is not `null`, then the children and `</a>`. `image` is `<img class="typemark-image" src="S" alt="A"`, where A is the escaped `alt` or empty when `null`, then ` title="T"`, ` width="W"`, and ` height="H"` for each of these that is not `null`, in that order, then ` />`.
+- **Inline nodes**: `text` is its escaped value. `soft-break` is LF. `hard-break` is `<br class="typemark-hard-break" />` followed by LF. `code` is `<code class="typemark-code">`, the escaped value, `</code>`. `italic` is `<em class="typemark-italic">`, `bold` is `<strong class="typemark-bold">`, and `underline` is `<u class="typemark-underline">`, each followed by the children and the closing tag. `link` is `<a class="typemark-link" href="D">`, with ` title="T"` before the `>` when the title is not `null`, then the children and `</a>`. `image` is `<img class="typemark-image" src="S" alt="A"`, where A is the escaped `alt` or empty when `null`, then ` width="W"` and ` height="H"` for each of these that is not `null`, in that order, then ` />`.
 - **Values** in `<dd>` and `<td>`: a `text-value` or `number-value` is its escaped value, a `boolean-value` is `true` or `false`, a `markdown-value` is its inline children, and `link` and `image` values are rendered as inline nodes.
 
 ### 17.3 Components
@@ -750,7 +756,7 @@ Fixtures live in `tests/conformance/fixtures`. A fixture named *N* consists of:
 - `N.json`: the exact JSON output (section 15).
 - `N.html`: the exact HTML (section 17). It exists if and only if the fixture is valid.
 
-Names are lowercase and start with the ID of the fixture's main rule, then `valid` or `invalid`, then a short description, such as `prop-3-invalid-no-space`. The fixture directory also holds the files that fixtures reference, such as `images/photo.png`. Every fixture is processed with its own directory as the root (REF-3) and with a file system. Git must not convert line endings in fixtures; `.gitattributes` marks them as binary.
+Names are lowercase and start with the ID of the fixture's main rule, then `valid` or `invalid`, then a short description, such as `prop-3-invalid-no-space`. The fixture directory also holds the files that fixtures reference, such as `images/photo.png`. Every fixture is processed with its own directory as the root (REF-3), and with a file system unless its index options say otherwise (18.2). Git must not convert line endings in fixtures; `.gitattributes` unsets the `text` attribute for them (`-text`), so Git stores and checks them out byte for byte.
 
 ### 18.2 Index
 
@@ -759,13 +765,20 @@ Names are lowercase and start with the ID of the fixture's main rule, then `vali
 ```json
 {
   "root": "fixtures",
+  "options": {
+    "ref-4-invalid-no-file-system": { "fileSystem": false }
+  },
   "rules": {
     "PROP-3": { "valid": ["prop-3-valid-trailing-space"], "invalid": ["prop-3-invalid-no-space"] }
   }
 }
 ```
 
-`root` is the fixture directory relative to the index. A fixture listed as `valid` for a rule has no diagnostics at all. A fixture listed as `invalid` for a rule has at least one error, and at least one diagnostic with a code of that rule. A fixture may be listed under several rules. Every rule has at least one valid and one invalid fixture; every definition has at least one valid fixture.
+`root` is the fixture directory relative to the index.
+
+`options` maps a fixture name to how it is run. The only option is `fileSystem`: when it is `false`, the fixture is processed as text without a file system or source path, as WASM `parse(source)` and unsaved editor buffers are, so REF-3 and REF-4 are skipped and `reference-check-incomplete` may appear (REF-4). Fixtures without options run with a file system. `reference-check-incomplete` appears in a fixture if and only if that fixture has `"fileSystem": false` and a destination that passed REF-2.
+
+A fixture listed as `valid` for a rule has no diagnostics at all. A fixture listed as `invalid` for a rule has at least one diagnostic with a code of that rule. A fixture may be listed under several rules. Every rule has at least one valid and one invalid fixture, and a rule with an error code has at least one invalid fixture with an error of that rule; every definition has at least one valid fixture. Every diagnostic code appears in at least one fixture. Whether a fixture has an HTML file depends only on whether it has an error, so a fixture whose only diagnostics are warnings has HTML.
 
 ### 18.3 The check
 
@@ -775,7 +788,7 @@ From the repository root:
 npm ci --prefix spec/check && npm run check --prefix spec/check
 ```
 
-It needs Node.js 18 or later and fails if: the grammar does not parse, references an undefined production, or disagrees with `spec/grammar-tests.json`; the codes, rules, or decisions disagree with each other or with this document; a rule lacks a valid or an invalid fixture, or a definition lacks a valid one; the index names a missing file or omits a fixture file; a fixture's JSON does not validate against the schema, is not in the serialisation of 15.4, has members out of order, or breaks a range invariant; a diagnostic's code is unknown or its severity, message, or order is wrong; or a fixture's HTML is missing, unexpected, or different from the mapping of section 17 applied to its tree.
+It needs Node.js 18 or later and fails if: the grammar does not parse, references an undefined production, or disagrees with `spec/grammar-tests.json`; the codes, rules, or decisions disagree with each other or with this document; a rule lacks a valid or an invalid fixture, or a definition lacks a valid one; the index names a missing file, omits a fixture file, or has an unknown option; a diagnostic code appears in no fixture, or `reference-check-incomplete` appears in a fixture that runs with a file system, or a fixture without a file system reports REF-3 or REF-4 errors; a fixture's JSON does not validate against the schema, is not in the serialisation of 15.4, has members out of order, or breaks a range invariant; a diagnostic's code is unknown or its severity, message, or order is wrong; or a fixture's HTML is missing, unexpected, or different from the mapping of section 17 applied to its tree.
 
 ## Appendix A. Decisions
 
@@ -788,7 +801,7 @@ Rulings are `keep` (CommonMark behaviour unchanged), `restrict` (kept with an ad
 | ID | Feature | Ruling | Behaviour | Rationale | Status |
 | --- | --- | --- | --- | --- | --- |
 | P1 | Line endings | keep | LF, CR, and CRLF are line endings and may be mixed; string values use LF (ENC-3) | CommonMark; editors produce all three | provisional |
-| P2 | Tabs | keep | CommonMark tab stops in Markdown; Typemark syntax separates with spaces only (ENC-4) | Keeps CommonMark; property syntax stays one spelling | provisional |
+| P2 | Tabs | keep | CommonMark tab stops in Markdown; in property lines and schemas a tab separates tokens like a space (ENC-4) | Direction: keep, and alternative spellings are accepted | provisional |
 | P3 | NUL | keep | U+0000 becomes U+FFFD without a diagnostic (ENC-1) | CommonMark security rule | provisional |
 | P4 | Backslash escapes | keep | All CommonMark escapes; `\@` is the ordinary escape for a literal line-initial `@`; `text-value`s are literal (PROP-1, MD-18) | Needs no new escape | provisional |
 | P5 | Character references | keep | Decoded as CommonMark decodes them; not in code or `text-value`s (MD-18) | Direction: keep | provisional |
@@ -828,7 +841,7 @@ Rulings are `keep` (CommonMark behaviour unchanged), `restrict` (kept with an ad
 | I11 | Images inside link text | keep | CommonMark (MD-15) | Direction: keep | provisional |
 | I12 | Reference links | keep | Full, collapsed, and shortcut (MD-8) | Direction: keep | provisional |
 | I13 | Inline images | restrict | CommonMark syntax; sources must be `https` or relative paths (REF-1, REF-2) | Reference validation is a Typemark addition | provisional |
-| I14 | Image titles and reference images | keep | CommonMark (MD-8, MD-16) | Direction: keep | provisional |
+| I14 | Image titles and reference images | change | Reference images are kept; an image title is parsed as CommonMark parses it and discarded, without a diagnostic (MD-8, MD-16) | The roadmap fixes `image` at four properties (`src`, `alt`, `width`, `height`); discarding keeps CommonMark syntax valid | provisional |
 | I15 | Formatting in image alt text | keep | `alt` is the plain text of the description, as CommonMark renders it (MD-16) | Direction: keep | provisional |
 | I16 | Autolinks | keep | CommonMark; their destinations are validated, so `<http://…>` is an error (MD-15, REF-1) | Direction: keep | provisional |
 | I17 | Raw inline HTML | remove | Recognised as CommonMark recognises it and reported as `raw-html` (MD-1) | As L8 | provisional |

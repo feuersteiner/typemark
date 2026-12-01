@@ -34,11 +34,9 @@
     },
     {
       "id": "ENC-4",
-      "kind": "rule",
+      "kind": "definition",
       "title": "Tabs",
-      "codes": [
-        "invalid-property"
-      ],
+      "codes": [],
       "decisions": [
         "P2"
       ]
@@ -53,7 +51,8 @@
       ],
       "decisions": [
         "L11",
-        "DEP-5"
+        "DEP-5",
+        "UND-4"
       ]
     },
     {
@@ -362,6 +361,7 @@
       ],
       "decisions": [
         "X3",
+        "C10",
         "DEP-3"
       ]
     },

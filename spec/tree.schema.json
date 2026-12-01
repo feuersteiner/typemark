@@ -465,13 +465,12 @@
     "image": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "range", "src", "alt", "title", "width", "height"],
+      "required": ["type", "range", "src", "alt", "width", "height"],
       "properties": {
         "type": { "const": "image" },
         "range": { "$ref": "#/$defs/range" },
         "src": { "type": "string" },
         "alt": { "type": ["string", "null"], "minLength": 1 },
-        "title": { "type": ["string", "null"], "minLength": 1 },
         "width": { "$ref": "#/$defs/dimension" },
         "height": { "$ref": "#/$defs/dimension" }
       }
