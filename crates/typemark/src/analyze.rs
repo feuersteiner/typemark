@@ -46,14 +46,10 @@ const RESERVED_TYPES: [&str; 7] = [
 ];
 const RESERVED_FIELDS: [&str; 5] = ["items", "layout", "table", "list", "version"];
 
-/// Builds and validates the document from the decoded source text.
-pub(crate) fn analyze(
-    text: &str,
-    lines: &[Line],
-    references: &References<'_>,
-    diags: Vec<Diagnostic>,
-) -> (Document, Vec<Diagnostic>) {
-    let tree = blocks::parse_blocks(text, lines, true);
+/// The link reference definitions by label. When labels match, the first
+/// definition in the document wins (§4.7), whichever step of block parsing
+/// found it.
+fn reference_map(tree: &BlockTree) -> RefMap {
     let mut refmap = RefMap::new();
     let mut order: Vec<&blocks::RefDef> = tree.refs.iter().collect();
     order.sort_by_key(|r| r.start);
@@ -63,6 +59,18 @@ pub(crate) fn analyze(
             title: r.title.clone(),
         });
     }
+    refmap
+}
+
+/// Builds and validates the document from the decoded source text.
+pub(crate) fn analyze(
+    text: &str,
+    lines: &[Line],
+    references: &References<'_>,
+    diags: Vec<Diagnostic>,
+) -> (Document, Vec<Diagnostic>) {
+    let tree = blocks::parse_blocks(text, lines, true);
+    let refmap = reference_map(&tree);
     let mut ctx = Ctx {
         text,
         lines,
@@ -90,15 +98,7 @@ pub(crate) fn analyze(
 pub(crate) fn commonmark_blocks(text: &str) -> (Vec<Block>, MetaTable) {
     let lines = crate::source::split_lines(text);
     let tree = blocks::parse_blocks(text, &lines, false);
-    let mut refmap = RefMap::new();
-    let mut order: Vec<&blocks::RefDef> = tree.refs.iter().collect();
-    order.sort_by_key(|r| r.start);
-    for r in order {
-        refmap.entry(r.key.clone()).or_insert_with(|| RefTarget {
-            destination: r.destination.clone(),
-            title: r.title.clone(),
-        });
-    }
+    let refmap = reference_map(&tree);
     let references = References::Unchecked;
     let mut ctx = Ctx {
         text,
@@ -263,7 +263,6 @@ impl Ctx<'_> {
 
         // Build sections from the top-level blocks (SEC-1).
         let mut built: Vec<Built> = Vec::new();
-        let mut parents: Vec<Option<usize>> = Vec::new();
         let mut top: Vec<Child> = Vec::new();
         let mut stack: Vec<usize> = Vec::new();
         let mut c = tree.blocks[DOC].first_child;
@@ -286,7 +285,6 @@ impl Ctx<'_> {
                     children: Vec::new(),
                 });
                 let id = built.len() - 1;
-                parents.push(stack.last().copied());
                 match stack.last() {
                     Some(&p) => built[p].children.push(Child::Section(id)),
                     None => top.push(Child::Section(id)),
@@ -385,7 +383,6 @@ impl Ctx<'_> {
                 fix_range(s);
             }
         }
-        let _ = parents;
         Document {
             range: Range::new(0, self.text.len()),
             children,
