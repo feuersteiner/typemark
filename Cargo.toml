@@ -1,0 +1,10 @@
+[workspace]
+resolver = "2"
+members = ["crates/typemark"]
+exclude = ["crates/typemark/fuzz"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/feuersteiner/typemark"
+rust-version = "1.82"
