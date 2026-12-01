@@ -567,7 +567,7 @@ Ranges are assigned as follows:
 - **Definition**: from its `[` to the end of the line holding its last character.
 - **Frontmatter**: from 0 to the end of its closing line.
 - **Section**: from the start of its heading to the greatest end among its heading, properties, and children.
-- **Property**: the whole property line (PROP-3). **Values**: as PROP-3 and section 8 define; a link value has its own range, and an image value covers the whole value including dimensions.
+- **Property**: the whole property line (PROP-3). **Values**: every value node of a property (`text-value`, `markdown-value`, `number-value`, `boolean-value`, `type-name`, `schema`, `layout`, `list-mode`, `invalid-value`, and an image value) has the value's range as PROP-3 defines it, including an image value's dimensions; a link value keeps the range of its `link` node.
 - **Field declaration**: the declaration's characters in the schema value.
 - **Field**: its source (SCH-3, SCH-4, SCH-5).
 - **Inline nodes**: exactly the source characters the node was parsed from. A `text` node covers all characters that produced its value, so an escape such as `\*` or a reference such as `&amp;` counts as written. A `code` node includes its backticks. An `italic`, `bold`, or `underline` node runs from the first delimiter character it used to the last; when a delimiter run is only partly used, the used characters are those nearest the content. A `link` or `image` node runs from its `[` or `![` to its final `)` (inline), to the `]` closing its label (full and collapsed references, including `[]`), or to the `]` closing its text (shortcut references); an autolink includes `<` and `>`. A `soft-break` runs from the first trailing space of its line, if any, to the end of the line ending. A `hard-break` runs from its backslash, or from the first of its trailing spaces, to the end of the line ending. Leading whitespace of the next line, and whitespace removed at the end of a paragraph or heading, belongs to no node. An `html-inline` node covers its tag.
@@ -612,6 +612,8 @@ Ranges are assigned as follows:
 | `invalid-value` | `raw` | A value that failed its syntax or type |
 
 The output object's members are `document`, then `diagnostics`. A range's members are `start`, then `end`.
+
+String values come from CommonMark's own processing. Paragraph and heading content is the text CommonMark collects before inline parsing: the lines without container markers and leading whitespace, joined with LF. So a multi-line `html-inline` value, link title, or definition label contains LF where the source had a line ending, and no leading whitespace from its continuation lines. A `code` value is CommonMark's normalised code span content (line endings become spaces). A `code-block` value is CommonMark's code block content, with each line followed by LF, and an indented code block's content has four columns of indentation removed, expanding partially consumed tabs to spaces as CommonMark does. An `html-block` value is the block's lines, after container markers but with their indentation, joined with LF and without a final LF.
 
 ### 15.4 Serialisation
 
