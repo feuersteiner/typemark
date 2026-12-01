@@ -1,0 +1,326 @@
+{
+  "codes": [
+    {
+      "code": "unsupported-encoding",
+      "severity": "error",
+      "message": "The source is not UTF-8: it starts with a UTF-16 byte order mark.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-utf8",
+      "severity": "error",
+      "message": "Invalid UTF-8 byte sequence.",
+      "parameters": []
+    },
+    {
+      "code": "missing-title",
+      "severity": "error",
+      "message": "The document has no level-one heading.",
+      "parameters": []
+    },
+    {
+      "code": "content-before-title",
+      "severity": "error",
+      "message": "Content appears before the document title; the first line must start the level-one heading.",
+      "parameters": []
+    },
+    {
+      "code": "frontmatter",
+      "severity": "error",
+      "message": "Frontmatter is not supported; put metadata in the title's property block.",
+      "parameters": []
+    },
+    {
+      "code": "duplicate-title",
+      "severity": "error",
+      "message": "A document has exactly one level-one heading.",
+      "parameters": []
+    },
+    {
+      "code": "unknown-document-property",
+      "severity": "error",
+      "message": "Unknown document property; the title accepts `@author` and structural declarations only.",
+      "parameters": []
+    },
+    {
+      "code": "heading-level-skipped",
+      "severity": "error",
+      "message": "Heading level skips a level.",
+      "parameters": []
+    },
+    {
+      "code": "empty-heading",
+      "severity": "error",
+      "message": "Section heading has no text.",
+      "parameters": []
+    },
+    {
+      "code": "misplaced-property",
+      "severity": "error",
+      "message": "Property line outside a property block; properties go directly beneath a heading. Write `\\@` for a literal `@`.",
+      "parameters": []
+    },
+    {
+      "code": "blank-line-required",
+      "severity": "error",
+      "message": "A blank line is required after a property block.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-property",
+      "severity": "error",
+      "message": "Invalid property line; expected `@name: value`.",
+      "parameters": []
+    },
+    {
+      "code": "duplicate-property",
+      "severity": "error",
+      "message": "Duplicate property.",
+      "parameters": []
+    },
+    {
+      "code": "reserved-property",
+      "severity": "error",
+      "message": "Reserved property name.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-type-name",
+      "severity": "error",
+      "message": "Invalid collection type name.",
+      "parameters": []
+    },
+    {
+      "code": "missing-schema",
+      "severity": "error",
+      "message": "Collection type has no schema property.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-schema",
+      "severity": "error",
+      "message": "Invalid schema; expected field declarations such as `name(type rule)`.",
+      "parameters": []
+    },
+    {
+      "code": "unknown-field-type",
+      "severity": "error",
+      "message": "Unknown field type.",
+      "parameters": []
+    },
+    {
+      "code": "unknown-rule",
+      "severity": "error",
+      "message": "Unknown rule.",
+      "parameters": []
+    },
+    {
+      "code": "duplicate-field",
+      "severity": "error",
+      "message": "Duplicate field declaration.",
+      "parameters": []
+    },
+    {
+      "code": "duplicate-rule",
+      "severity": "error",
+      "message": "Duplicate rule.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-field-name",
+      "severity": "error",
+      "message": "Reserved field name.",
+      "parameters": []
+    },
+    {
+      "code": "missing-title-field",
+      "severity": "error",
+      "message": "Schema must declare `title(text)`.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-title-field",
+      "severity": "error",
+      "message": "The `title` field must be declared as required `text`.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-desc-field",
+      "severity": "error",
+      "message": "The `desc` field must be declared as `desc(markdown)` or `desc?(markdown)`.",
+      "parameters": []
+    },
+    {
+      "code": "rule-type-mismatch",
+      "severity": "error",
+      "message": "Rule does not apply to this field type.",
+      "parameters": []
+    },
+    {
+      "code": "undeclared-field",
+      "severity": "error",
+      "message": "Property is not a declared field.",
+      "parameters": []
+    },
+    {
+      "code": "missing-field",
+      "severity": "error",
+      "message": "Required field `{name}` is missing.",
+      "parameters": [
+        "name"
+      ]
+    },
+    {
+      "code": "declaration-at-depth-six",
+      "severity": "error",
+      "message": "Level-six sections cannot declare collections or tables.",
+      "parameters": []
+    },
+    {
+      "code": "conflicting-declarations",
+      "severity": "error",
+      "message": "Declaration conflicts with `@table` on the same section.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-markdown-value",
+      "severity": "error",
+      "message": "Markdown value contains no text.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-number-value",
+      "severity": "error",
+      "message": "Invalid number.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-boolean-value",
+      "severity": "error",
+      "message": "Invalid boolean; expected `true` or `false`.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-link-value",
+      "severity": "error",
+      "message": "Invalid link value; expected exactly one link with text.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-image-value",
+      "severity": "error",
+      "message": "Invalid image value; expected `![alt](src)` with optional `width(N)` and `height(N)`.",
+      "parameters": []
+    },
+    {
+      "code": "not-kebab-case",
+      "severity": "error",
+      "message": "Value is not kebab-case.",
+      "parameters": []
+    },
+    {
+      "code": "duplicate-value",
+      "severity": "error",
+      "message": "Value must be unique among sibling items.",
+      "parameters": []
+    },
+    {
+      "code": "image-attribute-required",
+      "severity": "error",
+      "message": "Image is missing required `{name}`.",
+      "parameters": [
+        "name"
+      ]
+    },
+    {
+      "code": "invalid-layout",
+      "severity": "error",
+      "message": "Invalid layout; expected `row`, `column`, or `grid(x, y)`.",
+      "parameters": []
+    },
+    {
+      "code": "grid-overflow",
+      "severity": "error",
+      "message": "More child sections than grid positions.",
+      "parameters": []
+    },
+    {
+      "code": "table-row-content",
+      "severity": "error",
+      "message": "Table rows contain only declared cells and an optional description paragraph.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-list-mode",
+      "severity": "error",
+      "message": "Invalid list mode; expected `check` or `radio`.",
+      "parameters": []
+    },
+    {
+      "code": "list-without-lists",
+      "severity": "error",
+      "message": "List mode declared on a section that has no list.",
+      "parameters": []
+    },
+    {
+      "code": "missing-task-state",
+      "severity": "error",
+      "message": "List item needs a `[ ]` or `[x]` state.",
+      "parameters": []
+    },
+    {
+      "code": "multiple-radio-selections",
+      "severity": "error",
+      "message": "Only one item in a radio list can be selected.",
+      "parameters": []
+    },
+    {
+      "code": "unsupported-scheme",
+      "severity": "error",
+      "message": "Unsupported URL scheme.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-url",
+      "severity": "error",
+      "message": "Malformed URL.",
+      "parameters": []
+    },
+    {
+      "code": "invalid-relative-path",
+      "severity": "error",
+      "message": "Invalid relative path.",
+      "parameters": []
+    },
+    {
+      "code": "reference-outside-root",
+      "severity": "error",
+      "message": "Relative reference leaves the root directory.",
+      "parameters": []
+    },
+    {
+      "code": "reference-not-found",
+      "severity": "error",
+      "message": "Referenced file does not exist.",
+      "parameters": []
+    },
+    {
+      "code": "reference-check-incomplete",
+      "severity": "warning",
+      "message": "Relative references were not checked because no file system is available.",
+      "parameters": []
+    },
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "parameters": []
+    },
+    {
+      "code": "pipe-table",
+      "severity": "error",
+      "message": "Pipe tables are not supported; use an `@table` section.",
+      "parameters": []
+    }
+  ]
+}

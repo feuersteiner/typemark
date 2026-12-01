@@ -1,0 +1,639 @@
+{
+  "rules": [
+    {
+      "id": "ENC-1",
+      "kind": "rule",
+      "title": "Source text is UTF-8",
+      "codes": [
+        "invalid-utf8"
+      ],
+      "decisions": [
+        "P3",
+        "UND-6"
+      ]
+    },
+    {
+      "id": "ENC-2",
+      "kind": "rule",
+      "title": "Byte order marks",
+      "codes": [
+        "unsupported-encoding"
+      ],
+      "decisions": [
+        "UND-6"
+      ]
+    },
+    {
+      "id": "ENC-3",
+      "kind": "definition",
+      "title": "Line endings",
+      "codes": [],
+      "decisions": [
+        "P1"
+      ]
+    },
+    {
+      "id": "ENC-4",
+      "kind": "rule",
+      "title": "Tabs",
+      "codes": [
+        "invalid-property"
+      ],
+      "decisions": [
+        "P2"
+      ]
+    },
+    {
+      "id": "DOC-1",
+      "kind": "rule",
+      "title": "The title starts the document",
+      "codes": [
+        "missing-title",
+        "content-before-title"
+      ],
+      "decisions": [
+        "L11",
+        "DEP-5"
+      ]
+    },
+    {
+      "id": "DOC-2",
+      "kind": "rule",
+      "title": "No frontmatter",
+      "codes": [
+        "frontmatter"
+      ],
+      "decisions": [
+        "X2",
+        "DEP-5"
+      ]
+    },
+    {
+      "id": "DOC-3",
+      "kind": "rule",
+      "title": "One title",
+      "codes": [
+        "duplicate-title"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "DOC-4",
+      "kind": "rule",
+      "title": "Document properties",
+      "codes": [
+        "unknown-document-property"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "SEC-1",
+      "kind": "rule",
+      "title": "Sections and heading levels",
+      "codes": [
+        "heading-level-skipped"
+      ],
+      "decisions": [
+        "L2",
+        "L3"
+      ]
+    },
+    {
+      "id": "SEC-2",
+      "kind": "rule",
+      "title": "Section headings have text",
+      "codes": [
+        "empty-heading"
+      ],
+      "decisions": [
+        "L2"
+      ]
+    },
+    {
+      "id": "PROP-1",
+      "kind": "rule",
+      "title": "Property block placement",
+      "codes": [
+        "misplaced-property"
+      ],
+      "decisions": [
+        "P4"
+      ]
+    },
+    {
+      "id": "PROP-2",
+      "kind": "rule",
+      "title": "Blank line after a property block",
+      "codes": [
+        "blank-line-required"
+      ],
+      "decisions": [
+        "L11"
+      ]
+    },
+    {
+      "id": "PROP-3",
+      "kind": "rule",
+      "title": "Property line syntax",
+      "codes": [
+        "invalid-property"
+      ],
+      "decisions": [
+        "UND-6"
+      ]
+    },
+    {
+      "id": "PROP-4",
+      "kind": "rule",
+      "title": "No duplicate properties",
+      "codes": [
+        "duplicate-property"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "PROP-5",
+      "kind": "rule",
+      "title": "Reserved property names",
+      "codes": [
+        "reserved-property"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "SCH-1",
+      "kind": "rule",
+      "title": "Collection declarations",
+      "codes": [
+        "invalid-type-name",
+        "missing-schema"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "SCH-2",
+      "kind": "rule",
+      "title": "Schema syntax",
+      "codes": [
+        "invalid-schema",
+        "unknown-field-type",
+        "unknown-rule",
+        "duplicate-field",
+        "duplicate-rule",
+        "invalid-field-name"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "SCH-3",
+      "kind": "rule",
+      "title": "The title field",
+      "codes": [
+        "missing-title-field",
+        "invalid-title-field"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "SCH-4",
+      "kind": "rule",
+      "title": "The desc field",
+      "codes": [
+        "invalid-desc-field",
+        "missing-field"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "SCH-5",
+      "kind": "rule",
+      "title": "Item fields",
+      "codes": [
+        "undeclared-field",
+        "missing-field"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "SCH-6",
+      "kind": "rule",
+      "title": "No collections or tables at level six",
+      "codes": [
+        "declaration-at-depth-six"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "SCH-7",
+      "kind": "rule",
+      "title": "Tables exclude other structural declarations",
+      "codes": [
+        "conflicting-declarations"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "FLD-1",
+      "kind": "rule",
+      "title": "text and markdown values",
+      "codes": [
+        "invalid-markdown-value"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "FLD-2",
+      "kind": "rule",
+      "title": "number values",
+      "codes": [
+        "invalid-number-value"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "FLD-3",
+      "kind": "rule",
+      "title": "boolean values",
+      "codes": [
+        "invalid-boolean-value"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "FLD-4",
+      "kind": "rule",
+      "title": "link values",
+      "codes": [
+        "invalid-link-value"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "FLD-5",
+      "kind": "rule",
+      "title": "image values",
+      "codes": [
+        "invalid-image-value"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "RUL-1",
+      "kind": "rule",
+      "title": "The kebab rule",
+      "codes": [
+        "not-kebab-case",
+        "rule-type-mismatch"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "RUL-2",
+      "kind": "rule",
+      "title": "The unique rule",
+      "codes": [
+        "duplicate-value",
+        "rule-type-mismatch"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "RUL-3",
+      "kind": "rule",
+      "title": "The alt, width and height rules",
+      "codes": [
+        "image-attribute-required",
+        "rule-type-mismatch"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "LAY-1",
+      "kind": "rule",
+      "title": "Layout values",
+      "codes": [
+        "invalid-layout"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "LAY-2",
+      "kind": "rule",
+      "title": "Grid capacity",
+      "codes": [
+        "grid-overflow"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "TBL-1",
+      "kind": "rule",
+      "title": "Typed tables",
+      "codes": [
+        "table-row-content",
+        "missing-field"
+      ],
+      "decisions": [
+        "X1",
+        "DEP-4"
+      ]
+    },
+    {
+      "id": "LST-1",
+      "kind": "rule",
+      "title": "List modes",
+      "codes": [
+        "invalid-list-mode",
+        "list-without-lists"
+      ],
+      "decisions": [
+        "C6",
+        "X3",
+        "DEP-2",
+        "DEP-3"
+      ]
+    },
+    {
+      "id": "LST-2",
+      "kind": "rule",
+      "title": "Task states",
+      "codes": [
+        "missing-task-state"
+      ],
+      "decisions": [
+        "X3",
+        "DEP-3"
+      ]
+    },
+    {
+      "id": "LST-3",
+      "kind": "rule",
+      "title": "Radio selection",
+      "codes": [
+        "multiple-radio-selections"
+      ],
+      "decisions": [
+        "DEP-3"
+      ]
+    },
+    {
+      "id": "REF-1",
+      "kind": "rule",
+      "title": "Destination schemes",
+      "codes": [
+        "unsupported-scheme",
+        "invalid-url"
+      ],
+      "decisions": [
+        "I8",
+        "I13",
+        "I16",
+        "L9"
+      ]
+    },
+    {
+      "id": "REF-2",
+      "kind": "rule",
+      "title": "Relative paths",
+      "codes": [
+        "invalid-relative-path"
+      ],
+      "decisions": [
+        "I8",
+        "I10",
+        "I13",
+        "UND-2"
+      ]
+    },
+    {
+      "id": "REF-3",
+      "kind": "rule",
+      "title": "Root boundary",
+      "codes": [
+        "reference-outside-root"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "REF-4",
+      "kind": "rule",
+      "title": "Referenced files exist",
+      "codes": [
+        "reference-not-found",
+        "reference-check-incomplete"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "MD-1",
+      "kind": "rule",
+      "title": "No raw HTML",
+      "codes": [
+        "raw-html"
+      ],
+      "decisions": [
+        "L8",
+        "I17"
+      ]
+    },
+    {
+      "id": "MD-2",
+      "kind": "rule",
+      "title": "No pipe tables",
+      "codes": [
+        "pipe-table"
+      ],
+      "decisions": [
+        "X1",
+        "DEP-4"
+      ]
+    },
+    {
+      "id": "MD-3",
+      "kind": "definition",
+      "title": "Thematic breaks",
+      "codes": [],
+      "decisions": [
+        "L1",
+        "DEP-5"
+      ]
+    },
+    {
+      "id": "MD-4",
+      "kind": "definition",
+      "title": "ATX headings",
+      "codes": [],
+      "decisions": [
+        "L2",
+        "UND-4",
+        "UND-5",
+        "UND-6"
+      ]
+    },
+    {
+      "id": "MD-5",
+      "kind": "definition",
+      "title": "Setext headings",
+      "codes": [],
+      "decisions": [
+        "L3"
+      ]
+    },
+    {
+      "id": "MD-6",
+      "kind": "definition",
+      "title": "Indented code blocks",
+      "codes": [],
+      "decisions": [
+        "L4"
+      ]
+    },
+    {
+      "id": "MD-7",
+      "kind": "definition",
+      "title": "Fenced code blocks",
+      "codes": [],
+      "decisions": [
+        "L5",
+        "L6",
+        "L7",
+        "UND-1"
+      ]
+    },
+    {
+      "id": "MD-8",
+      "kind": "definition",
+      "title": "Link reference definitions and reference links",
+      "codes": [],
+      "decisions": [
+        "L9",
+        "I12",
+        "I14",
+        "UND-2"
+      ]
+    },
+    {
+      "id": "MD-9",
+      "kind": "definition",
+      "title": "Paragraphs and blank lines",
+      "codes": [],
+      "decisions": [
+        "L10",
+        "L11",
+        "UND-4"
+      ]
+    },
+    {
+      "id": "MD-10",
+      "kind": "definition",
+      "title": "Block quotes",
+      "codes": [],
+      "decisions": [
+        "C1",
+        "C2",
+        "C3"
+      ]
+    },
+    {
+      "id": "MD-11",
+      "kind": "definition",
+      "title": "Lists",
+      "codes": [],
+      "decisions": [
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "UND-3"
+      ]
+    },
+    {
+      "id": "MD-12",
+      "kind": "definition",
+      "title": "Code spans",
+      "codes": [],
+      "decisions": [
+        "I1"
+      ]
+    },
+    {
+      "id": "MD-13",
+      "kind": "definition",
+      "title": "Italic and bold",
+      "codes": [],
+      "decisions": [
+        "I2",
+        "I3",
+        "I4",
+        "I5",
+        "I6",
+        "I7"
+      ]
+    },
+    {
+      "id": "MD-14",
+      "kind": "definition",
+      "title": "Underline",
+      "codes": [],
+      "decisions": [
+        "I5",
+        "DEP-1"
+      ]
+    },
+    {
+      "id": "MD-15",
+      "kind": "definition",
+      "title": "Links and autolinks",
+      "codes": [],
+      "decisions": [
+        "I8",
+        "I9",
+        "I10",
+        "I11",
+        "I16"
+      ]
+    },
+    {
+      "id": "MD-16",
+      "kind": "definition",
+      "title": "Images",
+      "codes": [],
+      "decisions": [
+        "I13",
+        "I14",
+        "I15"
+      ]
+    },
+    {
+      "id": "MD-17",
+      "kind": "definition",
+      "title": "Line breaks",
+      "codes": [],
+      "decisions": [
+        "I18",
+        "I19",
+        "I20"
+      ]
+    },
+    {
+      "id": "MD-18",
+      "kind": "definition",
+      "title": "Text, escapes and character references",
+      "codes": [],
+      "decisions": [
+        "I21",
+        "P4",
+        "P5",
+        "X4",
+        "X5",
+        "X6",
+        "X7"
+      ]
+    }
+  ]
+}
