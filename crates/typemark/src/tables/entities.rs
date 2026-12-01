@@ -1,5 +1,5 @@
 //! HTML named character references, from the WHATWG HTML Standard's list
-//! (https://html.spec.whatwg.org/multipage/named-characters.html), restricted to
+//! (<https://html.spec.whatwg.org/multipage/named-characters.html>), restricted to
 //! the names that end in `;`, which are the only ones CommonMark 0.31.2
 //! recognises. Sorted by name bytes for binary search.
 
