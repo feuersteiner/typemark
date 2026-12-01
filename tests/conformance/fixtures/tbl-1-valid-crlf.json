@@ -1,0 +1,358 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "138"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "136"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "9",
+              "end": "136"
+            },
+            "depth": "2",
+            "title": "Tasks",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "9",
+                "end": "17"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "12",
+                    "end": "17"
+                  },
+                  "value": "Tasks"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "19",
+                  "end": "66"
+                },
+                "name": "table",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "27",
+                    "end": "66"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "27",
+                        "end": "38"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "39",
+                        "end": "54"
+                      },
+                      "name": "desc",
+                      "optional": true,
+                      "fieldType": "markdown",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "55",
+                        "end": "66"
+                      },
+                      "name": "owner",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "70",
+                  "end": "109"
+                },
+                "depth": "3",
+                "title": "Write",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "70",
+                    "end": "79"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "74",
+                        "end": "79"
+                      },
+                      "value": "Write"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "81",
+                      "end": "92"
+                    },
+                    "name": "owner",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "89",
+                        "end": "92"
+                      },
+                      "value": "Ann"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "70",
+                      "end": "79"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "74",
+                        "end": "79"
+                      },
+                      "value": "Write"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "96",
+                      "end": "109"
+                    },
+                    "name": "desc",
+                    "value": {
+                      "type": "markdown-value",
+                      "range": {
+                        "start": "96",
+                        "end": "109"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "96",
+                            "end": "101"
+                          },
+                          "value": "First"
+                        },
+                        {
+                          "type": "soft-break",
+                          "range": {
+                            "start": "101",
+                            "end": "103"
+                          }
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "103",
+                            "end": "109"
+                          },
+                          "value": "draft."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "81",
+                      "end": "92"
+                    },
+                    "name": "owner",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "89",
+                        "end": "92"
+                      },
+                      "value": "Ann"
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "96",
+                      "end": "109"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "96",
+                          "end": "101"
+                        },
+                        "value": "First"
+                      },
+                      {
+                        "type": "soft-break",
+                        "range": {
+                          "start": "101",
+                          "end": "103"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "103",
+                          "end": "109"
+                        },
+                        "value": "draft."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "113",
+                  "end": "136"
+                },
+                "depth": "3",
+                "title": "Review",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "113",
+                    "end": "123"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "117",
+                        "end": "123"
+                      },
+                      "value": "Review"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "125",
+                      "end": "136"
+                    },
+                    "name": "owner",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "133",
+                        "end": "136"
+                      },
+                      "value": "Bob"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "113",
+                      "end": "123"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "117",
+                        "end": "123"
+                      },
+                      "value": "Review"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "125",
+                      "end": "136"
+                    },
+                    "name": "owner",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "133",
+                        "end": "136"
+                      },
+                      "value": "Bob"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

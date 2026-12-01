@@ -238,7 +238,6 @@
                       },
                       "src": "images/weather.webp",
                       "alt": "Weather preview",
-                      "title": null,
                       "width": null,
                       "height": null
                     }
@@ -276,7 +275,6 @@
                       },
                       "src": "images/weather.webp",
                       "alt": "Weather preview",
-                      "title": null,
                       "width": null,
                       "height": null
                     }
@@ -401,7 +399,6 @@
                       },
                       "src": "images/notes.webp",
                       "alt": "Notes preview",
-                      "title": null,
                       "width": null,
                       "height": null
                     }
@@ -439,7 +436,6 @@
                       },
                       "src": "images/notes.webp",
                       "alt": "Notes preview",
-                      "title": null,
                       "width": null,
                       "height": null
                     }

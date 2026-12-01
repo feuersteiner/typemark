@@ -70,12 +70,12 @@
                 },
                 "name": "owner",
                 "value": {
-                  "type": "invalid-value",
+                  "type": "text-value",
                   "range": {
                     "start": "23",
                     "end": "26"
                   },
-                  "raw": "Bob"
+                  "value": "Bob"
                 }
               }
             ],
@@ -86,16 +86,5 @@
       }
     ]
   },
-  "diagnostics": [
-    {
-      "code": "invalid-property",
-      "severity": "error",
-      "message": "Invalid property line; expected `@name: value`.",
-      "range": {
-        "start": "15",
-        "end": "26"
-      },
-      "related": []
-    }
-  ]
+  "diagnostics": []
 }

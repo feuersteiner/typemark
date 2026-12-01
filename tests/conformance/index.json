@@ -1,11 +1,23 @@
 {
   "root": "fixtures",
+  "options": {
+    "ref-4-valid-no-file-system": {
+      "fileSystem": false
+    },
+    "ref-4-invalid-no-file-system": {
+      "fileSystem": false
+    },
+    "ref-4-invalid-no-file-system-with-error": {
+      "fileSystem": false
+    }
+  },
   "rules": {
     "ENC-1": {
       "valid": [
         "enc-1-valid-nul",
         "enc-1-valid-unicode",
-        "enc-2-valid-bom"
+        "enc-2-valid-bom",
+        "fld-1-valid-multibyte"
       ],
       "invalid": [
         "enc-1-invalid-bytes"
@@ -16,7 +28,8 @@
         "enc-2-valid-bom"
       ],
       "invalid": [
-        "enc-2-invalid-utf16"
+        "enc-2-invalid-utf16",
+        "enc-2-invalid-utf32be"
       ]
     },
     "ENC-3": {
@@ -24,17 +37,19 @@
         "enc-3-valid-cr",
         "enc-3-valid-crlf",
         "enc-3-valid-mixed",
-        "enc-1-valid-unicode"
+        "enc-1-valid-unicode",
+        "tbl-1-valid-crlf",
+        "sch-5-valid-cr"
       ],
       "invalid": []
     },
     "ENC-4": {
       "valid": [
+        "enc-4-valid-property-tab",
+        "enc-4-valid-schema-tabs",
         "enc-4-valid-tabs"
       ],
-      "invalid": [
-        "enc-4-invalid-property-tab"
-      ]
+      "invalid": []
     },
     "DOC-1": {
       "valid": [
@@ -116,14 +131,15 @@
     "PROP-3": {
       "valid": [
         "prop-3-valid-trailing-space",
-        "enc-4-valid-tabs"
+        "enc-4-valid-tabs",
+        "enc-4-valid-property-tab",
+        "enc-4-valid-schema-tabs"
       ],
       "invalid": [
         "prop-3-invalid-empty-value",
         "prop-3-invalid-no-colon",
         "prop-3-invalid-no-space",
-        "prop-3-invalid-uppercase",
-        "enc-4-invalid-property-tab"
+        "prop-3-invalid-uppercase"
       ]
     },
     "PROP-4": {
@@ -158,13 +174,15 @@
     },
     "SCH-2": {
       "valid": [
-        "sch-2-valid-optional-rules"
+        "sch-2-valid-optional-rules",
+        "enc-4-valid-schema-tabs"
       ],
       "invalid": [
         "sch-2-invalid-duplicate-field",
         "sch-2-invalid-duplicate-rule",
         "sch-2-invalid-field-name",
         "sch-2-invalid-syntax",
+        "sch-2-invalid-table-schema-rows",
         "sch-2-invalid-two-types",
         "sch-2-invalid-unknown-rule",
         "sch-2-invalid-unknown-type"
@@ -192,6 +210,7 @@
     },
     "SCH-5": {
       "valid": [
+        "sch-5-valid-cr",
         "sch-5-valid-nested-collection",
         "sch-5-valid-optional-absent",
         "sch-2-valid-optional-rules"
@@ -222,6 +241,7 @@
     },
     "FLD-1": {
       "valid": [
+        "fld-1-valid-multibyte",
         "fld-1-valid-text-and-markdown",
         "sch-2-valid-optional-rules"
       ],
@@ -258,6 +278,7 @@
     "FLD-5": {
       "valid": [
         "fld-5-valid-image",
+        "fld-5-valid-image-title",
         "sch-1-valid-collection"
       ],
       "invalid": [
@@ -321,6 +342,7 @@
     },
     "TBL-1": {
       "valid": [
+        "tbl-1-valid-crlf",
         "tbl-1-valid-empty-table",
         "tbl-1-valid-table"
       ],
@@ -350,6 +372,7 @@
       ],
       "invalid": [
         "lst-2-invalid-empty-item",
+        "lst-2-invalid-marker-alone",
         "lst-2-invalid-missing-state"
       ]
     },
@@ -381,7 +404,10 @@
       ],
       "invalid": [
         "ref-2-invalid-absolute",
+        "ref-2-invalid-absolute-missing",
         "ref-2-invalid-empty",
+        "ref-2-invalid-empty-image",
+        "ref-2-invalid-empty-image-field",
         "ref-2-invalid-encoded-slash",
         "ref-2-invalid-fragment"
       ]
@@ -391,19 +417,23 @@
         "ref-3-valid-dot-dot-inside"
       ],
       "invalid": [
-        "ref-3-invalid-outside"
+        "ref-3-invalid-outside",
+        "ref-3-invalid-outside-missing"
       ]
     },
     "REF-4": {
       "valid": [
         "ref-4-valid-exists",
+        "ref-4-valid-no-file-system",
         "sch-1-valid-collection",
         "ref-2-valid-paths",
         "md-8-valid-references"
       ],
       "invalid": [
         "ref-4-invalid-missing",
-        "ref-4-invalid-missing-definition"
+        "ref-4-invalid-missing-definition",
+        "ref-4-invalid-no-file-system",
+        "ref-4-invalid-no-file-system-with-error"
       ]
     },
     "MD-1": {
