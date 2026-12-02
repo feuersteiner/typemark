@@ -320,9 +320,12 @@ impl Html {
             for row in &subs {
                 self.lit("<tr class=\"typemark-table-row\">");
                 self.cr();
+                // A row's fields are in schema order, so one walk pairs them
+                // with the columns.
+                let mut cells = row.fields.iter().flatten().peekable();
                 for f in &schema.fields {
                     self.lit("<td class=\"typemark-table-cell\">");
-                    if let Some(field) = row.fields.iter().flatten().find(|x| x.name == f.name) {
+                    if let Some(field) = cells.next_if(|x| x.name == f.name) {
                         self.value(&field.value);
                     }
                     self.lit("</td>");

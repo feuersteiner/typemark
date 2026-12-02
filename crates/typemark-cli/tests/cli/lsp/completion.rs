@@ -178,6 +178,15 @@ fn schema_declarations() {
         6,
         "the client filters by the typed prefix"
     );
+    // Before rules already written, only the types they apply to.
+    assert_eq!(
+        s.labels(&format!("{schema}title(text) pic(| alt)")),
+        ["image"]
+    );
+    assert_eq!(
+        s.labels(&format!("{schema}title(text) n(| unique)")),
+        ["text", "number", "boolean", "link", "image"]
+    );
     // Rules that apply to the type and are not listed yet.
     assert_eq!(
         s.labels(&format!("{schema}title(text) pic(image alt |")),
@@ -237,6 +246,19 @@ fn nothing_outside_property_blocks() {
         "# Doc\n\n## Cards\n@items: card\n@card: title(text)|",
         // Before the `@`.
         "# Doc\n|@author: Ada\n",
+        // Where no field type can be valid: after whitespace that follows
+        // `(` or before whitespace that precedes `)` (SCH-2), and in a
+        // declaration whose name is already an error: an optional `title`
+        // (SCH-3), a name declared before, a reserved name, no name.
+        "# Doc\n@table: title( |)\n",
+        "# Doc\n@table: title(| )\n",
+        "# Doc\n@table: title?(|)\n",
+        "# Doc\n@table: title(text) title(|)\n",
+        "# Doc\n@table: title(text) items(|)\n",
+        "# Doc\n@table: title(text) version(|)\n",
+        "# Doc\n@table: (|)\n",
+        // Before an identifier that is not a rule.
+        "# Doc\n@table: title(text) x(| y)\n",
     ] {
         assert_eq!(s.at(text).1, Vec::<Value>::new(), "{text:?}");
     }

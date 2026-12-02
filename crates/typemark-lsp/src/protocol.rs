@@ -83,8 +83,19 @@ pub(crate) fn read(input: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
         }
     }
     let length = length.ok_or_else(|| framing_error("a message has no Content-Length"))?;
-    let mut content = vec![0; length];
-    input.read_exact(&mut content)?;
+    // The content is read as it arrives, so a header that claims more than
+    // is sent never allocates the claimed size up front.
+    let mut content = Vec::with_capacity(length.min(64 * 1024));
+    input
+        .by_ref()
+        .take(length as u64)
+        .read_to_end(&mut content)?;
+    if content.len() < length {
+        return Err(io::Error::new(
+            io::ErrorKind::UnexpectedEof,
+            "the input ended inside a message",
+        ));
+    }
     Ok(Some(content))
 }
 
@@ -217,6 +228,10 @@ mod tests {
         }
         let long = vec![b'a'; 10_000];
         assert!(read(&mut &long[..]).is_err());
+        // A large claimed length with a short body ends at the input's end.
+        let claimed = b"Content-Length: 200000000\r\n\r\n{}";
+        let error = read(&mut &claimed[..]).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof);
     }
 
     #[test]
