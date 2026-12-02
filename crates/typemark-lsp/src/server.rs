@@ -131,11 +131,8 @@ impl Server {
                 let result = catch_unwind(AssertUnwindSafe(|| {
                     self.request(&method, &params, &mut outcome.messages)
                 }))
-                .unwrap_or_else(|_| {
-                    Err((
-                        protocol::INTERNAL_ERROR,
-                        format!("internal error handling '{method}'"),
-                    ))
+                .unwrap_or_else(|panic| {
+                    Err((protocol::INTERNAL_ERROR, internal_error(&method, &*panic)))
                 });
                 // The response comes before anything the request produced.
                 let response = match result {
@@ -155,7 +152,7 @@ impl Server {
                 let problem = match handled {
                     Ok(Ok(())) => None,
                     Ok(Err(message)) => Some(message),
-                    Err(_) => Some(format!("internal error handling '{method}'")),
+                    Err(panic) => Some(internal_error(&method, &*panic)),
                 };
                 if let Some(message) = problem {
                     outcome.messages.push(log(&message));
@@ -191,6 +188,8 @@ impl Server {
             }
             (State::Running, "textDocument/completion") => self.completion(params),
             (State::Running, "textDocument/codeAction") => self.code_action(params),
+            #[cfg(test)]
+            (State::Running, tests::PANIC) => panic!("a handler failed"),
             (State::Running, _) => Err((
                 protocol::METHOD_NOT_FOUND,
                 format!("unknown method '{method}'"),
@@ -213,6 +212,8 @@ impl Server {
             "textDocument/didChange" => self.did_change(params, out),
             "textDocument/didClose" => self.did_close(params, out),
             "workspace/didChangeWorkspaceFolders" => self.did_change_folders(params, out),
+            #[cfg(test)]
+            tests::PANIC => panic!("a handler failed"),
             _ => Ok(()),
         }
     }
@@ -585,6 +586,19 @@ struct Converted<'a> {
     end: Position,
 }
 
+/// The message for a handler that panicked. The panic itself has already
+/// been printed to standard error by the panic hook; the client gets an
+/// `InternalError` response (for a request) or a log message (for a
+/// notification), and the server goes on.
+fn internal_error(method: &str, panic: &(dyn std::any::Any + Send)) -> String {
+    let reason = panic
+        .downcast_ref::<&str>()
+        .map(|s| s.to_string())
+        .or_else(|| panic.downcast_ref::<String>().cloned())
+        .unwrap_or_default();
+    format!("internal error handling '{method}': {reason}")
+}
+
 /// A `window/logMessage` warning, for problems with notifications, which
 /// have no response to carry an error.
 fn log(message: &str) -> Value {
@@ -592,4 +606,42 @@ fn log(message: &str) -> Value {
         "window/logMessage",
         json!({ "type": 2, "message": format!("typemark: {message}") }),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A method only the unit tests' build has, whose handler panics.
+    pub(super) const PANIC: &str = "$/typemark/test/panic";
+
+    fn message(method: &str, id: Option<i64>) -> Vec<u8> {
+        let mut m = json!({ "jsonrpc": "2.0", "method": method, "params": { "capabilities": {} } });
+        if let Some(id) = id {
+            m["id"] = json!(id);
+        }
+        m.to_string().into_bytes()
+    }
+
+    #[test]
+    fn a_panicking_handler_is_an_internal_error() {
+        let mut server = Server::default();
+        server.handle(&message("initialize", Some(1)));
+        // A request gets an InternalError response that says why.
+        let outcome = server.handle(&message(PANIC, Some(2)));
+        assert_eq!(outcome.messages.len(), 1);
+        let error = &outcome.messages[0]["error"];
+        assert_eq!(error["code"], protocol::INTERNAL_ERROR);
+        assert!(error["message"]
+            .as_str()
+            .unwrap()
+            .contains("a handler failed"));
+        // A notification gets a log message.
+        let outcome = server.handle(&message(PANIC, None));
+        assert_eq!(outcome.messages[0]["method"], "window/logMessage");
+        // The server goes on.
+        let outcome = server.handle(&message("shutdown", Some(3)));
+        assert_eq!(outcome.messages[0]["result"], Value::Null);
+        assert_eq!(server.exit_status(), Exit::Clean);
+    }
 }
