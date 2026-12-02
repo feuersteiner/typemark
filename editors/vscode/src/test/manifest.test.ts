@@ -49,5 +49,22 @@ test("the server path setting defaults to typemark on PATH", () => {
 test("the entry point is built", () => {
   assert.equal(manifest.main, "./out/extension.js");
   assert.ok(fs.existsSync(path.join(root, manifest.main)));
+});
+
+test("the only setting is the server path", () => {
+  assert.deepEqual(Object.keys(manifest.contributes.configuration.properties), [
+    "typemark.server.path",
+  ]);
+});
+
+test("nothing is packaged or published, and build output stays out of Git", () => {
   assert.equal(manifest.private, true);
+  assert.deepEqual(Object.keys(manifest.scripts).sort(), ["build", "check", "test"]);
+  assert.equal(manifest.scripts.check, "tsc -p . --noEmit");
+  assert.equal(manifest.scripts.build, "tsc -p .");
+  assert.match(manifest.scripts.test, /^npm run build && node --test /);
+  const ignored = fs.readFileSync(path.join(root, ".gitignore"), "utf8").split("\n");
+  for (const entry of ["node_modules/", "out/", "dist/", "*.vsix"]) {
+    assert.ok(ignored.includes(entry), entry);
+  }
 });
