@@ -31,10 +31,10 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "test": "node scripts/build.mjs && tsc -p tsconfig.test.json && node --test \"build/test/*.test.js\""
+    "test": "node scripts/build.mjs && node -e \"require('fs').rmSync('build', { recursive: true, force: true })\" && tsc -p tsconfig.test.json && node --test \"build/test/*.test.js\""
   },
   "peerDependencies": {
-    "react": "^19.0.0",
+    "react": "^19.3.1",
     "typemark": "^0.1.0"
   },
   "devDependencies": {
