@@ -4,7 +4,7 @@
 
 Markdown with native properties, typed sections, and layout declarations.
 
-The specification is in [spec/typemark.md](spec/typemark.md), with its grammar, JSON tree schema, and diagnostic codes alongside it in [spec/](spec/). Conformance fixtures are in [tests/conformance](tests/conformance/README.md). The `typemark` command (`check`, `json`, `html`, `lsp`) is in [crates/typemark-cli](crates/typemark-cli/README.md), the language server behind `typemark lsp` in [crates/typemark-lsp](crates/typemark-lsp/README.md), and the VS Code extension in [editors/vscode](editors/vscode/README.md).
+The specification is in [spec/typemark.md](spec/typemark.md), with its grammar, JSON tree schema, and diagnostic codes alongside it in [spec/](spec/). Conformance fixtures are in [tests/conformance](tests/conformance/README.md). The `typemark` command (`check`, `json`, `html`, `lsp`) is in [crates/typemark-cli](crates/typemark-cli/README.md), the language server behind `typemark lsp` in [crates/typemark-lsp](crates/typemark-lsp/README.md), the VS Code extension in [editors/vscode](editors/vscode/README.md), and the npm package (typed tree, WebAssembly build of the core, `npx typemark`) in [packages/typemark](packages/typemark/README.md).
 
 ```md
 # Project plan
