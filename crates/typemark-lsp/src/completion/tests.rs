@@ -171,8 +171,10 @@ fn kind_name(kind: Kind) -> &'static str {
 }
 
 impl Tally {
-    /// Checks the items at `cursor` (a text offset): the server's items
-    /// when `gated`, otherwise all its candidates before its own check.
+    /// Checks the items at `cursor` (a text offset). When `gated`, the
+    /// server must offer exactly the candidates the oracle accepts (none it
+    /// rejects, none it accepts left out); otherwise every candidate the
+    /// oracle rejects is recorded.
     fn check(&mut self, text: &str, cursor: usize, gated: bool) {
         if !self.seen.insert((text.to_string(), cursor)) {
             return;
@@ -187,37 +189,49 @@ impl Tally {
         );
         let map = SourceMap::new(text);
         let source_cursor = map.source_offset(cursor);
-        let items = if gated {
-            complete(&document, source_cursor, true)
-        } else {
-            candidates(&document, source_cursor, true).map_or(Vec::new(), |(_, items)| items)
-        };
+        let all = candidates(&document, source_cursor, true).map_or(Vec::new(), |(_, items)| items);
         let before = codes_on_line(text, cursor);
-        for Item {
-            label,
-            kind,
-            range,
-            plain,
-            ..
-        } in items
-        {
-            let (s, e) = (map.text_offset(range.start), map.text_offset(range.end));
+        // The oracle's verdict on each candidate the server checks.
+        let mut accepted = Vec::new();
+        for item in all.iter().take(super::MAX_CHECKED_ITEMS) {
+            let (s, e) = (
+                map.text_offset(item.range.start),
+                map.text_offset(item.range.end),
+            );
             let mut after = text.to_string();
-            after.replace_range(s..e, &plain);
-            let after = finished(after, s, kind);
+            after.replace_range(s..e, &item.plain);
+            let after = finished(after, s, item.kind);
             let gained: Vec<Code> = codes_on_line(&after, s)
                 .into_iter()
                 .filter(|(code, n)| {
-                    oracle_class(kind, *code) && *n > before.get(code).copied().unwrap_or(0)
+                    oracle_class(item.kind, *code) && *n > before.get(code).copied().unwrap_or(0)
                 })
                 .map(|(code, _)| code)
                 .collect();
-            *self.items.entry(kind_name(kind)).or_default() += 1;
-            if !gained.is_empty() {
+            if gained.is_empty() {
+                accepted.push(item.clone());
+            } else if !gated {
                 self.failures.push(format!(
-                    "{label:?} at {cursor} in {text:?} gives {after:?} with {gained:?}"
+                    "{:?} at {cursor} in {text:?} gives {after:?} with {gained:?}",
+                    item.label
                 ));
             }
+        }
+        if !gated {
+            return;
+        }
+        // The server offers exactly the candidates the oracle accepts.
+        let offered = complete(&document, source_cursor, true);
+        for item in &offered {
+            *self.items.entry(kind_name(item.kind)).or_default() += 1;
+        }
+        if offered != accepted {
+            let labels = |items: &[Item]| items.iter().map(|i| i.label.clone()).collect::<Vec<_>>();
+            self.failures.push(format!(
+                "at {cursor} in {text:?} the server offers {:?} but the definition accepts {:?}",
+                labels(&offered),
+                labels(&accepted)
+            ));
         }
     }
 
@@ -480,6 +494,32 @@ fn the_oracle_rejects_ungated_candidates() {
     println!(
         "{} ungated invalid items; labels {kinds:?}",
         tally.failures.len()
+    );
+}
+
+/// Checking items parses an excerpt, so what a request parses does not grow
+/// with the rest of the document.
+#[test]
+fn checks_parse_an_excerpt_not_the_document() {
+    let parsed_for = |items: usize| {
+        let mut text =
+            String::from("# Doc\n\n## C\n@items: c\n@c: title(text) a(text) b(boolean)\n");
+        for i in 0..items {
+            text.push_str(&format!("\n### Item {i}\n@a: x\n\nBody text.\n"));
+        }
+        text.push_str("\n### Last\n@");
+        let document = Document::new("untitled:x".to_string(), None, text.clone(), None, None);
+        super::validity::PARSED.with(|n| n.set(0));
+        let offered = complete(&document, text.len(), false);
+        assert_eq!(offered[0].label, "a");
+        (super::validity::PARSED.with(|n| n.get()), text.len())
+    };
+    let (small, _) = parsed_for(10);
+    let (large, size) = parsed_for(5000);
+    assert_eq!(small, large);
+    assert!(
+        large < size / 20,
+        "parsed {large} bytes of a {size}-byte document"
     );
 }
 

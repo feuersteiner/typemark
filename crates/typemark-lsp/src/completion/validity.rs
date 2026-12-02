@@ -91,8 +91,16 @@ fn on_line(diagnostics: &[Diagnostic], line: Range) -> HashMap<Code, usize> {
 }
 
 fn parse(text: &str) -> Parsed {
+    #[cfg(test)]
+    PARSED.with(|n| n.set(n.get() + text.len()));
     // Line diagnostics of these classes never depend on references.
     typemark::parse(text.as_bytes(), &Options::default())
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Bytes parsed by validity checks, to test what a request costs.
+    pub(crate) static PARSED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// The edit that finishes what an item left unfinished on the line of
@@ -132,14 +140,73 @@ fn finish(parsed: &Parsed, property: &Property, at: usize, kind: Kind) -> Option
     }
 }
 
-/// Whether the item is valid in its position (see the module docs).
-/// `line` is the range of the property line the completion was asked on.
-pub(crate) fn valid(document: &Document, line: Range, item: &Item) -> bool {
-    let before = on_line(&document.parsed.diagnostics, line);
+/// The part of a document that decides the diagnostics of a property line
+/// in the classes above: the heading and property block of the line's
+/// section and of each section that contains it, in order, joined by line
+/// endings. A section's role, governing schema and depth, and every property
+/// of its block, are the same in the excerpt as in the document, so its
+/// property lines have the same diagnostics of these classes; checking an
+/// item on the excerpt costs time in its size, not the document's.
+pub(crate) struct Excerpt {
+    text: String,
+    /// Where the line's section starts, in the document's text.
+    from: usize,
+    /// Where it starts in the excerpt.
+    to: usize,
+    /// The diagnostics of the excerpt as it is.
+    before: Parsed,
+}
+
+impl Excerpt {
+    /// The excerpt for the property line at a source offset of the
+    /// document, if there is one.
+    pub(crate) fn new(document: &Document, offset: usize) -> Option<Excerpt> {
+        let map = SourceMap::new(&document.text);
+        let path = document.parsed.document.sections_at(offset);
+        let mut text = String::new();
+        let mut from = 0;
+        let mut to = 0;
+        for (i, context) in path.iter().enumerate() {
+            let section = context.section;
+            let end = section
+                .properties
+                .last()
+                .map_or(section.heading.range.end, |p| p.range.end);
+            let start = map.text_offset(section.heading.range.start);
+            if i + 1 == path.len() {
+                from = start;
+                to = text.len();
+            }
+            text.push_str(&document.text[start..map.text_offset(end)]);
+            text.push('\n');
+        }
+        let before = parse(&text);
+        (!path.is_empty()).then_some(Excerpt {
+            text,
+            from,
+            to,
+            before,
+        })
+    }
+
+    /// The excerpt's text offset of a document text offset in the section.
+    fn offset(&self, text_offset: usize) -> usize {
+        text_offset - self.from + self.to
+    }
+}
+
+/// Whether the item is valid in its position (see the module docs), judged
+/// on the excerpt of its line.
+pub(crate) fn valid(document: &Document, excerpt: &Excerpt, item: &Item) -> bool {
     let map = SourceMap::new(&document.text);
-    let start = map.text_offset(item.range.start);
-    let end = map.text_offset(item.range.end);
-    let mut text = document.text.clone();
+    let start = excerpt.offset(map.text_offset(item.range.start));
+    let end = excerpt.offset(map.text_offset(item.range.end));
+    let before_map = SourceMap::new(&excerpt.text);
+    let Some(line) = property_at(&excerpt.before, before_map.source_offset(start)) else {
+        return false;
+    };
+    let before = on_line(&excerpt.before.diagnostics, line.range);
+    let mut text = excerpt.text.clone();
     text.replace_range(start..end, &item.plain);
 
     let mut parsed = parse(&text);

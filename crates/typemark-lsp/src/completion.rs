@@ -61,13 +61,16 @@ pub(crate) const MAX_CHECKED_ITEMS: usize = 64;
 /// The completions at a source offset: the candidates of the position,
 /// each kept only if it is valid in its position ([`validity::valid`]).
 pub(crate) fn complete(document: &Document, offset: usize, snippets: bool) -> Vec<Item> {
-    let Some((line, items)) = candidates(document, offset, snippets) else {
+    let Some((_, items)) = candidates(document, offset, snippets) else {
+        return Vec::new();
+    };
+    let Some(excerpt) = validity::Excerpt::new(document, offset) else {
         return Vec::new();
     };
     items
         .into_iter()
         .take(MAX_CHECKED_ITEMS)
-        .filter(|item| validity::valid(document, line, item))
+        .filter(|item| validity::valid(document, &excerpt, item))
         .collect()
 }
 
