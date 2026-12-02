@@ -41,10 +41,10 @@ typemark <COMMAND> [OPTIONS] <FILE>
 ```
 
 - `<FILE>` is the source file, read as bytes. Its extension is not checked. `-` reads standard input, which has no source path, so it implies `--no-file-system`.
-- `--root <DIR>` (or `--root=<DIR>`) sets the root that relative references are resolved against (REF-3). By default it is the directory that contains `FILE`. A file outside its root exits 2. Paths are compared lexically first (made absolute, with `.` and `..` removed), then with symbolic links resolved, so a root given through a link or, on Windows, in different letter case still contains its files.
+- `--root <DIR>` (or `--root=<DIR>`, which needs a UTF-8 path) sets the root that relative references are resolved against (REF-3). By default it is the directory that contains `FILE`. A file outside its root exits 2. Paths are compared lexically first (made absolute, with `.` and `..` removed), then with symbolic links resolved, so a root given through a link still contains its files.
 - `--no-file-system` processes the document without a file system or source path, as an editor buffer or the WASM `parse(source)` is: relative references are checked for syntax only (REF-1, REF-2), and a `reference-check-incomplete` warning appears if any were skipped (REF-4). It cannot be combined with `--root`. The conformance fixtures that set `"fileSystem": false` run this way.
 - `--` ends the options, so that a following argument is a file name even if it starts with `-`.
-- `-h`, `--help` prints help and `-V`, `--version` the version; both exit 0.
+- `-h`, `--help` prints help and `-V`, `--version` the version, on standard output; both exit 0. They work alone or anywhere after a command, and then nothing else is read or processed.
 
 ## Diagnostics
 
@@ -61,10 +61,8 @@ notes.tmd:3:1: error: reference-not-found: Referenced file does not exist.
 ```
 
 - `PATH` is `FILE` as given on the command line, or `<stdin>`.
-- `LINE` and `COLUMN` are the start of the diagnostic's range, both counted from 1. Lines end at LF, CR, or CRLF (ENC-3). Columns count Unicode scalar values of the source text (after byte order mark removal and UTF-8 decoding), so a tab, an ASCII character and a multi-byte character each count one. A diagnostic with range 0–0, such as `missing-title`, is at `1:1`.
+- `LINE` and `COLUMN` are the start of the diagnostic's range, both counted from 1. Lines end at LF, CR, or CRLF (ENC-3). Columns count Unicode scalar values of the source text (after byte order mark removal and UTF-8 decoding), so a tab, an ASCII character and a multi-byte character each count one. A position on the LF of a CRLF is on the line the CRLF ends, one column after its CR. A diagnostic with range 0–0, such as `missing-title`, is at `1:1`.
 - `SEVERITY` is `error` or `warning`, `CODE` a code of [`spec/diagnostics.json`](../../spec/diagnostics.json), and `MESSAGE` its message.
-
-A regular expression that reads a line: `^(.*):([0-9]+):([0-9]+): (error|warning): ([a-z0-9-]+): (.*)$`.
 
 ## Checks
 
