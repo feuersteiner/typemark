@@ -14,7 +14,7 @@ const page = htmlFile("notes.tmd"); // the HTML, or null when the document has a
 
 ## API
 
-Every function is synchronous.
+Every function is synchronous. The WebAssembly module is loaded once, when the package is imported, and the core asks whether referenced files exist while it parses, which Node.js answers with synchronous file system calls. A synchronous `parse` also fits where a tree is needed at render time.
 
 | Function | Returns |
 | --- | --- |
