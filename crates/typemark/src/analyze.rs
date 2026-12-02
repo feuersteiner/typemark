@@ -8,7 +8,9 @@ use crate::blocks::{self, BlockTree, Kind, DOC, NONE};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::grammar::{self, LayoutSyntax};
 use crate::inlines::{parse_inlines, title_text, MetaTable, RefMap, RefTarget};
-use crate::query::{RESERVED_PROPERTIES, STRUCTURAL_PROPERTIES as STRUCTURAL};
+use crate::query::{
+    RESERVED_FIELD_NAMES, RESERVED_PROPERTIES, STRUCTURAL_PROPERTIES as STRUCTURAL,
+};
 use crate::source::{line_of, Line};
 use crate::sourcemap::SourceMap;
 use crate::tree::*;
@@ -44,7 +46,6 @@ enum Role {
 const RESERVED_TYPES: [&str; 7] = [
     "items", "layout", "table", "list", "title", "desc", "version",
 ];
-const RESERVED_FIELDS: [&str; 5] = ["items", "layout", "table", "list", "version"];
 
 /// The link reference definitions by label. When labels match, the first
 /// definition in the document wins (§4.7), whichever step of block parsing
@@ -975,7 +976,7 @@ impl Ctx<'_> {
                 }
                 seen_rules.insert(r);
             }
-            if RESERVED_FIELDS.contains(&d.name.as_str()) {
+            if RESERVED_FIELD_NAMES.contains(&d.name.as_str()) {
                 self.diag(Diagnostic::new(Code::InvalidFieldName, range));
             } else if seen.contains(d.name.as_str()) {
                 self.diag(Diagnostic::new(Code::DuplicateField, range));

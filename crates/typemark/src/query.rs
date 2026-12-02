@@ -16,6 +16,9 @@ pub const STRUCTURAL_PROPERTIES: [&str; 4] = ["items", "layout", "table", "list"
 /// The reserved property names (PROP-5).
 pub const RESERVED_PROPERTIES: [&str; 3] = ["title", "desc", "version"];
 
+/// The names a schema field cannot have (SCH-2, `invalid-field-name`).
+pub const RESERVED_FIELD_NAMES: [&str; 5] = ["items", "layout", "table", "list", "version"];
+
 /// The data properties the document role accepts (DOC-4).
 pub const DOCUMENT_PROPERTIES: [&str; 1] = ["author"];
 
@@ -274,29 +277,49 @@ impl SchemaOutline<'_> {
             if !inside {
                 continue;
             }
-            let at = d
+            let range = d
                 .identifiers
                 .iter()
-                .position(|r| r.start <= offset && offset <= r.end);
-            let (position, range) = match at {
-                Some(k) => (k, d.identifiers[k]),
-                None => {
-                    // In whitespace, or right after `(`: the next identifier.
-                    let before = d.identifiers.iter().filter(|r| r.end < offset).count();
-                    (before, Range::new(offset, offset))
-                }
+                .find(|r| r.start <= offset && offset <= r.end)
+                .copied()
+                .unwrap_or(Range::new(offset, offset));
+            // An identifier here must follow `(` directly (the field type)
+            // or follow whitespace after another identifier (a rule), and be
+            // followed by `)`, the end, or whitespace and another identifier
+            // (or the end): `field-decl` allows no whitespace after `(` or
+            // before `)`.
+            let spaces = b[..range.start]
+                .iter()
+                .rev()
+                .take_while(|&&c| is_space_or_tab(c))
+                .count();
+            let is_type = spaces == 0 && range.start == open + 1;
+            let is_rule = spaces > 0
+                && range.start - spaces > open + 1
+                && d.identifiers.iter().any(|r| r.end == range.start - spaces);
+            let after = &b[range.end..];
+            let gap = after.iter().take_while(|&&c| is_space_or_tab(c)).count();
+            let follows = match after.get(gap) {
+                None => true,
+                Some(b')') => gap == 0,
+                Some(&c) => gap > 0 && c.is_ascii_lowercase(),
             };
-            return Some(if position == 0 {
-                SchemaSlot::FieldType {
+            if !follows {
+                return None;
+            }
+            return if is_type {
+                Some(SchemaSlot::FieldType {
                     declaration: index,
                     range,
-                }
+                })
+            } else if is_rule {
+                Some(SchemaSlot::Rule {
+                    declaration: index,
+                    range,
+                })
             } else {
-                SchemaSlot::Rule {
-                    declaration: index,
-                    range,
-                }
-            });
+                None
+            };
         }
         // A field name being typed, with nothing after it yet.
         if let Some(d) = self.declarations.iter().find(|d| {
@@ -319,6 +342,11 @@ impl SchemaOutline<'_> {
         (after_space && before_space && !in_declaration).then_some(SchemaSlot::Declaration {
             range: Range::new(offset, offset),
         })
+    }
+
+    /// The outlined text of a range, such as an identifier.
+    pub fn text(&self, range: Range) -> &str {
+        &self.text[range.start..range.end]
     }
 
     /// The field name of a declaration, as written.
@@ -424,6 +452,20 @@ mod tests {
             slot("title(text) sl", 14),
             Some(SchemaSlot::Declaration {
                 range: Range::new(12, 14)
+            })
+        );
+        // No identifier can go after whitespace that follows `(`, or before
+        // whitespace that precedes `)`.
+        assert_eq!(slot("title( )", 6), None);
+        assert_eq!(slot("title( )", 7), None);
+        assert_eq!(slot("title(text )", 11), None);
+        assert_eq!(slot("title(text kebab )", 17), None);
+        // Before identifiers that become rules, the field type still fits.
+        assert_eq!(
+            slot("title( kebab)", 6),
+            Some(SchemaSlot::FieldType {
+                declaration: 0,
+                range: Range::new(6, 6)
             })
         );
         // Not in a declared name, not right after `)`, not past where
