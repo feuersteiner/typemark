@@ -12,6 +12,7 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const packageDir = fileURLToPath(new URL("..", import.meta.url));
@@ -65,5 +66,5 @@ if (!wasm) throw new Error("cargo reported no typemark_wasm .wasm file");
 
 const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
 run(process.execPath, [tsc, "-p", "tsconfig.json"]);
-copyFileSync(wasm, new URL("typemark.wasm", new URL("../dist/", import.meta.url)));
-process.stdout.write(`built dist/ with ${wasm}\n`);
+copyFileSync(wasm, path.join(dist, "typemark.wasm"));
+process.stdout.write(`built dist/ with ${path.relative(packageDir, wasm)}\n`);
