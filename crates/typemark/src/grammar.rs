@@ -616,7 +616,10 @@ mod tests {
     /// built from the pieces of a schema, malformed ones included.
     #[test]
     fn schema_agrees_with_the_grammar() {
-        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/conformance/fixtures");
+        let dir = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../tests/conformance/fixtures"
+        );
         let mut values = 0;
         for entry in std::fs::read_dir(dir).unwrap() {
             let path = entry.unwrap().path();
