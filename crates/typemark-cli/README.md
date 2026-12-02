@@ -16,7 +16,7 @@ typemark html notes.tmd > out.html  # the HTML (spec section 17), valid document
 | `json` | the JSON output: the tree and every diagnostic, also for an invalid document | nothing |
 | `html` | the HTML of a valid document; nothing for an invalid one | every diagnostic (warnings for a valid document, the errors for an invalid one) |
 
-Output is written as bytes, without line-ending translation on any platform, so `json` and `html` output equal the conformance fixtures' `.json` and `.html` files byte for byte. Errors of the command itself go to standard error as `typemark: error: MESSAGE`.
+Output is written as bytes, without line-ending translation on any platform, so `json` and `html` output equal the conformance fixtures' `.json` and `.html` files byte for byte. Errors of the command itself go to standard error as `typemark: error: MESSAGE`. A usage error adds a second line, `Try 'typemark --help' for more information.`
 
 ## Language server
 
@@ -32,7 +32,7 @@ typemark lsp [--stdio]
 | --- | --- |
 | 0 | The document is valid: it has no diagnostic of severity `error` (warnings are allowed). |
 | 1 | The document has at least one error. Every command exits 1 for an invalid document; `json` still writes its output, `html` writes none. |
-| 2 | A usage or I/O error: an unknown command or option, a missing or extra argument, a file or root that cannot be read, a file outside its root, or output that cannot be written. |
+| 2 | A usage or I/O error: an unknown command or option, a missing or extra argument, a file or root that cannot be read, a file outside its root, or output that cannot be written. A standard output that is closed or opened read-only (`>&-`, `1</dev/null`) is not detected: Rust's standard library treats `EBADF` on standard output as success, so the command exits with the document's status and prints no error. |
 
 ## Arguments and options
 
@@ -44,7 +44,7 @@ typemark <COMMAND> [OPTIONS] <FILE>
 - `--root <DIR>` (or `--root=<DIR>`, which needs a UTF-8 path) sets the root that relative references are resolved against (REF-3). By default it is the directory that contains `FILE`. A file outside its root exits 2. Paths are compared lexically first (made absolute, with `.` and `..` removed), then with symbolic links resolved, so a root given through a link still contains its files.
 - `--no-file-system` processes the document without a file system or source path, as an editor buffer or the WASM `parse(source)` is: relative references are checked for syntax only (REF-1, REF-2), and a `reference-check-incomplete` warning appears if any were skipped (REF-4). It cannot be combined with `--root`. The conformance fixtures that set `"fileSystem": false` run this way.
 - `--` ends the options, so that a following argument is a file name even if it starts with `-`.
-- `-h`, `--help` prints help and `-V`, `--version` the version, on standard output; both exit 0. They work alone or anywhere after a command, and then nothing else is read or processed.
+- `-h`, `--help` prints help and `-V`, `--version` the version, on standard output; both exit 0. As the first argument they ignore every argument after them. After a command, arguments are read from left to right: the first `-h`, `--help`, `-V` or `--version` answers at once, without reading the file or the arguments after it, but an error in an earlier argument (`check --bogus --help`, `check a.tmd b.tmd --help`, `check --root --help a.tmd`, where `--help` is taken as the root directory, which does not exist) is reported instead and exits 2.
 
 ## Diagnostics
 

@@ -185,84 +185,178 @@ fn mutations_of_every_fixture() {
     }
 }
 
-/// Inputs that make naive implementations quadratic or worse must finish
-/// quickly. The bound is generous so that slow machines and debug builds pass;
-/// quadratic behaviour at these sizes would take far longer.
-#[test]
-fn pathological_inputs_are_fast() {
-    let n = 20_000;
-    let cases: Vec<(&str, Vec<u8>)> = vec![
-        ("nested brackets", b"[".repeat(n)),
-        ("nested images", b"![".repeat(n)),
-        ("unclosed links", b"[a](".repeat(n)),
+type Case = (&'static str, Box<dyn Fn(usize) -> Vec<u8>>);
+
+fn doc(body: Vec<u8>) -> Vec<u8> {
+    [b"# T\n\n".to_vec(), body].concat()
+}
+
+fn pathological_cases() -> Vec<Case> {
+    let tower = || format!("{}a{}", "*".repeat(130), "*".repeat(130)).into_bytes();
+    vec![
+        ("nested brackets", Box::new(|n| b"[".repeat(n))),
+        ("nested images", Box::new(|n| b"![".repeat(n))),
+        ("unclosed links", Box::new(|n| b"[a](".repeat(n))),
         (
             "link openers and links",
-            [b"[".repeat(n), b"[a](b)".repeat(n)].concat(),
+            Box::new(|n| [b"[".repeat(n), b"[a](b)".repeat(n)].concat()),
         ),
-        ("emphasis openers", b"*a ".repeat(n)),
-        ("alternating emphasis", b"*_".repeat(n)),
-        ("underline openers", b"++a ".repeat(n)),
+        ("emphasis openers", Box::new(|n| b"*a ".repeat(n))),
+        ("alternating emphasis", Box::new(|n| b"*_".repeat(n))),
+        ("underline openers", Box::new(|n| b"++a ".repeat(n))),
+        // Each link after unmatched delimiters processes emphasis above its
+        // own opener only (review finding).
+        (
+            "unmatched emphasis before links",
+            Box::new(|n| doc([b"*a ".repeat(n), b"[x](y) ".repeat(n)].concat())),
+        ),
+        (
+            "emphasis and links interleaved",
+            Box::new(|n| doc(b"a*b [x](https://e.example) ".repeat(n))),
+        ),
+        // A bracket refused by the inline height limit (MD-15) does not
+        // rescan the nodes after it.
+        (
+            "brackets refused by the height limit",
+            Box::new(move |n| doc([b"![".repeat(n), tower(), b"](x)".repeat(n)].concat())),
+        ),
+        (
+            "delimiters refused by the height limit",
+            Box::new(move |n| doc([b"*a ".repeat(n), tower(), b" b*".repeat(n)].concat())),
+        ),
         (
             "backtick runs",
-            (1..400)
-                .flat_map(|i| [b"`".repeat(i), b" x ".to_vec()].concat())
-                .collect(),
+            Box::new(|n| {
+                (0..n / 4)
+                    .flat_map(|i| [b"`".repeat(1 + i % 50), b" x ".to_vec()].concat())
+                    .collect()
+            }),
         ),
-        ("unclosed comments", b"<!-- ".repeat(n)),
-        ("unclosed declarations", b"<!A ".repeat(n)),
-        ("unclosed processing instructions", b"<? ".repeat(n)),
-        ("unclosed cdata", b"<![CDATA[ ".repeat(n)),
-        ("nested block quotes", b">".repeat(n)),
+        ("unclosed comments", Box::new(|n| b"<!-- ".repeat(n))),
+        ("unclosed declarations", Box::new(|n| b"<!A ".repeat(n))),
+        (
+            "unclosed processing instructions",
+            Box::new(|n| b"<? ".repeat(n)),
+        ),
+        ("unclosed cdata", Box::new(|n| b"<![CDATA[ ".repeat(n))),
+        ("nested block quotes", Box::new(|n| b">".repeat(n))),
+        (
+            "deep quotes on many lines",
+            Box::new(|n| {
+                doc(format!("{} a\n", ">".repeat(64))
+                    .repeat(n / 10)
+                    .into_bytes())
+            }),
+        ),
         (
             "nested lists",
-            (0..2000)
-                .flat_map(|i| [b" ".repeat(i), b"- a\n".to_vec()].concat())
-                .collect(),
+            Box::new(|n| {
+                (0..n / 4)
+                    .flat_map(|i| [b" ".repeat(i % 100), b"- a\n".to_vec()].concat())
+                    .collect()
+            }),
         ),
         (
             "many definitions",
-            (0..n)
-                .flat_map(|i| format!("[l{i}]: u\n").into_bytes())
-                .collect(),
+            Box::new(|n| {
+                (0..n)
+                    .flat_map(|i| format!("[l{i}]: u\n").into_bytes())
+                    .collect()
+            }),
         ),
         (
             "many references",
-            [
-                b"# T\n\n".to_vec(),
-                b"[a] ".repeat(n),
-                b"\n\n[a]: b\n".to_vec(),
-            ]
-            .concat(),
+            Box::new(|n| doc([b"[a] ".repeat(n), b"\n\n[a]: b\n".to_vec()].concat())),
         ),
         (
             "property lines",
-            [b"# T\n".to_vec(), b"@a: b\n".repeat(n)].concat(),
+            Box::new(|n| [b"# T\n".to_vec(), b"@a: b\n".repeat(n)].concat()),
         ),
         (
             "many sections",
-            (0..n)
-                .flat_map(|i| format!("{} s\n", "#".repeat(1 + i % 6)).into_bytes())
-                .collect(),
+            Box::new(|n| {
+                (0..n)
+                    .flat_map(|i| format!("{} s\n", "#".repeat(1 + i % 6)).into_bytes())
+                    .collect()
+            }),
         ),
         (
             "long table",
-            [
-                b"# T\n\n## R\n@table: title(text) n(number unique)\n\n".to_vec(),
-                (0..5000)
+            Box::new(|n| {
+                let rows: Vec<u8> = (0..n / 4)
                     .flat_map(|i| format!("### r{i}\n@n: {i}\n\n").into_bytes())
-                    .collect(),
-            ]
-            .concat(),
+                    .collect();
+                doc([
+                    b"## R\n@table: title(text) n(number unique)\n\n".to_vec(),
+                    rows,
+                ]
+                .concat())
+            }),
         ),
-        ("long line", b"a".repeat(10 * n)),
-    ];
-    for (name, input) in cases {
-        let start = Instant::now();
-        let parsed = typemark::parse(&input, &Options::default());
-        let _ = parsed.to_json();
-        let _ = parsed.to_html();
-        let elapsed = start.elapsed();
-        assert!(elapsed < Duration::from_secs(20), "{name} took {elapsed:?}");
+        // Wide schemas: field lookups are by name, not by scanning the schema.
+        (
+            "wide collection schema",
+            Box::new(|n| {
+                let fields: String = (0..n / 8).map(|i| format!(" f{i}(text unique)")).collect();
+                let props: String = (0..n / 8).map(|i| format!("@f{i}: v\n")).collect();
+                doc(format!(
+                    "## C\n@items: c\n@c: title(text){fields}\n\n### A\n{props}\n### B\n{props}"
+                )
+                .into_bytes())
+            }),
+        ),
+        (
+            "wide table schema",
+            Box::new(|n| {
+                let fields: String = (0..n / 8).map(|i| format!(" f{i}(text)")).collect();
+                let props: String = (0..n / 8).map(|i| format!("@f{i}: v\n")).collect();
+                doc(
+                    format!("## C\n@table: title(text){fields}\n\n### A\n{props}\n### B\n{props}")
+                        .into_bytes(),
+                )
+            }),
+        ),
+        (
+            "many rules",
+            Box::new(|n| {
+                doc(
+                    format!("## C\n@items: c\n@c: title(text {})\n", "kebab ".repeat(n))
+                        .into_bytes(),
+                )
+            }),
+        ),
+        ("long line", Box::new(|n| b"a".repeat(10 * n))),
+    ]
+}
+
+fn time(input: &[u8]) -> Duration {
+    (0..2)
+        .map(|_| {
+            let start = Instant::now();
+            let parsed = typemark::parse(input, &Options::default());
+            let _ = parsed.to_json();
+            let _ = parsed.to_html();
+            start.elapsed()
+        })
+        .min()
+        .unwrap_or_default()
+}
+
+/// Inputs that make naive implementations quadratic or worse stay linear:
+/// four times the input takes well under sixteen times as long. The slack for
+/// tiny timings and the absolute bound keep slow machines and debug builds
+/// from failing spuriously.
+#[test]
+fn pathological_inputs_are_linear() {
+    let n = 5_000;
+    for (name, make) in pathological_cases() {
+        let small = time(&make(n));
+        let large = time(&make(4 * n));
+        assert!(large < Duration::from_secs(20), "{name} took {large:?}");
+        assert!(
+            large <= small * 10 + Duration::from_millis(30),
+            "{name} is not linear: {small:?} at n = {n}, {large:?} at 4n"
+        );
     }
 }
 

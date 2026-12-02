@@ -24,7 +24,8 @@ cargo build -p typemark --target wasm32-unknown-unknown
 Fuzzing needs a nightly toolchain and [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz). From `crates/typemark`, seeded with the conformance fixtures:
 
 ```sh
-mkdir -p fuzz/corpus/seed && cp ../../tests/conformance/fixtures/*.tmd fuzz/corpus/seed/
+mkdir -p fuzz/corpus/seed fuzz/corpus/parse fuzz/corpus/references
+cp ../../tests/conformance/fixtures/*.tmd fuzz/corpus/seed/
 cargo +nightly fuzz run -O parse fuzz/corpus/parse fuzz/corpus/seed -- -dict=fuzz/typemark.dict -max_total_time=600
 cargo +nightly fuzz run -O references fuzz/corpus/references fuzz/corpus/seed -- -dict=fuzz/typemark.dict -max_total_time=600
 ```
