@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use crate::chars::{
     is_ascii_punctuation, is_unicode_punctuation, is_unicode_whitespace, match_entity, unescape,
 };
+use crate::sourcemap::SourceMap;
 use crate::tree::{Image, Inline, Link, Range};
 
 const NONE: usize = usize::MAX;
@@ -21,19 +22,6 @@ const MAX_DESTINATION_PARENS: usize = 32;
 /// tree shallow enough for recursive walks on a small stack. Delimiters or
 /// brackets that would nest deeper stay text.
 pub(crate) const MAX_INLINE_DEPTH: usize = 64;
-
-/// Where a byte of block content came from in the source text.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct MapEntry {
-    /// Source offset of the byte.
-    pub s: usize,
-    /// Width in source bytes: 1 for a character byte, the line ending's length
-    /// for an LF that stands for a line ending, and 0 for a space that stands
-    /// for part of a tab.
-    pub w: usize,
-    /// The byte is an LF that stands for a line ending.
-    pub nl: bool,
-}
 
 /// A link reference definition's target.
 #[derive(Clone, Debug)]
@@ -1329,7 +1317,7 @@ fn match_html_tag(s: &str, start: usize, no_terminator: &mut [Option<usize>; 4])
 /// byte) as inline content and returns the inline nodes with source ranges.
 pub(crate) fn parse_inlines(
     content: &str,
-    map: &[MapEntry],
+    map: &SourceMap,
     refmap: &RefMap,
     typemark: bool,
     meta: &mut MetaTable,
@@ -1347,7 +1335,7 @@ pub(crate) fn parse_inlines(
 
 struct Converter<'a, 'b> {
     p: &'a Parser<'b>,
-    map: &'a [MapEntry],
+    map: &'a SourceMap,
     lead: usize,
 }
 

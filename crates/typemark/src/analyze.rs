@@ -7,8 +7,9 @@ use std::collections::HashMap;
 use crate::blocks::{self, BlockTree, Kind, DOC, NONE};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::grammar::{self, LayoutSyntax};
-use crate::inlines::{parse_inlines, title_text, MapEntry, MetaTable, RefMap, RefTarget};
+use crate::inlines::{parse_inlines, title_text, MetaTable, RefMap, RefTarget};
 use crate::source::{line_of, Line};
+use crate::sourcemap::SourceMap;
 use crate::tree::*;
 use crate::References;
 
@@ -16,7 +17,7 @@ use crate::References;
 /// (LST-2) and pipe tables (MD-2), by the paragraph's start offset.
 struct RawParagraph {
     content: String,
-    map: Vec<MapEntry>,
+    map: SourceMap,
 }
 
 struct Ctx<'a> {
@@ -137,19 +138,13 @@ impl Ctx<'_> {
         self.lines.get(line).map_or(self.text.len(), |l| l.end)
     }
 
-    fn inlines(&mut self, content: &str, map: &[MapEntry]) -> Vec<Inline> {
+    fn inlines(&mut self, content: &str, map: &SourceMap) -> Vec<Inline> {
         parse_inlines(content, map, &self.refmap, self.typemark, &mut self.meta)
     }
 
     /// Parses a single-line value as inline content (spec 3.2).
     fn value_inlines(&mut self, value: &str, start: usize) -> Vec<Inline> {
-        let map: Vec<MapEntry> = (0..value.len())
-            .map(|j| MapEntry {
-                s: start + j,
-                w: 1,
-                nl: false,
-            })
-            .collect();
+        let map = SourceMap::run(start, value.len());
         self.inlines(value, &map)
     }
 
@@ -935,7 +930,7 @@ impl Ctx<'_> {
             return false;
         }
         let rest = content[rest_start..].to_string();
-        let map = raw.map[rest_start.min(raw.map.len())..].to_vec();
+        let map = raw.map.tail(rest_start);
         p.children = self.inlines(&rest, &map);
         item.checked = Some(checked);
         true

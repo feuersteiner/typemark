@@ -10,8 +10,9 @@
 
 use crate::chars::{is_blank, is_space_or_tab, unescape};
 use crate::grammar;
-use crate::inlines::{normalize_label, parse_reference, MapEntry};
+use crate::inlines::{normalize_label, parse_reference};
 use crate::source::{line_of, Line};
+use crate::sourcemap::{MapEntry, SourceMap};
 
 pub(crate) const NONE: usize = usize::MAX;
 const CODE_INDENT: usize = 4;
@@ -79,7 +80,7 @@ pub(crate) struct Block {
     /// non-whitespace character.
     pub last_line: usize,
     pub content: String,
-    pub map: Vec<MapEntry>,
+    pub map: SourceMap,
     pub level: u8,
     pub list: ListData,
     pub fenced: bool,
@@ -113,7 +114,7 @@ impl Block {
             start_off: 0,
             last_line: 0,
             content: String::new(),
-            map: Vec::new(),
+            map: SourceMap::default(),
             level: 0,
             list: ListData::default(),
             fenced: false,
@@ -419,12 +420,15 @@ impl<'a> Parser<'a> {
         let ending = self.lines[self.line_number - 1].ending;
         if self.partially_consumed_tab {
             let to_tab = 4 - (self.column % 4);
-            for _ in 0..to_tab {
-                self.blocks[tip].map.push(MapEntry {
+            self.blocks[tip].map.push_repeated(
+                MapEntry {
                     s: ls + self.offset,
                     w: 0,
                     nl: false,
-                });
+                },
+                to_tab,
+            );
+            for _ in 0..to_tab {
                 self.blocks[tip].content.push(' ');
             }
             self.offset += 1;
@@ -445,16 +449,15 @@ impl<'a> Parser<'a> {
             block.start_off = base + lead;
             block.start_line = line_number;
         }
-        block.map.extend((0..slice.len()).map(|j| MapEntry {
-            s: base + j,
-            w: 1,
-            nl: false,
-        }));
-        block.map.push(MapEntry {
-            s: ls + self.current.len(),
-            w: ending,
-            nl: true,
-        });
+        block.map.push_run(base, slice.len());
+        block.map.push_repeated(
+            MapEntry {
+                s: ls + self.current.len(),
+                w: ending,
+                nl: true,
+            },
+            1,
+        );
         block.content.push_str(slice);
         block.content.push('\n');
         let kind = block.kind;
@@ -553,13 +556,13 @@ impl<'a> Parser<'a> {
                     b.literal = lines.join("\n") + "\n";
                     b.end_line = b.start_line + lines.len() - 1;
                 }
-                b.map = Vec::new();
+                b.map = SourceMap::default();
             }
             Kind::HtmlBlock => {
                 let b = &mut self.blocks[block];
                 let content = std::mem::take(&mut b.content);
                 b.literal = content.strip_suffix('\n').unwrap_or(&content).to_string();
-                b.map = Vec::new();
+                b.map = SourceMap::default();
             }
             _ => {}
         }
@@ -618,7 +621,7 @@ impl<'a> Parser<'a> {
             let bytes = b.content.as_bytes();
             let end = offset + r.consumed;
             let mut k = end.saturating_sub(1).min(b.map.len().saturating_sub(1));
-            while k > offset && (b.map[k].nl || is_space_or_tab(bytes[k])) {
+            while k > offset && (b.map.get(k).is_some_and(|m| m.nl) || is_space_or_tab(bytes[k])) {
                 k -= 1;
             }
             let start = b.map.get(offset).map_or(0, |m| m.s);
@@ -652,7 +655,7 @@ impl<'a> Parser<'a> {
         let lines = self.lines;
         let b = &mut self.blocks[node];
         b.content = b.content[offset..].to_string();
-        b.map = b.map.split_off(offset.min(b.map.len()));
+        b.map = b.map.tail(offset);
         let q = b
             .content
             .bytes()
@@ -907,13 +910,7 @@ impl<'a> Parser<'a> {
         let base = self.line_start() + self.offset;
         let b = &mut self.blocks[id];
         b.content = content.to_string();
-        b.map = (0..content.len())
-            .map(|j| MapEntry {
-                s: base + j,
-                w: 1,
-                nl: false,
-            })
-            .collect();
+        b.map = SourceMap::run(base, content.len());
         if b.parent == DOC {
             self.new_top_heading = id;
         }
