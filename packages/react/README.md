@@ -81,7 +81,7 @@ In development, React's client renderer warns that whitespace inside `<table>`, 
 
 ## Requirements
 
-React 19 (`react` is a peer dependency, `^19.0.0`), with any renderer: `react-dom` on the server and in browsers. `typemark` (`^0.1.0`) is a peer dependency for its types only: this package never imports it at run time, so the WebAssembly core is loaded only where `parse` is called. There are no other dependencies.
+React 19 (`react` is a peer dependency, `^19.0.0`) with `react-dom`, on the server and in browsers; the default components render DOM elements. `typemark` (`^0.1.0`) is a peer dependency for its types only: this package never imports it at run time, so the WebAssembly core is loaded only where `parse` is called. There are no other dependencies.
 
 ## Building from source
 
