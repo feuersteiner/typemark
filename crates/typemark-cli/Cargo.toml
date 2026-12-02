@@ -1,0 +1,23 @@
+[package]
+name = "typemark-cli"
+version = "0.1.0"
+description = "The typemark command: checks Typemark (.tmd) documents and writes their JSON tree or HTML"
+readme = "README.md"
+keywords = ["typemark", "markdown", "cli", "validator"]
+categories = ["command-line-utilities", "text-processing"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "typemark"
+path = "src/main.rs"
+
+[dependencies]
+typemark = { path = "../typemark", version = "0.1.0" }
+
+[dev-dependencies]
+# Reads the conformance index and the expected diagnostics in tests. Already
+# in the lockfile as a dev-dependency of the core.
+serde_json = "1"
