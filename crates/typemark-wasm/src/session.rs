@@ -5,10 +5,10 @@
 //! buffer this module owns, calls [`parse`], then [`render`]s the JSON
 //! output, the HTML or the diagnostic report one at a time and reads each
 //! back from this module's memory through [`output`]. Nothing is rendered
-//! that the host does not ask for, so `typemark check` never builds the JSON
-//! output, as the Rust command does not. No reference into the state is held
-//! while the core runs, so the host's file system callback cannot observe a
-//! borrowed state.
+//! that the host does not ask for; `npx typemark check` asks only for the
+//! report, as the Rust command builds no JSON for `check`. No reference into
+//! the state is held while the core runs, so the host's file system callback
+//! cannot observe a borrowed state.
 
 #![forbid(unsafe_code)]
 
