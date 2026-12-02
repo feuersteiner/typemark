@@ -23,10 +23,14 @@ fn initialize_shutdown_exit() {
     assert_eq!(caps["positionEncoding"], "utf-16");
     assert_eq!(caps["textDocumentSync"]["openClose"], true);
     assert_eq!(caps["textDocumentSync"]["change"], 2);
-    assert!(caps["completionProvider"]["triggerCharacters"]
-        .as_array()
-        .unwrap()
-        .contains(&json!("@")));
+    assert_eq!(
+        caps["completionProvider"]["triggerCharacters"],
+        json!(["@", ":", "(", " "])
+    );
+    assert_eq!(
+        caps["workspace"]["workspaceFolders"],
+        json!({ "supported": true, "changeNotifications": true })
+    );
     assert_eq!(
         caps["codeActionProvider"]["codeActionKinds"],
         json!(["quickfix"])
@@ -91,6 +95,13 @@ fn request_errors_by_state() {
         json!({ "textDocument": { "uri": "untitled:x", "languageId": "typemark", "version": 1, "text": "x" } }),
     );
     server.result("initialize", json!({ "capabilities": {} }));
+    assert!(
+        server
+            .take_pending()
+            .iter()
+            .all(|m| m["method"] != "textDocument/publishDiagnostics"),
+        "nothing was opened before initialize"
+    );
     let r = server.request("initialize", json!({ "capabilities": {} }));
     assert_eq!(error_code(&r), -32600, "second initialize");
     let r = server.request("textDocument/hover", json!({}));
@@ -110,6 +121,17 @@ fn request_errors_by_state() {
     assert_eq!(server.result("shutdown", Value::Null), Value::Null);
     let r = server.request("textDocument/completion", json!({}));
     assert_eq!(error_code(&r), -32600, "after shutdown");
+    // Notifications after shutdown are ignored too.
+    server.notify(
+        "textDocument/didOpen",
+        json!({ "textDocument": { "uri": "untitled:late", "languageId": "typemark", "version": 1, "text": "x" } }),
+    );
+    let r = server.request("shutdown", Value::Null);
+    assert_eq!(error_code(&r), -32600);
+    assert!(server
+        .take_pending()
+        .iter()
+        .all(|m| m["method"] != "textDocument/publishDiagnostics"));
     server.notify("exit", Value::Null);
     assert_eq!(server.wait(), 0);
 }
@@ -124,6 +146,11 @@ fn survives_malformed_messages() {
         (b"[1, 2]", -32600),
         (b"{\"jsonrpc\":\"2.0\",\"id\":5}", -32600),
         (b"{\"jsonrpc\":\"2.0\",\"id\":{},\"method\":\"x\"}", -32600),
+        // Ids are integers or strings, never fractions.
+        (
+            b"{\"jsonrpc\":\"2.0\",\"id\":1.5,\"method\":\"shutdown\"}",
+            -32600,
+        ),
         (
             b"{\"jsonrpc\":\"1.0\",\"id\":6,\"method\":\"shutdown\"}",
             -32600,

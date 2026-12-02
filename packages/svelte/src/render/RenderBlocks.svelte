@@ -3,13 +3,19 @@
   // rendering of its content as the component's children, and the newlines
   // of spec 17.2 between them.
   //
-  // The components are looked up once, when the renderer is created, and
-  // called directly rather than as dynamic components: every level of
-  // nesting costs stack depth when Svelte creates the DOM, and the core
-  // allows 64 levels (see Typemark.svelte for how a change of overrides is
-  // handled).
+  // Every level of nesting costs stack depth when Svelte's client runtime
+  // creates the DOM, and the core nests blocks 64 deep with inline content
+  // 64 high inside. So the components are looked up once, when the renderer
+  // is created, and called directly rather than as dynamic components (see
+  // Typemark.svelte for how a change of overrides is handled); and where the
+  // component of a nesting block (paragraph, block quote, list, list item)
+  // is the default one, its element is written here instead, because a
+  // component with a children snippet costs more stack than the element
+  // itself. That markup is the default components' own; the override tests
+  // check that both give the same output.
   import type { Block, Frontmatter, List, ListItem, Section } from "typemark";
   import { getRenderContext, pick } from "../context.js";
+  import { defaultComponents } from "../defaults.js";
   import { Lines, NEWLINE, taskParagraph } from "../mapping.js";
   import RenderBlocks from "./RenderBlocks.svelte";
   import RenderInlines from "./RenderInlines.svelte";
@@ -41,6 +47,11 @@
   const HtmlBlock = pick(context, "html-block");
   const Definition = pick(context, "definition");
   const FrontmatterComponent = pick(context, "frontmatter");
+  const fast = {
+    paragraph: Paragraph === defaultComponents.paragraph,
+    blockQuote: BlockQuote === defaultComponents["block-quote"],
+    list: ListComponent === defaultComponents.list && ListItemComponent === defaultComponents["list-item"],
+  };
 
   /** Each block with the newlines written before it, and the newlines after the last one. */
   const layout = $derived.by(() => {
@@ -69,6 +80,26 @@
 
 {#each layout.items as { node, before, task: item }, index (index)}{before}{#if node.type === "section"}
     <RenderSection {node} />
+  {:else if node.type === "paragraph" && fast.paragraph && tight}
+    {#if item !== null && task !== null}<Task node={item} list={task.list} />{/if}<RenderInlines nodes={node.children} />
+  {:else if node.type === "paragraph" && fast.paragraph}
+    <p class="typemark-paragraph"
+      >{#if item !== null && task !== null}<Task node={item} list={task.list} />{/if}<RenderInlines nodes={node.children} /></p
+    >
+  {:else if node.type === "block-quote" && fast.blockQuote}
+    <blockquote class="typemark-block-quote">{NEWLINE}<RenderBlocks nodes={node.children} tight={false} atLineStart end /></blockquote>
+  {:else if node.type === "list" && fast.list && node.ordered}
+    <ol class="typemark-list" start={node.start === "1" ? undefined : Number(node.start)}
+      >{NEWLINE}{#each node.children as child, i (i)}<li class="typemark-list-item"
+          ><RenderBlocks nodes={child.children} tight={node.tight} atLineStart={false} end={false} task={itemTask(child, node)} /></li
+        >{NEWLINE}{/each}</ol
+    >
+  {:else if node.type === "list" && fast.list}
+    <ul class="typemark-list"
+      >{NEWLINE}{#each node.children as child, i (i)}<li class="typemark-list-item"
+          ><RenderBlocks nodes={child.children} tight={node.tight} atLineStart={false} end={false} task={itemTask(child, node)} /></li
+        >{NEWLINE}{/each}</ul
+    >
   {:else if node.type === "paragraph"}
     <Paragraph {node} {tight}
       >{#if item !== null && task !== null}<Task node={item} list={task.list} />{/if}<RenderInlines nodes={node.children} /></Paragraph

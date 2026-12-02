@@ -3,10 +3,10 @@
 // default rendering of its children. It writes the newlines of spec 17.2
 // between elements itself, so the components only write elements.
 
-import { createElement, type Attributes, type ComponentType, type Key, type ReactElement, type ReactNode } from "react";
+import { cloneElement, createElement, isValidElement, useSyncExternalStore, type Attributes, type ComponentType, type Key, type ReactNode } from "react";
 import type * as T from "typemark";
 import { defaultComponents } from "./defaults.js";
-import { hasErrors, isStructural, Lines, NEWLINE, rejectedDestinations, taskParagraph } from "./mapping.js";
+import { hasErrors, isRejected, isStructural, Lines, NEWLINE, rejectedDestinations, renderDepth, taskParagraph, TypemarkDepthError } from "./mapping.js";
 import type { ComponentName, ComponentProps, Overrides, TypemarkProps } from "./types.js";
 
 interface Context {
@@ -20,16 +20,37 @@ interface Task {
   readonly list: T.List;
 }
 
-function element<K extends ComponentName>(context: Context, name: K, props: ComponentProps[K], key: Key): ReactElement {
-  const component = (context.components[name] ?? defaultComponents[name]) as ComponentType<ComponentProps[K]>;
-  return createElement(component, { ...props, key } as ComponentProps[K] & Attributes);
+/**
+ * The rendering of a node by its component. An override is rendered as a
+ * React component. A default component is a plain function of its props
+ * without hooks, so it is called here and its elements are used directly:
+ * this halves the depth of the element tree. React's server renderer
+ * recurses once per level of that tree, and when it runs out of stack it
+ * retries the subtree in a new task and, with React 19.3, its output loses
+ * elements; the core nests documents up to 64 blocks and 64 inline spans
+ * deep, and with a component around every element such a document came
+ * close enough to the default stack size for that to happen.
+ */
+function element<K extends ComponentName>(context: Context, name: K, props: ComponentProps[K], key: Key): ReactNode {
+  const override = context.components[name] as ComponentType<ComponentProps[K]> | undefined;
+  const fallback = defaultComponents[name] as unknown as (props: ComponentProps[K]) => ReactNode;
+  if (override !== undefined && (override as unknown) !== fallback) return createElement(override, { ...props, key } as ComponentProps[K] & Attributes);
+  const rendered = fallback(props);
+  return isValidElement(rendered) ? cloneElement(rendered, { key }) : rendered;
 }
 
 function unreachable(_: never): null {
   return null;
 }
 
-function inlines(context: Context, nodes: readonly T.Inline[]): ReactNode[] {
+/**
+ * Inline nodes as children: a single node on its own rather than in an
+ * array, which saves React's server renderer a level of recursion for each
+ * nested span.
+ */
+function inlines(context: Context, nodes: readonly T.Inline[]): ReactNode {
+  const only = nodes.length === 1 ? nodes[0] : undefined;
+  if (only !== undefined) return inline(context, only, 0);
   return nodes.map((node, index) => inline(context, node, index));
 }
 
@@ -50,9 +71,9 @@ function inline(context: Context, node: T.Inline, key: Key): ReactNode {
     case "underline":
       return element(context, "underline", { node, children: inlines(context, node.children) }, key);
     case "link":
-      return element(context, "link", { node, rejected: context.rejected.has(node.destination), children: inlines(context, node.children) }, key);
+      return element(context, "link", { node, rejected: isRejected(context.rejected, node.destination, "link"), children: inlines(context, node.children) }, key);
     case "image":
-      return element(context, "image", { node, rejected: context.rejected.has(node.src) }, key);
+      return element(context, "image", { node, rejected: isRejected(context.rejected, node.src, "image") }, key);
     case "html-inline":
       return element(context, "html-inline", { node }, key);
     default:
@@ -109,7 +130,8 @@ function block(context: Context, node: T.Section | T.Block | T.Frontmatter, tigh
       return element(context, "frontmatter", { node }, key);
     case "paragraph": {
       const content = inlines(context, node.children);
-      const children = task === null ? content : [element(context, "task", { node: task.item, list: task.list }, "task"), ...content];
+      const input = task === null ? null : element(context, "task", { node: task.item, list: task.list }, "task");
+      const children = input === null ? content : [input, ...(Array.isArray(content) ? content : [content])];
       return element(context, "paragraph", { node, tight, children }, key);
     }
     case "heading":
@@ -202,13 +224,38 @@ function tableElement(context: Context, node: T.Section, schema: T.Schema, rows:
 }
 
 /**
+ * The deepest nesting (renderDepth, with OVERRIDE_LEVELS for each override)
+ * that React's server renderer builds: it recurses once per element and
+ * component, and when it runs out of stack it retries the rest in a new task
+ * whose output, with React 19.3, loses elements without an error. With the
+ * default stack of Node.js 22, in a fresh process (the most stack each level
+ * takes) and React's development build, a chain of block quotes first lost
+ * elements at a depth of 214, and an overridden level took at most 2.5
+ * levels of stack where renderDepth counts 3; the cold tests render at this
+ * limit and past it. The deepest document the core produces measures 141
+ * without overrides.
+ */
+export const SERVER_DEPTH_LIMIT = 205;
+
+const subscribe = () => () => {};
+const onClient = () => false;
+const onServer = () => true;
+
+/**
  * Renders a `Typemark` object: the HTML of spec section 17 as React
  * elements, with any component replaced by `components`. A document with
  * errors renders nothing unless `renderInvalid` is set.
  */
 export function Typemark<C extends Overrides = Overrides>({ typemark, components, renderInvalid = false }: TypemarkProps<C>): ReactNode {
+  const server = useSyncExternalStore(subscribe, onClient, onServer);
   if (!renderInvalid && hasErrors(typemark)) return null;
-  const context: Context = { components: components ?? {}, rejected: rejectedDestinations(typemark) };
+  const overrides: Overrides = components ?? {};
+  if (server) {
+    const overridden = new Set(Object.entries(overrides).flatMap(([name, component]) => (component === undefined || component === defaultComponents[name as ComponentName] ? [] : [name])));
+    const depth = renderDepth(typemark.document, overridden);
+    if (depth > SERVER_DEPTH_LIMIT) throw new TypemarkDepthError(depth, SERVER_DEPTH_LIMIT, "React server rendering");
+  }
+  const context: Context = { components: overrides, rejected: rejectedDestinations(typemark) };
   const document = typemark.document;
   const lines = new Lines<ReactNode>(true);
   lines.blocks(document.children, false, (child, index) => block(context, child, false, null, index));

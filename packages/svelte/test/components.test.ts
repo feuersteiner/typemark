@@ -4,8 +4,10 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { compile } from "svelte/compiler";
 import { defaultComponents } from "@typemark/svelte";
-import { canonical, elements, renderHtml, schemaNodeTypes, validFixtures } from "./support.ts";
+import { canonical, elements } from "./html-compare.ts";
+import { renderHtml, schemaNodeTypes, validFixtures } from "./support.ts";
 
 const WRAPPERS = ["properties", "table", "table-row", "table-cell", "task"];
 
@@ -45,5 +47,11 @@ test("every element rendered has a typemark class and no inline style", () => {
       assert.ok(element.attributes.some(([name, value]) => name === "class" && /^typemark-[a-z-]+$/.test(value)), `${fixture.name}: <${element.tag}>`);
       assert.ok(!names.includes("style"), `${fixture.name}: <${element.tag}> has a style`);
     }
+  }
+});
+
+test("Svelte's compiler rejects text written directly inside table elements, which is why the table component uses <svelte:element>", () => {
+  for (const tag of ["table", "thead", "tbody", "tr"]) {
+    assert.throws(() => compile(`<${tag}>{"\\n"}</${tag}>`, { generate: "server" }), (error: { code?: string }) => error.code === "node_invalid_placement", tag);
   }
 });

@@ -177,6 +177,116 @@ fn fixes_keep_line_endings_and_blank_lines() {
     assert_eq!(server.shutdown(), 0);
 }
 
+/// Each fix makes the edit the README's table describes.
+#[test]
+fn each_fix_makes_its_documented_edit() {
+    let mut server = Server::full(&[]);
+    let cases: &[(&str, &str, &str)] = &[
+        ("content-before-title", "\n\n# Doc\n", "# Doc\n"),
+        (
+            "misplaced-property",
+            "# Doc\n\nText\n@a: b\n",
+            "# Doc\n\nText\n\\@a: b\n",
+        ),
+        (
+            "blank-line-required",
+            "# Doc\n@author: A\nText\n",
+            "# Doc\n@author: A\n\nText\n",
+        ),
+        (
+            "invalid-property",
+            "# Doc\n@author:A\n",
+            "# Doc\n@author: A\n",
+        ),
+        (
+            "missing-schema",
+            "# Doc\n\n## C\n@items: card\n",
+            "# Doc\n\n## C\n@items: card\n@card: title(text)\n",
+        ),
+        (
+            "duplicate-rule",
+            "# Doc\n@table: title(text unique unique)\n",
+            "# Doc\n@table: title(text unique)\n",
+        ),
+        (
+            "missing-title-field",
+            "# Doc\n@table: n(number)\n",
+            "# Doc\n@table: title(text) n(number)\n",
+        ),
+        (
+            "invalid-title-field",
+            "# Doc\n@table: title?(number unique)\n",
+            "# Doc\n@table: title(text unique)\n",
+        ),
+        (
+            "invalid-desc-field",
+            "# Doc\n@table: title(text) desc?(text)\n",
+            "# Doc\n@table: title(text) desc?(markdown)\n",
+        ),
+        (
+            "missing-field",
+            "# Doc\n\n## C\n@items: c\n@c: title(text) n(number)\n\n### A\nBody.\n",
+            "# Doc\n\n## C\n@items: c\n@c: title(text) n(number)\n\n### A\n@n: 0\n\nBody.\n",
+        ),
+        (
+            "missing-task-state",
+            "# Doc\n\n## L\n@list: check\n\n- Milk\n",
+            "# Doc\n\n## L\n@list: check\n\n- [ ] Milk\n",
+        ),
+    ];
+    let documented: Vec<&str> = typemark_lsp::QUICK_FIXES
+        .iter()
+        .map(|c| c.as_str())
+        .collect();
+    let mut covered = Vec::new();
+    for (i, (code, text, expected)) in cases.iter().enumerate() {
+        let uri = format!("untitled:edit-{i}");
+        let found: Vec<(String, String)> = fixes(&mut server, &uri, text);
+        let fixed: Vec<&String> = found.iter().map(|(_, f)| f).collect();
+        assert_eq!(fixed, [expected], "{code}");
+        covered.push(*code);
+    }
+    covered.sort();
+    let mut all = documented.clone();
+    all.sort();
+    assert_eq!(covered, all, "one case per code with a fix");
+    assert_eq!(server.shutdown(), 0);
+}
+
+/// The README's table lists exactly the codes that have a fix, and a desc
+/// with rules gets none (no rule applies to `markdown`).
+#[test]
+fn the_readme_lists_the_codes_with_a_fix() {
+    let readme = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../typemark-lsp/README.md"),
+    )
+    .unwrap();
+    let section = readme
+        .split("## Quick fixes")
+        .nth(1)
+        .unwrap()
+        .split("\n## ")
+        .next()
+        .unwrap();
+    let mut listed: Vec<&str> = section
+        .lines()
+        .filter(|l| l.starts_with("| `"))
+        .map(|l| l.split('`').nth(1).unwrap())
+        .collect();
+    listed.sort();
+    let mut codes: Vec<&str> = typemark_lsp::QUICK_FIXES
+        .iter()
+        .map(|c| c.as_str())
+        .collect();
+    codes.sort();
+    assert_eq!(listed, codes);
+
+    let mut server = Server::full(&[]);
+    let text = "# Doc\n@table: title(text) desc(text unique)\n";
+    assert!(fixes(&mut server, "untitled:desc", text).is_empty());
+    assert_eq!(server.shutdown(), 0);
+}
+
 #[test]
 fn fixes_that_are_not_offered() {
     let mut server = Server::full(&[]);

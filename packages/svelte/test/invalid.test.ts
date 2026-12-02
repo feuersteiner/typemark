@@ -5,7 +5,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Typemark as Tree } from "typemark";
-import { canonical, elements, invalidFixtures, renderHtml, validFixtures } from "./support.ts";
+import { canonical, elements } from "./html-compare.ts";
+import { invalidFixtures, renderHtml, validFixtures } from "./support.ts";
 
 const REFERENCE_CODES = new Set(["unsupported-scheme", "invalid-url", "invalid-relative-path", "reference-outside-root", "reference-not-found"]);
 
@@ -40,7 +41,7 @@ function rejectedText(typemark: Tree): string[] {
 }
 
 function text(tree: ReturnType<typeof canonical>): string {
-  return tree.map((node) => (typeof node === "string" ? node : text(node.children))).join("");
+  return tree.map((node) => (typeof node === "string" ? node : "children" in node ? text(node.children) : "")).join("");
 }
 
 test("a document with errors renders nothing by default", () => {

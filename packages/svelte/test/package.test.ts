@@ -58,6 +58,12 @@ test("the licence is the repository's", () => {
   assert.deepEqual(readFileSync(path.join(packageDir, "LICENSE")), readFileSync(path.join(repoDir, "LICENSE")));
 });
 
+test("the HTML comparison and the deepest trees are the React package's tests' own", () => {
+  for (const file of ["html-compare.ts", "deepest.ts"]) {
+    assert.equal(readFileSync(path.join(packageDir, "test", file), "utf8"), readFileSync(path.join(repoDir, "packages", "react", "test", file), "utf8"), file);
+  }
+});
+
 test("the mapping helpers are the React package's, apart from their opening comment", () => {
   const body = (file: string) => readFileSync(file, "utf8").replace(/^(\/\/.*\n)+/, "");
   assert.equal(body(path.join(packageDir, "src", "mapping.ts")), body(path.join(repoDir, "packages", "react", "src", "mapping.ts")));

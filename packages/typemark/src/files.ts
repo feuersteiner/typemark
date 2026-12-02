@@ -102,6 +102,12 @@ function parent(absolute: string, given: string): string {
 }
 
 /**
+ * Errors that libuv words differently from the C library, where glibc and
+ * macOS agree. The common one: a directory given as a file.
+ */
+const C_LIBRARY_WORDING: Partial<Record<string, string>> = { EISDIR: "Is a directory" };
+
+/**
  * An operating system error as Rust's standard library writes it, such as
  * `No such file or directory (os error 2)`, so that messages match the Rust
  * `typemark` command where the system's wording does. Other errors keep
@@ -110,7 +116,8 @@ function parent(absolute: string, given: string): string {
 export function describe(error: unknown): string {
   const errno = (error as { errno?: unknown } | null)?.errno;
   if (typeof errno === "number" && errno < 0 && process.platform !== "win32") {
-    const message = getSystemErrorMap().get(errno)?.[1];
+    const [name, uv] = getSystemErrorMap().get(errno) ?? [];
+    const message = (name !== undefined ? C_LIBRARY_WORDING[name] : undefined) ?? uv;
     if (message !== undefined && message !== "") {
       return `${message.charAt(0).toUpperCase()}${message.slice(1)} (os error ${-errno})`;
     }

@@ -34,10 +34,10 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && svelte-check --tsconfig ./tsconfig.test.json --fail-on-warnings",
-    "test": "node scripts/build.mjs && node --import ./test/register.ts --test \"test/*.test.ts\" && node --import ./test/register.ts --conditions=browser --test \"test/browser/*.test.ts\""
+    "test": "node scripts/build.mjs && node --import ./test/register.ts --test \"test/*.test.ts\" && node --import ./test/register.ts --conditions=development --test test/html.test.ts && node --import ./test/register.ts --conditions=browser --conditions=development --test \"test/browser/*.test.ts\""
   },
   "peerDependencies": {
-    "svelte": "^5.0.0",
+    "svelte": "^5.59.2",
     "typemark": "^0.1.0"
   },
   "devDependencies": {

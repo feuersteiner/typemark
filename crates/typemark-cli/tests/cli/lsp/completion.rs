@@ -137,6 +137,37 @@ fn property_names_by_role() {
 }
 
 #[test]
+fn grid_without_snippet_support() {
+    let mut server = Server::start(json!({}), &[]);
+    server.open("untitled:grid", "# Doc\n@layout: ");
+    let items = server.result(
+        "textDocument/completion",
+        json!({ "textDocument": { "uri": "untitled:grid" }, "position": pos(1, 9) }),
+    );
+    let grid = items
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["label"] == "grid(x, y)")
+        .expect("grid is offered")
+        .clone();
+    assert_eq!(grid["insertTextFormat"], 1);
+    assert_eq!(grid["textEdit"]["newText"], "grid(2, 2)");
+    assert_eq!(server.shutdown(), 0);
+}
+
+#[test]
+fn a_name_keeps_the_value_written_after_it() {
+    // The README's example: the name is judged without its value.
+    let mut s = Session::new();
+    assert_eq!(
+        s.apply("# Doc\n@|author: Alice\n", "layout"),
+        "# Doc\n@layout: Alice\n"
+    );
+    assert_eq!(s.server.shutdown(), 0);
+}
+
+#[test]
 fn structural_and_boolean_values() {
     let mut s = Session::new();
     let (_, items) = s.at("# Doc\n@layout: |");
@@ -259,6 +290,24 @@ fn nothing_outside_property_blocks() {
         "# Doc\n@table: (|)\n",
         // Before an identifier that is not a rule.
         "# Doc\n@table: title(text) x(| y)\n",
+        // A rule where the declaration's name or other rules are already an
+        // error, or where it would let a hidden error show.
+        "# Doc\n@table: title(text) items(text |)\n",
+        "# Doc\n@table: title?(text |)\n",
+        "# Doc\n@table: title(text) a(text) a(text |)\n",
+        "# Doc\n@table: title(text) x(text bogus |)\n",
+        "# Doc\n@table: title(text) x(link alt |)\n",
+        // A field type whose completion would let a later repeated
+        // declaration show (the README's example).
+        "# Doc\n@table: title(text) x(text) y(|) x(text)\n",
+        // Values the line cannot hold: next to `@table`, a repeated
+        // property, a structural property in a row.
+        "# Doc\n@table: title(text)\n@layout: |",
+        "# Doc\n@table: title(text)\n@list:|",
+        "# Doc\n@layout: row\n@layout: |",
+        "# Doc\n\n## T\n@table: title(text) n(number)\n\n### R\n@list: |",
+        // No schema completion in a row.
+        "# Doc\n\n## T\n@table: title(text) n(number)\n\n### R\n@table: title(|",
     ] {
         assert_eq!(s.at(text).1, Vec::<Value>::new(), "{text:?}");
     }

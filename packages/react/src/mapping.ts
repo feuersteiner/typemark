@@ -5,7 +5,7 @@
 // reads Typemark or Markdown source. packages/svelte/src/mapping.ts is the
 // same file apart from this comment, and a test there checks it.
 
-import type { Block, DiagnosticCode, Frontmatter, Paragraph, Property, Section, Typemark } from "typemark";
+import type { Block, DiagnosticCode, Document, Frontmatter, Node, Paragraph, Property, Section, Typemark } from "typemark";
 
 /** Whether the document has a diagnostic of severity `error` (spec section 16). Only documents without one have HTML. */
 export function hasErrors(typemark: Typemark): boolean {
@@ -132,19 +132,152 @@ export function rejectedDestinations(typemark: Typemark): ReadonlySet<string> {
   }
   const rejected = new Set<string>();
   if (ranges.size === 0) return rejected;
-  const visit = (value: unknown): void => {
+  const pending: unknown[] = [typemark.document];
+  while (pending.length > 0) {
+    const value = pending.pop();
+    if (typeof value !== "object" || value === null) continue;
     if (Array.isArray(value)) {
-      for (const item of value) visit(item);
-      return;
+      pending.push(...value);
+      continue;
     }
-    if (typeof value !== "object" || value === null) return;
     const node = value as { type?: unknown; range?: { start: string; end: string }; destination?: unknown; src?: unknown };
     if (node.range !== undefined && ranges.has(`${node.range.start}:${node.range.end}`)) {
       if ((node.type === "link" || node.type === "definition") && typeof node.destination === "string") rejected.add(node.destination);
       if (node.type === "image" && typeof node.src === "string") rejected.add(node.src);
     }
-    for (const child of Object.values(value)) visit(child);
-  };
-  visit(typemark.document);
+    pending.push(...Object.values(value));
+  }
   return rejected;
+}
+
+/**
+ * Whether a destination has a scheme that REF-1 allows: `https` for links
+ * and images, `mailto` for links only, compared without case, or no scheme
+ * (a relative path, REF-2). A scheme is what `scheme-prefix` in
+ * spec/grammar.abnf matches: a letter, then letters, digits, `+`, `-` or
+ * `.`, then `:`. This checks nothing else: whether a destination is valid is
+ * the core's verdict, which reaches the renderers through the diagnostics.
+ * It keeps a tree that the core did not produce, with no diagnostics, from
+ * turning a destination such as `javascript:` into a link.
+ */
+export function allowedScheme(destination: string, kind: "link" | "image"): boolean {
+  const isLetter = (c: string) => (c >= "a" && c <= "z") || (c >= "A" && c <= "Z");
+  if (destination.length === 0 || !isLetter(destination[0] ?? "")) return true;
+  let end = 1;
+  while (end < destination.length) {
+    const c = destination[end] ?? "";
+    if (!(isLetter(c) || (c >= "0" && c <= "9") || c === "+" || c === "-" || c === ".")) break;
+    end += 1;
+  }
+  if (destination[end] !== ":") return true;
+  const scheme = destination.slice(0, end).toLowerCase();
+  return scheme === "https" || (scheme === "mailto" && kind === "link");
+}
+
+/** Whether a link's `href` or an image's `src` is left out: the core rejected it, or its scheme is not one REF-1 allows. */
+export function isRejected(rejected: ReadonlySet<string>, destination: string, kind: "link" | "image"): boolean {
+  return rejected.has(destination) || !allowedScheme(destination, kind);
+}
+
+/** What one override is assumed to add to the nesting: a component, and the default component it may render. */
+export const OVERRIDE_LEVELS = 2;
+
+/**
+ * The deepest nesting of a document as a renderer builds it: the greatest
+ * number, on any path from the document to a leaf, of elements that the
+ * default components write (an `<article>`, `<section>`, layout `<div>`,
+ * `<blockquote>`, `<ul>` and `<li>`, `<p>`, `<em>`, ...), plus
+ * OVERRIDE_LEVELS for every node on the path whose component is overridden.
+ * Frameworks' renderers use stack in proportion to this, so the renderers
+ * compare it with what each framework handles (see TypemarkDepthError). It
+ * walks the tree without recursion.
+ */
+export function renderDepth(document: Document, overridden: ReadonlySet<string>): number {
+  const extra = (...names: string[]) => names.reduce((sum, name) => sum + (overridden.has(name) ? OVERRIDE_LEVELS : 0), 0);
+  let deepest = 0;
+  const pending: [Node, number, boolean][] = [[document, 0, false]];
+  while (pending.length > 0) {
+    const [node, above, tight] = pending.pop() as [Node, number, boolean];
+    const push = (child: Node, levels: number, childTight = false) => pending.push([child, above + levels, childTight]);
+    let own = 0;
+    switch (node.type) {
+      case "document":
+        own = 1 + extra("document");
+        for (const child of node.children) push(child, own);
+        break;
+      case "section": {
+        own = 1 + extra("section");
+        push(node.heading, own);
+        const data = node.properties.filter((property) => !isStructural(node, property));
+        for (const property of data) push(property.value, own + 2 + extra("properties", "property"));
+        const table = node.properties.find((property) => property.name === "table")?.value;
+        const layout = node.properties.find((property) => property.name === "layout")?.value;
+        for (const child of node.children) {
+          if (child.type !== "section") push(child, own);
+          else if (table?.type === "schema") for (const field of child.fields ?? []) push(field.value, own + 4 + extra("table", "table-row", "table-cell", "field"));
+          else push(child, own + (layout?.type === "layout" ? 1 + extra("layout") : 0));
+        }
+        break;
+      }
+      case "heading":
+      case "markdown-value":
+        own = (node.type === "heading" ? 1 : 0) + extra(node.type);
+        for (const child of node.children) push(child, own);
+        break;
+      case "paragraph":
+        own = (tight ? 0 : 1) + extra("paragraph");
+        for (const child of node.children) push(child, own);
+        break;
+      case "block-quote":
+        own = 1 + extra("block-quote");
+        for (const child of node.children) push(child, own);
+        break;
+      case "list":
+        own = 2 + extra("list", "list-item");
+        for (const item of node.children) for (const child of item.children) push(child, own, node.tight);
+        break;
+      case "italic":
+      case "bold":
+      case "underline":
+      case "link":
+        own = 1 + extra(node.type);
+        for (const child of node.children) push(child, own);
+        break;
+      case "code-block":
+        own = 2 + extra("code-block");
+        break;
+      case "thematic-break":
+      case "image":
+      case "hard-break":
+      case "code":
+        own = 1 + extra(node.type);
+        break;
+      default:
+        own = extra(node.type);
+    }
+    deepest = Math.max(deepest, above + own);
+  }
+  return deepest;
+}
+
+/**
+ * A document nests more deeply than a framework's renderer can build with
+ * the stack it has (see renderDepth). It is thrown before anything is
+ * rendered, so a renderer never stops part way or leaves content out.
+ */
+export class TypemarkDepthError extends Error {
+  override readonly name = "TypemarkDepthError";
+  /** The document's nesting as renderDepth measures it, overrides included. */
+  readonly depth: number;
+  /** The greatest nesting this renderer builds. */
+  readonly limit: number;
+  /** The renderer: for example "React server rendering" or "Svelte client rendering". */
+  readonly renderer: string;
+
+  constructor(depth: number, limit: number, renderer: string) {
+    super(`The document nests ${depth} levels deep (overrides counted), more than ${renderer} can build: its limit is ${limit}.`);
+    this.depth = depth;
+    this.limit = limit;
+    this.renderer = renderer;
+  }
 }
