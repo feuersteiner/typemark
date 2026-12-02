@@ -10,6 +10,7 @@
   import type { Inline } from "typemark";
   import { getRenderContext, pick } from "../context.js";
   import { defaultComponents } from "../defaults.js";
+  import { isRejected } from "../mapping.js";
   import RenderInlines from "./RenderInlines.svelte";
 
   let { nodes }: { nodes: readonly Inline[] } = $props();
@@ -43,7 +44,7 @@
   {:else if node.type === "underline" && fast.underline}
     <u class="typemark-underline"><RenderInlines nodes={node.children} /></u>
   {:else if node.type === "link" && fast.link}
-    {@const rejected = context.rejected.has(node.destination)}
+    {@const rejected = isRejected(context.rejected, node.destination, "link")}
     <a class="typemark-link" href={rejected ? undefined : node.destination} title={node.title}><RenderInlines nodes={node.children} /></a>
   {:else if node.type === "soft-break"}
     <SoftBreak {node} />
@@ -58,9 +59,9 @@
   {:else if node.type === "underline"}
     <Underline {node}><RenderInlines nodes={node.children} /></Underline>
   {:else if node.type === "link"}
-    <Link {node} rejected={context.rejected.has(node.destination)}><RenderInlines nodes={node.children} /></Link>
+    <Link {node} rejected={isRejected(context.rejected, node.destination, "link")}><RenderInlines nodes={node.children} /></Link>
   {:else if node.type === "image"}
-    <Image {node} rejected={context.rejected.has(node.src)} />
+    <Image {node} rejected={isRejected(context.rejected, node.src, "image")} />
   {:else if node.type === "html-inline"}
     <HtmlInline {node} />
   {/if}
