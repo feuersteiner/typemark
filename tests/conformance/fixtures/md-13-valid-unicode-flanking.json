@@ -1,0 +1,102 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "37"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "36"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "36"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "7",
+                  "end": "13"
+                },
+                "value": "x*🎉"
+              },
+              {
+                "type": "italic",
+                "range": {
+                  "start": "13",
+                  "end": "36"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "14",
+                      "end": "20"
+                    },
+                    "value": "y and "
+                  },
+                  {
+                    "type": "italic",
+                    "range": {
+                      "start": "20",
+                      "end": "26"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "21",
+                          "end": "25"
+                        },
+                        "value": "﻿a"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "26",
+                      "end": "35"
+                    },
+                    "value": " and * b"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

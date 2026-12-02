@@ -1,0 +1,121 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "67"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "66"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "10"
+            },
+            "children": [
+              {
+                "type": "link",
+                "range": {
+                  "start": "7",
+                  "end": "10"
+                },
+                "destination": "images/photo.png",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "8",
+                      "end": "9"
+                    },
+                    "value": "a"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "definition",
+            "range": {
+              "start": "12",
+              "end": "33"
+            },
+            "label": "a",
+            "destination": "images/photo.png",
+            "title": null
+          },
+          {
+            "type": "definition",
+            "range": {
+              "start": "35",
+              "end": "54"
+            },
+            "label": "a",
+            "destination": "docs/guide.pdf",
+            "title": null
+          },
+          {
+            "type": "section",
+            "range": {
+              "start": "55",
+              "end": "66"
+            },
+            "depth": "2",
+            "title": "Heading",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "55",
+                "end": "66"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "55",
+                    "end": "62"
+                  },
+                  "value": "Heading"
+                }
+              ]
+            },
+            "properties": [],
+            "fields": null,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

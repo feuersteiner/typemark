@@ -261,7 +261,9 @@
         "sch-6-valid-depth-five"
       ],
       "invalid": [
-        "sch-6-invalid-depth-six"
+        "sch-6-invalid-depth-six",
+        "sch-6-invalid-items-structural-name",
+        "sch-6-invalid-items-valid-name"
       ]
     },
     "SCH-7": {
@@ -270,6 +272,8 @@
         "tbl-1-valid-table"
       ],
       "invalid": [
+        "sch-7-invalid-items-names-structural",
+        "sch-7-invalid-items-names-table",
         "sch-7-invalid-table-items",
         "sch-7-invalid-table-layout"
       ]
@@ -489,7 +493,8 @@
     },
     "MD-1": {
       "valid": [
-        "md-1-valid-escaped-html"
+        "md-1-valid-escaped-html",
+        "md-1-valid-nbsp-in-tag"
       ],
       "invalid": [
         "md-1-invalid-block",
@@ -561,6 +566,9 @@
     },
     "MD-8": {
       "valid": [
+        "md-8-valid-definition-thematic-break",
+        "md-8-valid-first-definition-wins",
+        "md-8-valid-label-length",
         "md-8-valid-references"
       ],
       "invalid": [
@@ -570,6 +578,7 @@
     "MD-9": {
       "valid": [
         "md-9-valid-paragraphs",
+        "md-9-valid-unicode-trim",
         "enc-3-valid-crlf"
       ],
       "invalid": [
@@ -579,6 +588,8 @@
     "MD-10": {
       "valid": [
         "md-10-valid-block-quotes",
+        "md-10-valid-quote-depth-64",
+        "md-10-valid-quote-depth-65",
         "doc-3-valid-quoted-heading"
       ],
       "invalid": [
@@ -587,6 +598,8 @@
     },
     "MD-11": {
       "valid": [
+        "md-11-valid-list-depth-64",
+        "md-11-valid-list-depth-65",
         "md-11-valid-lists",
         "md-11-valid-nested-list",
         "lst-2-valid-literal-outside"
@@ -605,7 +618,10 @@
     },
     "MD-13": {
       "valid": [
-        "md-13-valid-emphasis"
+        "md-13-valid-emphasis",
+        "md-13-valid-emphasis-height-64",
+        "md-13-valid-emphasis-height-65",
+        "md-13-valid-unicode-flanking"
       ],
       "invalid": [
         "md-13-invalid-emphasis"
@@ -621,7 +637,9 @@
     },
     "MD-15": {
       "valid": [
-        "md-15-valid-links"
+        "md-15-valid-links",
+        "md-15-valid-paren-depth-32",
+        "md-15-valid-paren-depth-33"
       ],
       "invalid": [
         "md-15-invalid-links"
@@ -637,7 +655,8 @@
     },
     "MD-17": {
       "valid": [
-        "md-17-valid-breaks"
+        "md-17-valid-breaks",
+        "md-17-valid-entity-spaces"
       ],
       "invalid": [
         "md-17-invalid-breaks"
@@ -645,6 +664,7 @@
     },
     "MD-18": {
       "valid": [
+        "md-18-valid-numeric-references",
         "md-18-valid-text",
         "prop-1-valid-escaped",
         "md-1-valid-escaped-html"
