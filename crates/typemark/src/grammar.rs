@@ -19,7 +19,7 @@ pub(crate) fn property_name(s: &str) -> bool {
 }
 
 /// The length of the `property-name` at the start of `b`, or 0.
-fn property_name_len(b: &[u8]) -> usize {
+pub(crate) fn property_name_len(b: &[u8]) -> usize {
     if !b.first().is_some_and(|&c| is_lc_alpha(c)) {
         return 0;
     }

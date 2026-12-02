@@ -10,6 +10,8 @@ let html = parsed.to_html(); // None when the document has an error
 
 Relative references are checked against a root through the `FileSystem` trait passed in `References::Checked`; with `References::Unchecked` they are not, and a `reference-check-incomplete` warning says so.
 
+`LineIndex` converts byte offsets to lines and UTF-16 columns. For editor tools such as the language server, the crate also answers questions about a parsed document without changing parsing or output: `Document::sections_at` gives the sections around an offset with their role (spec 6.1) and governing schema, `Property::name_range` and `Property::colon` locate a property line's parts (PROP-3), and `schema_outline` reads a schema value that is still being typed and says whether a position holds a field type, a rule, or a new declaration (SCH-2).
+
 ## Checks
 
 From the repository root:

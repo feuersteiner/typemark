@@ -28,6 +28,7 @@ mod html;
 mod inlines;
 mod json;
 mod lines;
+mod query;
 mod source;
 mod tables;
 mod tree;
@@ -37,6 +38,7 @@ mod commonmark_tests;
 
 pub use diagnostic::{Code, Diagnostic, Severity};
 pub use lines::{LineIndex, Position};
+pub use query::*;
 pub use tree::*;
 
 /// Access to the files under the root directory, for REF-4.

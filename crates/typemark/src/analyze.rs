@@ -8,6 +8,7 @@ use crate::blocks::{self, BlockTree, Kind, DOC, NONE};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::grammar::{self, LayoutSyntax};
 use crate::inlines::{parse_inlines, title_text, MapEntry, MetaTable, RefMap, RefTarget};
+use crate::query::{RESERVED_PROPERTIES, STRUCTURAL_PROPERTIES as STRUCTURAL};
 use crate::source::{line_of, Line};
 use crate::tree::*;
 use crate::References;
@@ -39,8 +40,6 @@ enum Role {
     Plain,
 }
 
-const STRUCTURAL: [&str; 4] = ["items", "layout", "table", "list"];
-const RESERVED_PROPERTIES: [&str; 3] = ["title", "desc", "version"];
 const RESERVED_TYPES: [&str; 7] = [
     "items", "layout", "table", "list", "title", "desc", "version",
 ];
