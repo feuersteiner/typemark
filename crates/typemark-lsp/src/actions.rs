@@ -30,6 +30,12 @@ pub const QUICK_FIXES: &[Code] = &[
     Code::MissingTaskState,
 ];
 
+#[cfg(test)]
+thread_local! {
+    /// How many times a fix was looked for, to test that requests are bounded.
+    pub(crate) static CANDIDATES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// A quick fix: replace `range` of the source text with `text`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Fix {
@@ -56,6 +62,8 @@ fn replace(range: Range, text: impl Into<String>, title: impl Into<String>) -> O
 
 /// The fix a diagnostic would get, before it is verified.
 pub(crate) fn candidate(document: &Document, d: &Diagnostic) -> Option<Fix> {
+    #[cfg(test)]
+    CANDIDATES.with(|n| n.set(n.get() + 1));
     let source = document.parsed.source.as_str();
     let tree = &document.parsed.document;
     let r = d.range;

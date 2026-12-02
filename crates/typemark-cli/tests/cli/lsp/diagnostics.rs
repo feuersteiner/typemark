@@ -203,6 +203,21 @@ fn byte_order_mark_and_nul_keep_editor_columns() {
 }
 
 #[test]
+fn published_with_the_version_and_related_information_only_when_supported() {
+    let mut server = Server::start(json!({}), &[]);
+    server.notify(
+        "textDocument/didOpen",
+        json!({ "textDocument": { "uri": "untitled:v", "languageId": "typemark", "version": 7, "text": "# Doc\n@author: A\n@author: B\n" } }),
+    );
+    let message = server.wait_for(|m| m["method"] == "textDocument/publishDiagnostics");
+    assert_eq!(message["params"]["version"], 7);
+    let d = &message["params"]["diagnostics"][0];
+    assert_eq!(d["code"], "duplicate-property");
+    assert!(d.get("relatedInformation").is_none(), "{d}");
+    assert_eq!(server.shutdown(), 0);
+}
+
+#[test]
 fn related_information_for_duplicates() {
     let mut server = Server::full(&[]);
     let published = server.open("untitled:dup", "# Doc\n@author: A\n@author: B\n");
@@ -230,6 +245,12 @@ fn only_typemark_documents() {
     server.notify(
         "textDocument/didOpen",
         json!({ "textDocument": { "uri": "untitled:md", "languageId": "markdown", "version": 1, "text": "x" } }),
+    );
+    // `.tmd` is compared with case.
+    let upper = tmp.write("NOTES.TMD", "no title\n");
+    server.notify(
+        "textDocument/didOpen",
+        json!({ "textDocument": { "uri": file_uri(&upper), "languageId": "typemark", "version": 1, "text": "x" } }),
     );
     let published = server.open("untitled:tmd", "x\n");
     assert_eq!(published[0]["code"], "missing-title");
@@ -294,6 +315,27 @@ fn references_are_checked_against_the_workspace_folder() {
     // the core's warning says so (REF-4).
     let mut server = Server::full(&[tmp.path()]);
     let published = server.open("untitled:refs", text);
+    assert_eq!(
+        summary(&published),
+        vec![(
+            "reference-check-incomplete".to_string(),
+            2,
+            range((0, 0), (0, 0))
+        )]
+    );
+    assert_eq!(server.shutdown(), 0);
+}
+
+/// A `file:` URI naming a network share has no path outside Windows, so
+/// its document is checked like an untitled one.
+#[cfg(not(windows))]
+#[test]
+fn a_uri_without_a_path_is_checked_like_an_untitled_document() {
+    let mut server = Server::full(&[]);
+    let published = server.open(
+        "file://server/share/notes.tmd",
+        "# Doc\n\n![img](img.png)\n",
+    );
     assert_eq!(
         summary(&published),
         vec![(
