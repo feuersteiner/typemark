@@ -4,7 +4,7 @@ How the Typemark tools and the specification are versioned, what to set up once,
 
 ## Blockers before the first release
 
-- **npm will probably refuse the name `typemark`.** The registry has no package `typemark`, but it has `type-mark` (2.0.0), and npm refuses new names that differ from an existing one only in punctuation. Ask npm support for the name or rename the package before tagging (details in One-time setup, item 1). If the first release is tagged anyway, the npm publishing job fails after the GitHub release and the crates are already out.
+- **npm will probably refuse the name `typemark`.** The registry has no package `typemark`, but it has `type-mark` (2.0.0), and npm refuses new names that differ from an existing one only in punctuation. Ask npm support for the name or rename the package before tagging (details in One-time setup, item 1). If the first release is tagged anyway, the job that publishes to npm fails after the GitHub release and the crates are already out.
 - **The ownership of the npm scope `@typemark` is unverified.** `@typemark/react` and `@typemark/svelte` can only be published by the owner of an npm organization named `typemark` (item 2).
 
 ## Versions
