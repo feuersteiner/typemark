@@ -266,10 +266,12 @@ impl Values<'_> {
                 if outline.name(decl) == "desc" {
                     return Vec::new();
                 }
+                // The identifiers after the field type.
                 let listed: Vec<Rule> = decl
                     .identifiers
+                    .get(1..)
+                    .unwrap_or_default()
                     .iter()
-                    .skip(1)
                     .filter(|r| **r != range)
                     .filter_map(|r| Rule::from_name(&text[r.start..r.end]))
                     .collect();

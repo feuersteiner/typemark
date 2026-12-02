@@ -74,8 +74,8 @@ mod tests {
         assert_eq!(unix("file:relative"), None);
         let windows = |u| decode(u, true);
         assert_eq!(
-            windows("file:///c%3A/Users/x.tmd").as_deref(),
-            Some("c:\\Users\\x.tmd")
+            windows("file:///c%3A/Data/x.tmd").as_deref(),
+            Some("c:\\Data\\x.tmd")
         );
         assert_eq!(windows("file:///C:/").as_deref(), Some("C:\\"));
     }

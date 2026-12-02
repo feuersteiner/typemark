@@ -77,12 +77,12 @@ pub(crate) struct View<'a> {
 impl View<'_> {
     /// The protocol position of a source offset.
     pub(crate) fn position(&self, source: usize) -> Position {
-        self.lines.position(self.map.to_text(source))
+        self.lines.position(self.map.text_offset(source))
     }
 
     /// The source offset of a protocol position.
     pub(crate) fn source_offset(&self, position: Position) -> usize {
-        self.map.to_source(self.lines.offset(position))
+        self.map.source_offset(self.lines.offset(position))
     }
 
     /// The protocol range of a source range, as JSON.

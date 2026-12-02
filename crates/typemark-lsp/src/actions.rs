@@ -283,8 +283,8 @@ fn list_item_in(block: &Block, range: Range) -> Option<&[Block]> {
 /// one of the document's diagnostics other than the one fixed.
 fn verified(document: &Document, diagnostic: &Diagnostic, fix: &Fix) -> bool {
     let view_map = crate::position::SourceMap::new(&document.text);
-    let start = view_map.to_text(fix.range.start);
-    let end = view_map.to_text(fix.range.end);
+    let start = view_map.text_offset(fix.range.start);
+    let end = view_map.text_offset(fix.range.end);
     let mut text = document.text.clone();
     text.replace_range(start..end, &fix.text);
     let fixed = document.parse(&text);

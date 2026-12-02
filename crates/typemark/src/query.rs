@@ -336,8 +336,9 @@ impl SchemaOutline<'_> {
     pub fn rules(&self, declaration: &DeclarationOutline) -> Vec<Rule> {
         declaration
             .identifiers
+            .get(1..)
+            .unwrap_or_default()
             .iter()
-            .skip(1)
             .filter_map(|r| Rule::from_name(&self.text[r.start..r.end]))
             .collect()
     }

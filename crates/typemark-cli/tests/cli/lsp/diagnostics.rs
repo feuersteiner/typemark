@@ -201,12 +201,13 @@ fn related_information_for_duplicates() {
 #[test]
 fn only_typemark_documents() {
     let tmp = TempDir::new();
-    let md = tmp.write("notes.md", "no title\n");
+    let other = tmp.write("notes.txt", "no title\n");
     let mut server = Server::full(&[tmp.path()]);
-    // A `.md` file is not Typemark, even if the client says it is.
+    // A file that is not `.tmd` is not Typemark, even if the client says it
+    // is.
     server.notify(
         "textDocument/didOpen",
-        json!({ "textDocument": { "uri": file_uri(&md), "languageId": "typemark", "version": 1, "text": "x" } }),
+        json!({ "textDocument": { "uri": file_uri(&other), "languageId": "typemark", "version": 1, "text": "x" } }),
     );
     // A document without a path is Typemark only by its language id.
     server.notify(

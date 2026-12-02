@@ -124,7 +124,7 @@ impl SourceMap {
 
     /// The text offset of a source offset. An offset inside a U+FFFD that
     /// replaced a U+0000 maps to that U+0000.
-    pub(crate) fn to_text(&self, source: usize) -> usize {
+    pub(crate) fn text_offset(&self, source: usize) -> usize {
         let mut text = source + self.bom;
         for (k, &n) in self.nuls.iter().enumerate() {
             // Where this U+0000's replacement starts in the source.
@@ -143,7 +143,7 @@ impl SourceMap {
 
     /// The source offset of a text offset. Offsets inside a leading U+FEFF
     /// map to 0.
-    pub(crate) fn to_source(&self, text: usize) -> usize {
+    pub(crate) fn source_offset(&self, text: usize) -> usize {
         let before = self.nuls.iter().take_while(|&&n| n < text).count();
         text.saturating_sub(self.bom) + 2 * before
     }
@@ -198,17 +198,17 @@ mod tests {
     #[test]
     fn maps_text_and_source() {
         let plain = SourceMap::new("abc");
-        assert_eq!((plain.to_text(2), plain.to_source(2)), (2, 2));
+        assert_eq!((plain.text_offset(2), plain.source_offset(2)), (2, 2));
 
         let text = "\u{FEFF}a\0b\0c";
         let source = typemark::parse(text.as_bytes(), &typemark::Options::default()).source;
         assert_eq!(source, "a\u{FFFD}b\u{FFFD}c");
         let map = SourceMap::new(text);
         for (t, s) in [(3, 0), (4, 1), (5, 4), (6, 5), (7, 8), (8, 9)] {
-            assert_eq!(map.to_source(t), s, "text {t}");
-            assert_eq!(map.to_text(s), t, "source {s}");
+            assert_eq!(map.source_offset(t), s, "text {t}");
+            assert_eq!(map.text_offset(s), t, "source {s}");
         }
-        assert_eq!(map.to_text(2), 4);
-        assert_eq!(map.to_source(0), 0);
+        assert_eq!(map.text_offset(2), 4);
+        assert_eq!(map.source_offset(0), 0);
     }
 }
