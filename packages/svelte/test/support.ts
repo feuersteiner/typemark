@@ -9,7 +9,8 @@ import { format } from "node:util";
 import { render } from "svelte/server";
 import type { Typemark as Tree } from "typemark";
 import { Typemark, type Overrides } from "@typemark/svelte";
-import { compareHtml, type Framework, type Rule } from "./html-compare.ts";
+import { compareHtml, type Rule } from "./html-compare.ts";
+import { svelte } from "./svelte-style.ts";
 
 // Svelte reports mistakes (in development builds, which the client tests
 // use) with console.error and console.warn: every test must leave both
@@ -86,9 +87,7 @@ export function schemaNodeTypes(): string[] {
   });
 }
 
-/** Svelte's server serializer: `&` and `<` escaped in text, `&`, `"` and `<` in attributes, void elements ending with `/>`. */
-const escape = (pattern: RegExp) => (value: string) => value.replace(pattern, (c) => ({ "&": "&amp;", "<": "&lt;", '"': "&quot;" })[c] ?? c);
-export const svelte: Framework = { style: { name: "Svelte", text: escape(/[&<]/g), attribute: escape(/[&"<]/g), voidEnd: "/>" }, imagePreloads: false };
+export { svelte };
 
 /** Asserts that Svelte's server HTML is the expected HTML (see html-compare.ts), and returns the rules the comparison needed. */
 export function assertSameHtml(actual: string, expected: string, message?: string, options?: { model?: boolean }): Set<Rule> {

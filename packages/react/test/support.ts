@@ -7,7 +7,8 @@ import { afterEach } from "node:test";
 import { fileURLToPath } from "node:url";
 import { format } from "node:util";
 import type { Typemark } from "typemark";
-import { compareHtml, type Framework, type Rule } from "./html-compare.js";
+import { compareHtml, type Rule } from "./html-compare.js";
+import { react } from "./react-style.js";
 
 /**
  * In development, React's client renderer warns, once per place in the
@@ -88,9 +89,7 @@ export function schemaNodeTypes(): string[] {
   });
 }
 
-/** React's serializer: `&`, `<`, `>`, `"` and `'` escaped in text and attributes, void elements ending with `/>`. */
-const reactEscape = (value: string) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" })[c] ?? c);
-export const react: Framework = { style: { name: "React", text: reactEscape, attribute: reactEscape, voidEnd: "/>" }, imagePreloads: true };
+export { react };
 
 /** Asserts that React's server HTML is the expected HTML (see html-compare.ts), and returns the rules the comparison needed. */
 export function assertSameHtml(actual: string, expected: string, message?: string, options?: { model?: boolean }): Set<Rule> {
