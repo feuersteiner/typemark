@@ -1,0 +1,244 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "75"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "74"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "23"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "7",
+                  "end": "11"
+                },
+                "value": "Text"
+              },
+              {
+                "type": "soft-break",
+                "range": {
+                  "start": "11",
+                  "end": "12"
+                }
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "12",
+                  "end": "23"
+                },
+                "value": "@owner: Bob"
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "range": {
+              "start": "25",
+              "end": "48"
+            },
+            "depth": "2",
+            "title": "Team",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "25",
+                "end": "32"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "28",
+                    "end": "32"
+                  },
+                  "value": "Team"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "33",
+                  "end": "43"
+                },
+                "name": "lead",
+                "value": {
+                  "type": "text-value",
+                  "range": {
+                    "start": "40",
+                    "end": "43"
+                  },
+                  "value": "Ann"
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "paragraph",
+                "range": {
+                  "start": "44",
+                  "end": "48"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "44",
+                      "end": "48"
+                    },
+                    "value": "Body"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "range": {
+              "start": "50",
+              "end": "74"
+            },
+            "depth": "2",
+            "title": "Bad",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "50",
+                "end": "56"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "53",
+                    "end": "56"
+                  },
+                  "value": "Bad"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "57",
+                  "end": "66"
+                },
+                "name": "Owner",
+                "value": {
+                  "type": "invalid-value",
+                  "range": {
+                    "start": "65",
+                    "end": "66"
+                  },
+                  "raw": "x"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "67",
+                  "end": "74"
+                },
+                "name": "empty",
+                "value": {
+                  "type": "invalid-value",
+                  "range": {
+                    "start": "74",
+                    "end": "74"
+                  },
+                  "raw": ""
+                }
+              }
+            ],
+            "fields": null,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "misplaced-property",
+      "severity": "error",
+      "message": "Property line outside a property block; properties go directly beneath a heading. Write `\\@` for a literal `@`.",
+      "range": {
+        "start": "12",
+        "end": "23"
+      },
+      "related": []
+    },
+    {
+      "code": "blank-line-required",
+      "severity": "error",
+      "message": "A blank line is required after a property block.",
+      "range": {
+        "start": "44",
+        "end": "48"
+      },
+      "related": []
+    },
+    {
+      "code": "invalid-property",
+      "severity": "error",
+      "message": "Invalid property line; expected `@name: value`.",
+      "range": {
+        "start": "57",
+        "end": "66"
+      },
+      "related": []
+    },
+    {
+      "code": "invalid-property",
+      "severity": "error",
+      "message": "Invalid property line; expected `@name: value`.",
+      "range": {
+        "start": "67",
+        "end": "74"
+      },
+      "related": []
+    }
+  ]
+}

@@ -4,7 +4,9 @@
 use std::ffi::OsString;
 use std::path::Path;
 
-use crate::support::{conformance_dir, fixture_dir, fixtures, rule_fixtures, run, typemark};
+use crate::support::{
+    conformance_dir, diagnostics_of, fixture_dir, fixtures, rule_fixtures, run, typemark,
+};
 use crate::support::{Fixture, Options};
 
 fn with_file_system() -> Vec<Fixture> {
@@ -13,10 +15,7 @@ fn with_file_system() -> Vec<Fixture> {
 
 /// The `reference-outside-root` ranges of a JSON output, as `start-end`.
 fn outside_root(json: &[u8]) -> Vec<String> {
-    let value: serde_json::Value = serde_json::from_slice(json).expect("JSON output");
-    value["diagnostics"]
-        .as_array()
-        .expect("diagnostics")
+    diagnostics_of(json)
         .iter()
         .filter(|d| d["code"] == "reference-outside-root")
         .map(|d| {

@@ -1,0 +1,148 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "62"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "61"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "61"
+            },
+            "depth": "2",
+            "title": "Title bad",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "44"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "7",
+                    "end": "13"
+                  },
+                  "value": "Title "
+                },
+                {
+                  "type": "link",
+                  "range": {
+                    "start": "13",
+                    "end": "38"
+                  },
+                  "destination": "http://example.com",
+                  "title": null,
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "14",
+                        "end": "17"
+                      },
+                      "value": "bad"
+                    }
+                  ]
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "45",
+                  "end": "56"
+                },
+                "name": "owner",
+                "value": {
+                  "type": "text-value",
+                  "range": {
+                    "start": "53",
+                    "end": "56"
+                  },
+                  "value": "Bob"
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "paragraph",
+                "range": {
+                  "start": "57",
+                  "end": "61"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "57",
+                      "end": "61"
+                    },
+                    "value": "Text"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "unsupported-scheme",
+      "severity": "error",
+      "message": "Unsupported URL scheme.",
+      "range": {
+        "start": "13",
+        "end": "38"
+      },
+      "related": []
+    },
+    {
+      "code": "blank-line-required",
+      "severity": "error",
+      "message": "A blank line is required after a property block.",
+      "range": {
+        "start": "57",
+        "end": "61"
+      },
+      "related": []
+    }
+  ]
+}

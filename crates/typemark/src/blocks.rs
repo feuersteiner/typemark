@@ -1226,11 +1226,7 @@ fn html_block_starts(t: u8, s: &str) -> bool {
         _ => {
             let end = crate::inlines::match_open_tag(b, 0)
                 .or_else(|| crate::inlines::match_closing_tag(b, 0));
-            end.is_some_and(|e| {
-                b[e..]
-                    .iter()
-                    .all(|&c| matches!(c, b' ' | b'\t' | 0x0B | 0x0C))
-            })
+            end.is_some_and(|e| b[e..].iter().all(|&c| is_space_or_tab(c)))
         }
     }
 }

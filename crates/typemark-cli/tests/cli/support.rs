@@ -56,9 +56,7 @@ impl Fixture {
 
     /// The expected diagnostics of the JSON output.
     pub fn diagnostics(&self) -> Vec<serde_json::Value> {
-        let json: serde_json::Value =
-            serde_json::from_slice(&self.expected_json()).expect("expected JSON is JSON");
-        json["diagnostics"].as_array().expect("diagnostics").clone()
+        diagnostics_of(&self.expected_json())
     }
 
     /// The exit status every command must give: 1 when an expected
@@ -98,6 +96,23 @@ impl Fixture {
         }
         out
     }
+}
+
+/// The `diagnostics` member of a JSON output.
+///
+/// Only that member is parsed: trees of deeply nested fixtures exceed
+/// `serde_json`'s recursion limit. The serialisation is fixed (spec 15.4):
+/// `diagnostics` is the last member of the top-level object, written after an
+/// LF and two spaces of indentation, which nothing inside the tree can be
+/// because strings escape LF.
+pub fn diagnostics_of(json: &[u8]) -> Vec<serde_json::Value> {
+    let text = std::str::from_utf8(json).expect("JSON output is UTF-8");
+    let key = "\n  \"diagnostics\": ";
+    let start = text.find(key).expect("a diagnostics member") + key.len();
+    let array = text[start..]
+        .strip_suffix("\n}\n")
+        .expect("the output ends with the top-level object");
+    serde_json::from_str::<Vec<serde_json::Value>>(array).expect("diagnostics are a JSON array")
 }
 
 /// The documented position of a byte offset: 1-based line, with LF, CR and

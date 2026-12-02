@@ -1,0 +1,203 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "90"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "89"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "89"
+            },
+            "depth": "2",
+            "title": "Tasks",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Tasks"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "50"
+                },
+                "name": "table",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "24",
+                    "end": "50"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "24",
+                        "end": "35"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "36",
+                        "end": "50"
+                      },
+                      "name": "desc",
+                      "optional": false,
+                      "fieldType": "markdown",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "52",
+                  "end": "89"
+                },
+                "depth": "3",
+                "title": "Write",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "52",
+                    "end": "61"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "56",
+                        "end": "61"
+                      },
+                      "value": "Write"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "52",
+                      "end": "61"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "56",
+                        "end": "61"
+                      },
+                      "value": "Write"
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "63",
+                      "end": "89"
+                    },
+                    "children": [
+                      {
+                        "type": "image",
+                        "range": {
+                          "start": "63",
+                          "end": "89"
+                        },
+                        "src": "images/photo.png",
+                        "alt": "Photo",
+                        "width": null,
+                        "height": null
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "missing-field",
+      "severity": "error",
+      "message": "Required field `desc` is missing.",
+      "range": {
+        "start": "52",
+        "end": "61"
+      },
+      "related": []
+    },
+    {
+      "code": "table-row-content",
+      "severity": "error",
+      "message": "Table rows contain only declared cells and an optional description paragraph.",
+      "range": {
+        "start": "63",
+        "end": "89"
+      },
+      "related": []
+    }
+  ]
+}

@@ -4,9 +4,12 @@ Fixtures shared by every Typemark implementation layer: the core, the CLI, the W
 
 - `fixtures/NAME.tmd` is the input, byte for byte.
 - `fixtures/NAME.json` is the exact JSON output: the tree and the diagnostics.
-- `fixtures/NAME.html` is the exact HTML output. It exists only for valid fixtures.
+- `fixtures/NAME.html` is the exact HTML output. It exists exactly when the fixture is valid, which means it has no error-severity diagnostic; warnings alone do not make a fixture invalid.
 - `fixtures/images/` and `fixtures/docs/` are files that fixtures reference.
-- `index.json` maps every rule ID to its valid and invalid fixtures.
+- `index.json` maps every ID in `spec/rules.json` to its valid and invalid fixtures. Every ID has at least one of each:
+  - a valid fixture has no diagnostics at all;
+  - an invalid fixture for a rule has a diagnostic with one of the rule's codes;
+  - an invalid fixture for a definition has an error from any rule and contains the definition's construct (the `construct` member in `spec/rules.json`), so it pins that construct under error recovery.
 
 Each fixture is processed with its own directory as the reference root, with a file system unless `index.json` sets `"fileSystem": false` for it under `options` (spec section 18.2). Outputs must match the expected files byte for byte.
 

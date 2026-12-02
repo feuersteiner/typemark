@@ -1,0 +1,88 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "42"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "41"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "definition",
+            "range": {
+              "start": "7",
+              "end": "30"
+            },
+            "label": "ref",
+            "destination": "images/photo.png",
+            "title": null
+          },
+          {
+            "type": "thematic-break",
+            "range": {
+              "start": "31",
+              "end": "34"
+            }
+          },
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "36",
+              "end": "41"
+            },
+            "children": [
+              {
+                "type": "link",
+                "range": {
+                  "start": "36",
+                  "end": "41"
+                },
+                "destination": "images/photo.png",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "37",
+                      "end": "40"
+                    },
+                    "value": "ref"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}
