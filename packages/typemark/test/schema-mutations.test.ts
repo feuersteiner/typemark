@@ -269,7 +269,7 @@ test("every mutation of the schema is refused or changes the declarations, in bo
     `${all.length} mutations: ${[...counts].map(([k, v]) => `${v} ${k}`).join(", ")}; ${positions(schema).length} positions, ${KEYWORDS.length} keywords`,
   );
   assert.deepEqual(failed, []);
-  assert.ok(all.length > 5000, "a broad mutation set");
+  assert.ok(all.length > 11_000, "a broad mutation set, as the README says");
 });
 
 test("the reviewer's three repros are caught by both readers", () => {
