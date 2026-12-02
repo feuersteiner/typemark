@@ -118,8 +118,13 @@ jobs:
       - run: npm ci --prefix spec/check
       - run: npm run check --prefix spec/check
 
-  npm:
-    name: npm packages (${{ matrix.os }})
+  # The three npm jobs are the heaviest: packages/typemark's tests take about
+  # 2 minutes and several GB of memory, and each converter's cold-render tests
+  # spawn some 2,500 Node.js processes (about 6 minutes for React and 8 for
+  # Svelte on an Apple M-series machine; expect more on hosted runners,
+  # Windows above all).
+  npm-typemark:
+    name: npm typemark (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -132,8 +137,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # packages/typemark builds crates/typemark-wasm, and its tests build
-      # the typemark command to compare it with npx typemark.
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
         with:
           toolchain: stable
@@ -146,33 +149,24 @@ jobs:
           cache: ${{ !inputs.release && 'npm' || '' }}
           cache-dependency-path: packages/*/package-lock.json
           package-manager-cache: false
-      - name: typemark
+      # The package's cargo builds are --offline; this fetches the crates the
+      # Rust binary of its differential tests needs.
+      - name: Fetch the locked crates
+        run: cargo fetch --locked
+      # packages/typemark builds crates/typemark-wasm, and its tests build
+      # the typemark command to compare it with npx typemark.
+      - name: Install, build, check and test
         working-directory: packages/typemark
         run: |
           npm ci
           npm run build
           npm run check
           npm test
-      # The converters take their tree types from the built packages/typemark.
-      - name: "@typemark/react"
-        working-directory: packages/react
-        run: |
-          npm ci
-          npm run build
-          npm run check
-          npm test
-      - name: "@typemark/svelte"
-        working-directory: packages/svelte
-        run: |
-          npm ci
-          npm run build
-          npm run check
-          npm test
-      # What the release does with the package, before any tag: pack it,
-      # install the tarball into a new project, and run every fixture
-      # through npx typemark. On Linux only, as each npx start takes about a
-      # second; the package's own tests above run the bin over every fixture
-      # on every system, and npx on one.
+      # What the release does with the package, before any tag: pack it
+      # (prepack refuses a stale dist/), install the tarball into a new
+      # project, and run every fixture through npx typemark. On Linux only,
+      # as each npx start takes about a second; the package's own tests above
+      # run the bin over every fixture on every system, and npx on one.
       - name: Install the packed package and run every fixture through npx typemark
         if: runner.os == 'Linux'
         run: |
@@ -184,10 +178,53 @@ jobs:
           npm install --no-audit --no-fund "$RUNNER_TEMP/pack/typemark-$version.tgz"
           cd "$GITHUB_WORKSPACE"
           node .github/scripts/run-fixtures.mjs --npx "$RUNNER_TEMP/project" --expect-version "$version"
-      - name: Pack the converters
+
+  converters:
+    name: npm @typemark/${{ matrix.package }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        package: [react, svelte]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - name: Check out files as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !inputs.release }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: ${{ !inputs.release && 'npm' || '' }}
+          cache-dependency-path: packages/*/package-lock.json
+          package-manager-cache: false
+      # The package's cargo builds are --offline; this fetches the crates the
+      # Rust binary of its differential tests needs.
+      - name: Fetch the locked crates
+        run: cargo fetch --locked
+      # The converters take their tree types from the built packages/typemark.
+      - name: Build packages/typemark
+        working-directory: packages/typemark
         run: |
-          (cd packages/react && npm pack --dry-run)
-          (cd packages/svelte && npm pack --dry-run)
+          npm ci
+          npm run build
+      # Build before check: svelte-check reads the built dist/.
+      - name: Install, build, check, test and pack
+        working-directory: packages/${{ matrix.package }}
+        run: |
+          npm ci
+          npm run build
+          npm run check
+          npm test
+          npm pack --dry-run
 
   vscode:
     name: VS Code extension (${{ matrix.os }})

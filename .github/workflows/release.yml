@@ -188,8 +188,12 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      # packages/typemark's build compiles crates/typemark-wasm, so the
-      # tarball ships a WebAssembly core built from the tagged commit.
+      - name: Fetch the locked crates
+        run: cargo fetch --locked
+      # packages/typemark's build compiles crates/typemark-wasm (--locked
+      # --offline), so the tarball ships a WebAssembly core built from the
+      # tagged commit; its prepack guard refuses a dist/ older than its
+      # sources, which a build just before cannot be.
       - name: Build and pack
         run: |
           mkdir -p "$RUNNER_TEMP/npm"
