@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "build",
+    "declaration": false,
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true,
+    "paths": {
+      "@typemark/react": ["./src/index.ts"]
+    }
+  },
+  "include": ["test", "scripts"]
+}
