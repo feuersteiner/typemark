@@ -77,6 +77,7 @@ export class Core {
   /** What the file system callback threw during this parse, if anything. */
   #thrown: { error: unknown } | null = null;
   #parsing = false;
+  #instances = 0;
 
   /** The imports every instance is created with. */
   readonly imports: WebAssembly.Imports = {
@@ -108,11 +109,17 @@ export class Core {
   /** Uses an instance already made with {@link Core.imports}. */
   adopt(instance: WebAssembly.Instance): void {
     this.#exports = checked(instance);
+    this.#instances++;
   }
 
   /** Whether a module instance is currently alive (for tests). */
   get instantiated(): boolean {
     return this.#exports !== undefined;
+  }
+
+  /** How many instances have been made so far (for tests). */
+  get instances(): number {
+    return this.#instances;
   }
 
   /**
@@ -122,7 +129,14 @@ export class Core {
    * matters (REF-4). Returns whether the document is valid.
    */
   parse(source: Uint8Array, files: Files | null): boolean {
-    if (this.#parsing) throw new Error("the typemark core is busy: calls cannot be nested");
+    if (this.#parsing) {
+      throw new TypemarkError("nested-call", "the typemark core is busy: a call from inside a file system callback cannot be served");
+    }
+    // A view of a detached buffer reads as empty; it is the caller's mistake,
+    // not an empty document.
+    if ((source.buffer as { detached?: boolean }).detached === true) {
+      throw new TypeError("the source's ArrayBuffer is detached");
+    }
     const directory = files === null ? new Uint8Array(0) : encoder.encode(files.directory.join(SEPARATOR));
     const length = source.length + directory.length;
     if (length > MAX_INPUT) {
@@ -135,24 +149,31 @@ export class Core {
     this.#exists = files === null ? null : files.exists;
     this.#thrown = null;
     try {
-      const flags = this.#call((exports) => {
-        const start = exports.typemark_input(length) >>> 0;
-        if (start === 0) return null;
-        const memory = new Uint8Array(exports.memory.buffer);
-        memory.set(source, start);
-        memory.set(directory, start + source.length);
-        return exports.typemark_parse(source.length, directory.length, files === null ? 0 : 1) >>> 0;
-      });
-      if (this.#thrown !== null) {
-        const { error } = this.#thrown;
-        this.release();
-        throw error;
-      }
-      if (flags === null) {
+      const start = this.#call((exports) => exports.typemark_input(length) >>> 0);
+      if (start === 0) {
         throw new TypemarkError(
           "input-too-large",
           `the WebAssembly core has no memory for a document of ${source.length} bytes`,
         );
+      }
+      // Reading the caller's bytes happens outside `#call`: an error there
+      // (a Proxy whose reads throw, for example) is the caller's and is
+      // rethrown unchanged, and the instance is kept.
+      try {
+        const memory = new Uint8Array((this.#exports as Exports).memory.buffer);
+        memory.set(source, start);
+        memory.set(directory, start + source.length);
+      } catch (error) {
+        this.release();
+        throw error;
+      }
+      const flags = this.#call(
+        (exports) => exports.typemark_parse(source.length, directory.length, files === null ? 0 : 1) >>> 0,
+      );
+      if (this.#thrown !== null) {
+        const { error } = this.#thrown;
+        this.release();
+        throw error;
       }
       if (flags === BAD_LENGTHS) throw new Error("typemark.wasm rejected the input lengths");
       return (flags & VALID) !== 0;
@@ -175,7 +196,8 @@ export class Core {
 
   /** The last rendering as a string. */
   text(): string {
-    const bytes = this.#call((exports) => this.#view(exports.typemark_output_ptr(), exports.typemark_output_len()));
+    const [ptr, len] = this.#call((exports) => [exports.typemark_output_ptr(), exports.typemark_output_len()] as const);
+    const bytes = this.#view(ptr, len);
     try {
       return decoder.decode(bytes);
     } catch (error) {
@@ -188,7 +210,8 @@ export class Core {
     const length = this.#call((exports) => exports.typemark_output_len() >>> 0);
     for (let offset = 0; offset < length; offset += size) {
       const end = Math.min(length, offset + size);
-      yield this.#call((exports) => this.#view(exports.typemark_output_ptr() + offset, end - offset).slice());
+      const ptr = this.#call((exports) => exports.typemark_output_ptr() >>> 0);
+      yield this.#view(ptr + offset, end - offset).slice();
     }
   }
 
@@ -203,15 +226,21 @@ export class Core {
     this.#call((e) => e.typemark_clear());
   }
 
-  /** Runs exports, starting an instance if needed and dropping it if it fails. */
+  /**
+   * Calls exports of the module, starting an instance if needed and dropping
+   * it if it traps. `body` does nothing but call exports, so anything thrown
+   * here comes from the module: the import never throws.
+   */
   #call<T>(body: (exports: Exports) => T): T {
-    this.#exports ??= checked(this.#create(this.imports));
+    if (this.#exports === undefined) {
+      this.#exports = checked(this.#create(this.imports));
+      this.#instances++;
+    }
     const exports = this.#exports;
     try {
       return body(exports);
     } catch (error) {
-      // Only the module can throw here: the import never does. After a trap
-      // the instance's state is unknown, so it is dropped.
+      // After a trap the instance's state is unknown, so it is dropped.
       this.#exports = undefined;
       const used = Math.round(exports.memory.buffer.byteLength / (1024 * 1024));
       throw new TypemarkError(
