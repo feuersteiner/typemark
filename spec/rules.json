@@ -579,7 +579,8 @@
       "decisions": [
         "C1",
         "C2",
-        "C3"
+        "C3",
+        "C9"
       ],
       "construct": "block-quote"
     },
