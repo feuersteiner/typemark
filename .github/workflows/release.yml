@@ -1,0 +1,417 @@
+# Releases the tools. Only pushing a version tag (vX.Y.Z, or vX.Y.Z-label
+# for a pre-release) starts it; nothing else can, so no pull request or branch
+# can publish. RELEASING.md has the steps and the one-time setup.
+#
+#   prepare         the tag matches every published manifest, the commit is
+#                   on main, and CHANGELOG.md has an entry for the version
+#   ci              the whole CI workflow on the tagged commit
+#   build           the typemark binary for five targets, each run against
+#                   every fixture where the runner can execute it
+#   npm-pack        the npm packages, with a freshly built WebAssembly core
+#   github-release  the GitHub release: binaries, SHA256SUMS, changelog notes
+#   publish-crates  crates.io: typemark, typemark-lsp, typemark-cli
+#   publish-npm     npm: typemark, @typemark/react, @typemark/svelte
+#   verify          on Linux, macOS and Windows, installs the release as a
+#                   user would (prebuilt binary, cargo install, npm install)
+#                   and runs every fixture through each installed tool
+#
+# Publishing steps skip what is already published, so a failed run can be
+# re-run.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-*"
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  prepare:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - name: Refuse anything but a pushed version tag
+        if: github.event_name != 'push' || github.ref_type != 'tag' || !startsWith(github.ref, 'refs/tags/v')
+        run: |
+          echo "::error::releases are made only by pushing a version tag"
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: The tag is the version of every published manifest
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          node .github/scripts/check-versions.mjs "$version"
+          prerelease=false
+          case "$version" in *-*) prerelease=true ;; esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+      - name: The tagged commit is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/notes"
+          node .github/scripts/release-notes.mjs CHANGELOG.md "$VERSION" > "$RUNNER_TEMP/notes/release-notes.md"
+          cat "$RUNNER_TEMP/notes/release-notes.md"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes/release-notes.md
+          if-no-files-found: error
+
+  ci:
+    name: CI
+    needs: prepare
+    uses: ./.github/workflows/ci.yml
+    with:
+      release: true
+    permissions:
+      contents: read
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: prepare
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          # musl: static binaries that run on any Linux distribution.
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+            runs: true
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+            runs: true
+          # Cross-compiled on Apple silicon, so not executed here.
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            runs: false
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            runs: true
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            runs: true
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      EXE: ${{ startsWith(matrix.os, 'windows') && '.exe' || '' }}
+    steps:
+      - name: Check out files as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Build
+        run: cargo build --release --locked -p typemark-cli --target "$TARGET"
+      - name: Run every fixture through the binary
+        if: matrix.runs
+        run: node .github/scripts/run-fixtures.mjs --bin "target/$TARGET/release/typemark$EXE" --expect-version "$VERSION"
+      - name: Package the binary with the licence and README
+        run: |
+          name="typemark-v$VERSION-$TARGET"
+          mkdir -p "$RUNNER_TEMP/dist/$name"
+          cp "target/$TARGET/release/typemark$EXE" LICENSE "$RUNNER_TEMP/dist/$name/"
+          cp crates/typemark-cli/README.md "$RUNNER_TEMP/dist/$name/README.md"
+          cd "$RUNNER_TEMP/dist"
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a -tzip "$name.zip" "$name"
+          else
+            tar -czf "$name.tar.gz" "$name"
+          fi
+          rm -r "$name"
+          ls -l
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binary-${{ matrix.target }}
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+
+  npm-pack:
+    name: Pack the npm packages
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      # packages/typemark's build compiles crates/typemark-wasm, so the
+      # tarball ships a WebAssembly core built from the tagged commit.
+      - name: Build and pack
+        run: |
+          mkdir -p "$RUNNER_TEMP/npm"
+          for dir in typemark react svelte; do
+            (cd "packages/$dir" && npm ci && npm run build && npm pack --pack-destination "$RUNNER_TEMP/npm")
+          done
+          ls -l "$RUNNER_TEMP/npm"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: ${{ runner.temp }}/npm/
+          if-no-files-found: error
+
+  github-release:
+    name: Create the GitHub release
+    needs: [prepare, ci, build, npm-pack]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the release and upload its assets
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+          path: notes
+      - name: Checksums
+        working-directory: dist
+        run: |
+          sha256sum typemark-v* > SHA256SUMS
+          cat SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 5
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "The release $TAG exists already (a re-run); leaving it as it is."
+            exit 0
+          fi
+          flags=(--repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" --notes-file notes/release-notes.md)
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+          gh release create "$TAG" "${flags[@]}" dist/*
+
+  publish-crates:
+    name: Publish to crates.io
+    needs: [prepare, github-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # trusted publishing: exchange the job's OIDC token for a short-lived registry token
+    env:
+      # Only for the first release, before crates.io trusted publishing can
+      # be configured for the crates; see RELEASING.md.
+      USE_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: stable
+      - name: Get a short-lived crates.io token (trusted publishing)
+        id: crates-io
+        if: env.USE_TOKEN != 'true'
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - name: Publish in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates-io.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          published() {
+            local code
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              --user-agent "typemark release workflow" "https://crates.io/api/v1/crates/$1/$2")
+            case "$code" in
+              200) return 0 ;;
+              404) return 1 ;;
+              *) echo "::error::crates.io answered $code for $1 $2"; exit 1 ;;
+            esac
+          }
+          # typemark-lsp depends on typemark; typemark-cli on both.
+          for crate in typemark typemark-lsp typemark-cli; do
+            if published "$crate" "$VERSION"; then
+              echo "$crate $VERSION is on crates.io already; skipping it."
+            else
+              cargo publish -p "$crate" --locked
+            fi
+          done
+
+  publish-npm:
+    name: Publish to npm
+    needs: [prepare, github-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # trusted publishing: exchange the job's OIDC token for a short-lived registry token
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: Install npm 11
+        run: npm install --global npm@11.21.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-packages
+          path: npm
+      - name: Publish with provenance
+        env:
+          # Empty unless an NPM_TOKEN secret exists for the first release;
+          # otherwise npm authenticates through trusted publishing.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          tag=latest
+          if [ "$PRERELEASE" = true ]; then tag=next; fi
+          # typemark first: the converters name it as a peer dependency.
+          for pair in "typemark:typemark" "@typemark/react:typemark-react" "@typemark/svelte:typemark-svelte"; do
+            name="${pair%%:*}"
+            file="npm/${pair#*:}-$VERSION.tgz"
+            test -f "$file"
+            if npm view "$name@$VERSION" version > /dev/null 2>&1; then
+              echo "$name $VERSION is on npm already; skipping it."
+            else
+              npm publish "$file" --provenance --access public --tag "$tag"
+            fi
+          done
+
+  verify:
+    name: Verify the release (${{ matrix.os }})
+    needs: [prepare, github-release, publish-crates, publish-npm]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            archive: tar.gz
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            archive: tar.gz
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            archive: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+    runs-on: ${{ matrix.os }}
+    # npx takes about a second to start, and runs some 700 times.
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TARGET: ${{ matrix.target }}
+      ARCHIVE: ${{ matrix.archive }}
+      EXE: ${{ startsWith(matrix.os, 'windows') && '.exe' || '' }}
+    steps:
+      # The fixtures and the runner, at the tagged commit.
+      - name: Check out files as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: stable
+      - name: Prebuilt binary from the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir="$RUNNER_TEMP/prebuilt"
+          name="typemark-$TAG-$TARGET"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$dir" \
+            --pattern "$name.$ARCHIVE" --pattern SHA256SUMS
+          cd "$dir"
+          grep -F "  $name.$ARCHIVE" SHA256SUMS > checksum
+          if command -v sha256sum > /dev/null; then sha256sum -c checksum; else shasum -a 256 -c checksum; fi
+          if [ "$ARCHIVE" = zip ]; then 7z x "$name.zip"; else tar -xzf "$name.tar.gz"; fi
+          test -f "$name/LICENSE"
+          test -f "$name/README.md"
+          cd "$GITHUB_WORKSPACE"
+          node .github/scripts/run-fixtures.mjs --bin "$dir/$name/typemark$EXE" --expect-version "$VERSION"
+      - name: cargo install typemark-cli
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if cargo install typemark-cli --version "=$VERSION" --locked --root "$RUNNER_TEMP/cargo"; then break; fi
+            if [ "$attempt" = 5 ]; then exit 1; fi
+            echo "Retrying in 60 seconds, in case the crates.io index is not up to date yet"
+            sleep 60
+          done
+          node .github/scripts/run-fixtures.mjs --bin "$RUNNER_TEMP/cargo/bin/typemark$EXE" --expect-version "$VERSION"
+      - name: npm install typemark and run npx typemark
+        run: |
+          project="$RUNNER_TEMP/npm-project"
+          mkdir -p "$project"
+          cd "$project"
+          npm init --yes > /dev/null
+          for attempt in 1 2 3 4 5; do
+            if npm install --no-audit --no-fund "typemark@$VERSION"; then break; fi
+            if [ "$attempt" = 5 ]; then exit 1; fi
+            echo "Retrying in 60 seconds, in case the npm registry is not up to date yet"
+            sleep 60
+          done
+          cd "$GITHUB_WORKSPACE"
+          node .github/scripts/run-fixtures.mjs --npx "$project" --expect-version "$VERSION"
