@@ -150,7 +150,12 @@ pub(crate) fn classify(content: &[u8]) -> Incoming {
         };
     };
     let id = object.remove("id");
-    let valid_id = matches!(&id, Some(Value::Number(_) | Value::String(_)));
+    // The protocol's ids are integers or strings.
+    let valid_id = match &id {
+        Some(Value::Number(n)) => n.is_i64() || n.is_u64(),
+        Some(Value::String(_)) => true,
+        _ => false,
+    };
     let params = object.remove("params").unwrap_or(Value::Null);
     let invalid = |id: Option<Value>, message: &str| Incoming::Invalid {
         id: id.filter(|_| valid_id).unwrap_or(Value::Null),
@@ -277,6 +282,18 @@ mod tests {
                 message: "\"method\" must be a string".to_string()
             }
         );
+        assert!(matches!(
+            classify(br#"{"jsonrpc":"2.0","id":1.5,"method":"x"}"#),
+            Incoming::Invalid {
+                id: Value::Null,
+                code: INVALID_REQUEST,
+                ..
+            }
+        ));
+        assert!(matches!(
+            classify(br#"{"jsonrpc":"2.0","id":-3,"method":"x"}"#),
+            Incoming::Request { .. }
+        ));
         assert!(matches!(
             classify(br#"{"jsonrpc":"2.0","id":{},"method":"x"}"#),
             Incoming::Invalid {
