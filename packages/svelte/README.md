@@ -82,7 +82,7 @@ There is one component for each node type of the tree ([`spec/tree.schema.json`]
 | `table-cell` | `<td class="typemark-table-cell">` | `declaration`, `field` (or `null`), `children` |
 | `task` | `<input class="typemark-task" type="checkbox" disabled>` (or `type="radio"`), `checked` when checked, then a space | `node` (the item), `list` |
 
-The renderer looks the components up once, when it is created, and calls them directly: every level of nesting costs stack depth when Svelte builds the DOM, and documents may nest 64 levels deep. When `components` changes, the renderer is created again; when `typemark` changes, the rendering is updated in place.
+The renderer looks the components up once, when it is created, and calls them directly (see "Deep documents" below). When `components` changes, the renderer is created again; when `typemark` changes, the rendering is updated in place.
 
 ## Documents with errors
 
@@ -92,9 +92,14 @@ With `renderInvalid`, the tree the core recovered is rendered anyway, for previe
 
 ## Output
 
-With no overrides, the output is the core's HTML for the document. The tests check this for every valid conformance fixture, through `svelte/server`, and through `mount` and `hydrate` with the components compiled for the browser, in a headless DOM. Svelte's server output differs from the `typemark html` command's in ways an HTML parser reads as the same DOM: it marks blocks with comments (`<!--[-->`, `<!--]-->`, `<!---->`) for hydration, escapes only `&`, `<` and, in attributes, `"`, and leaves no space before `/>`.
+With no overrides, the output is the core's HTML for the document. The tests check this for every valid conformance fixture, through `svelte/server`, and through `mount` and `hydrate` with the components compiled for the browser, in a headless DOM. Where the bytes differ, they differ only in ways an HTML parser reads as the same DOM, and each way is a named rule of the comparison (below).
 
-The table component writes `<table>`, `<thead>`, `<tbody>` and `<tr>` with `<svelte:element>`, because the HTML mapping puts a line feed directly inside them and Svelte's compiler rejects text written directly inside these elements. The task input uses `defaultChecked`, so that the client renders the `checked` attribute that the HTML has, as the server does.
+Four behaviours to know about, each checked by a test:
+
+- **Serialization.** Svelte's server output marks blocks and components with comments (`<!--[-->`, `<!--]-->`, `<!---->`, ...) for hydration, so it is never byte for byte the `typemark html` output. It escapes only `&` and `<` in text and `&`, `"` and `<` in attributes, and ends void elements with `/>` without a space.
+- **Tables.** The table component writes `<table>`, `<thead>`, `<tbody>` and `<tr>` with `<svelte:element>`, because the HTML mapping puts a line feed directly inside each of them and Svelte's compiler rejects text written directly inside these elements (`node_invalid_placement`). The elements and the line feeds are the same, on the server and on the client.
+- **Task inputs.** The task input sets `defaultChecked`, not `checked`. Svelte's client sets `checked={...}` as the input's `checked` property only, so a mounted task input would have no `checked` attribute while the server's HTML (and the spec's) has `checked=""`; `defaultChecked` sets the attribute, so mounting builds the same DOM as the server. Checkedness is the same either way.
+- **Deep documents.** Svelte's client runtime uses stack in proportion to the nesting when it builds the DOM, and the core nests documents up to 64 blocks deep with inline content 64 high inside. So the components are looked up once and called directly, and where the component of a nesting node (paragraph, block quote, list and list item, italic, bold, underline, link) is the default one, the renderer writes its element itself instead of calling it, which costs much less stack; an override of one of these components costs more stack for each node it renders. The deepest document the core can produce (sections 6 deep, 64 nested blocks, inline content 64 high, all at once) mounts and hydrates exactly as the spec's mapping says, as do the conformance fixtures at those limits. In jsdom, with the components compiled in development mode and Node.js 22's default stack, mounting stayed correct, across our runs, to at least 112 inline levels inside 64 block quotes, 132 nested block quotes, and lists to depth 152 around content at the inline limit (checked every 4 levels; the figures vary from run to run, and the test prints them); the server rendered correctly up to 400 levels in each.
 
 ## Requirements
 
@@ -111,4 +116,15 @@ npm run check   # svelte-check the sources and the tests (strict)
 npm test        # build, then run the tests
 ```
 
-The tests import the built package and compile its `.svelte` files with the Svelte compiler as they load (`test/svelte-loader.ts`), for the server, and for the browser in a second run with `--conditions=browser`. They read the fixtures of [`tests/conformance`](../../tests/conformance/README.md) by path. Each valid fixture's output is compared with its expected HTML byte for byte, and otherwise after parsing both with jsdom's HTML parser into a canonical tree that ignores only escaping, void element syntax, attribute order, comments, empty text nodes and the split of adjacent text nodes (see `test/support.ts`); a test shows that this comparison still fails on any difference in elements, classes, attributes, text or structure. Other tests override each component in turn, render every invalid fixture, run svelte-check on consumer files that use the built declarations, and check what `npm pack` would publish. `dist/` and `build/` are build output and stay out of Git.
+The tests import the built package and compile its `.svelte` files with the Svelte compiler as they load (`test/svelte-loader.ts`), for the server, and for the browser in a second run with `--conditions=browser`. They read the fixtures of [`tests/conformance`](../../tests/conformance/README.md) by path. Each valid fixture's output is compared with its expected HTML (`test/html-compare.ts`): both are parsed with jsdom's HTML parser, and the comparison allows only these rules, reporting how many fixtures needed each:
+
+| Rule | Allows | Fixtures that need it (of 97) |
+| --- | --- | --- |
+| `comments` | comments: Svelte's hydration markers | 97 (server, mounted and hydrated DOM) |
+| `text-split` | adjacent text nodes, joined (the markers split text) | 14 (server, mounted and hydrated DOM) |
+| `escaping` | another escaping of the same character (`>` and `"` in text) | 4 (server) |
+| `void-syntax` | `/>` instead of ` />` on a void element | 17 (server) |
+| `attribute-order` | the same attributes in another order | 3 (mounted DOM) |
+| `empty-text` | text nodes whose text is the empty string, which Svelte's client keeps as anchors; the HTML parser never makes one | 97 (mounted and hydrated DOM) |
+
+Everything else is compared exactly, including every character of every text node: the line feeds between block elements are whitespace-only text nodes, and each must match, as must the text of code blocks. The comparison also checks that it models Svelte's serializer and the spec's exactly, so a fixture that needed no rule would be identical byte for byte; with the hydration markers, none is. Tests show, for each rule, that the nearest real difference still fails, and that removing or replacing any single line feed of any fixture's HTML fails. Other tests override each component in turn, render every invalid fixture, run svelte-check on consumer files that use the built declarations, and check what `npm pack` would publish. `dist/` and `build/` are build output and stay out of Git.

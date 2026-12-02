@@ -75,9 +75,14 @@ With `renderInvalid`, the tree the core recovered is rendered anyway, for previe
 
 ## Output
 
-With no overrides, the output is the core's HTML for the document. The tests check this for every valid conformance fixture, through `renderToStaticMarkup`, `renderToString`, client rendering with `react-dom/client` and hydration of the server output, both in a headless DOM. React writes a few things differently from the `typemark html` command, all of which an HTML parser reads as the same DOM: it escapes `'` as `&#x27;` and leaves no space before `/>`, and it writes the `checked` attribute of the task input last. React 19's server renderer also adds a `<link rel="preload" as="image">` for each image, in `<head>` when it renders the whole page and before the content otherwise; pass `onHeaders` to `renderToReadableStream` or `renderToPipeableStream` to get them as HTTP headers instead.
+With no overrides, the output is the core's HTML for the document. The tests check this for every valid conformance fixture, through `renderToStaticMarkup`, `renderToString`, client rendering with `react-dom/client` and hydration of the server output, both in a headless DOM. Where the bytes differ, they differ only in ways an HTML parser reads as the same DOM, and each way is a named rule of the comparison (below).
 
-In development, React's client renderer warns that whitespace inside `<table>`, `<thead>`, `<tbody>` and `<tr>` "will cause a hydration error". The HTML mapping writes a line feed in each of them; the HTML parser keeps those line feeds as text nodes, so the server output hydrates without a mismatch, which the tests check.
+Four behaviours of React to know about, each checked by a test:
+
+- **Image preloads.** React 19's server renderers (`renderToStaticMarkup`, `renderToString` and the streaming ones) write one `<link rel="preload" as="image" href>` for each distinct `src` of the `<img>` elements they render: in `<head>` when they render the whole page, and before the content otherwise. With `onHeaders` (`renderToReadableStream`, `renderToPipeableStream`), they are sent in a `Link` header instead and the HTML has none. Client rendering adds none.
+- **Table warning.** In development builds, when React renders on the client (`createRoot` or `hydrateRoot`) a document with a typed table (`@table`), it logs "In HTML, whitespace text nodes cannot be a child of `<table>`" (and of `<thead>`, `<tbody>`, `<tr>`), once per place in the component tree, saying that this "will cause a hydration error". The HTML mapping writes a line feed inside each of these elements, the HTML parser keeps it as a text node, and hydration matches without a recoverable error. Documents without a table give no warning; production builds give none.
+- **Serialization.** React escapes `'` as `&#x27;`, ends void elements with `/>` without a space, and writes the `checked` attribute of the task input after `disabled`.
+- **Deep documents.** React's server renderer recurses once per level of the element tree; when it runs out of stack it retries the rest in a new task, and with React 19.3 the retried output loses elements without an error. So the default components are called as functions and their elements used directly, rather than rendered as components; an override adds one level for each node it renders. The deepest document the core can produce (sections 6 deep, 64 nested blocks, inline content 64 high, all at once) renders exactly as the spec's mapping says on the server and on the client, as do the conformance fixtures at those limits. With Node.js 22's default stack, the server output first went wrong at 320 inline spans inside 64 block quotes, and stayed right up to 400 nested block quotes or lists (checked every 8 levels; the client was right throughout); the test prints the current figures.
 
 ## Requirements
 
@@ -94,4 +99,15 @@ npm run check   # type-check the sources and the tests (strict)
 npm test        # build, then run the tests
 ```
 
-The tests read the fixtures of [`tests/conformance`](../../tests/conformance/README.md) by path. Each valid fixture's output is compared with its expected HTML byte for byte, and otherwise after parsing both with jsdom's HTML parser into a canonical tree that ignores only escaping, void element syntax, attribute order, comments and the split of adjacent text nodes, plus React's image preload links at the start (see `test/support.ts`); a test shows that this comparison still fails on any difference in elements, classes, attributes, text or structure. Other tests override each component in turn, render every invalid fixture, compile type tests against the built declarations, and check what `npm pack` would publish. `dist/` and `build/` are build output and stay out of Git.
+The tests read the fixtures of [`tests/conformance`](../../tests/conformance/README.md) by path. Each valid fixture's output is compared with its expected HTML (`test/html-compare.ts`): both are parsed with jsdom's HTML parser, and the comparison allows only these rules, reporting how many fixtures needed each:
+
+| Rule | Allows | Fixtures that need it (of 97) |
+| --- | --- | --- |
+| `escaping` | another escaping of the same character | 0 |
+| `void-syntax` | `/>` instead of ` />` on a void element | 17 (`renderToStaticMarkup` and `renderToString`) |
+| `attribute-order` | the same attributes in another order | 3 on the server and after hydration, 13 in the DOM that `createRoot` builds |
+| `comments` | comments, which `renderToString` writes between adjacent text | 14 (`renderToString`), 14 (hydrated DOM) |
+| `text-split` | adjacent text nodes, joined | 14 (`renderToString`), 14 (client DOM) |
+| `image-preloads` | React's image preload links at the very start, each for an image that is rendered | 10 (server) |
+
+Everything else is compared exactly, including every character of every text node: the line feeds between block elements are whitespace-only text nodes, and each must match, as must the text of code blocks. The comparison also checks that it models React's serializer and the spec's exactly, so a fixture that needs no rule is identical byte for byte (80 of 97 with `renderToStaticMarkup`, 70 with `renderToString`). Tests show, for each rule, that the nearest real difference still fails, and that removing or replacing any single line feed of any fixture's HTML fails. Other tests override each component in turn, render every invalid fixture, compile type tests against the built declarations, and check what `npm pack` would publish. `dist/` and `build/` are build output and stay out of Git.
