@@ -180,9 +180,14 @@ async function limitDocuments(limit: number): Promise<[{ name: string; group: st
   return [documents, plan];
 }
 
-test("cold: at the server's depth limit, which is also the limit of writing into the DOM directly, the document renders; past it, it is refused", async (t) => {
+test("cold: at the server's depth limit the document renders; past it, the server refuses it", async (t) => {
   const [documents, plan] = await limitDocuments(SERVER_DEPTH_LIMIT);
   t.diagnostic(`\n${await check("server-limits", documents, plan)}`);
+});
+
+test("cold: at the limit of writing into the DOM directly the document renders; past it, the client refuses it", async (t) => {
+  const [documents, plan] = await limitDocuments(DIRECT_DEPTH_LIMIT);
+  t.diagnostic(`\n${await check("direct-limits", documents, plan)}`);
 });
 
 test("cold: at the client's depth limit the document renders; past it, it renders only without overrides", async (t) => {
