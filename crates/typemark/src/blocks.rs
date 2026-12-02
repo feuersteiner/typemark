@@ -10,8 +10,9 @@
 
 use crate::chars::{is_blank, is_space_or_tab, unescape};
 use crate::grammar;
-use crate::inlines::{normalize_label, parse_reference, MapEntry};
+use crate::inlines::{normalize_label, parse_reference};
 use crate::source::{line_of, Line};
+use crate::sourcemap::{MapEntry, SourceMap};
 
 pub(crate) const NONE: usize = usize::MAX;
 const CODE_INDENT: usize = 4;
@@ -79,7 +80,7 @@ pub(crate) struct Block {
     /// non-whitespace character.
     pub last_line: usize,
     pub content: String,
-    pub map: Vec<MapEntry>,
+    pub map: SourceMap,
     pub level: u8,
     pub list: ListData,
     pub fenced: bool,
@@ -113,7 +114,7 @@ impl Block {
             start_off: 0,
             last_line: 0,
             content: String::new(),
-            map: Vec::new(),
+            map: SourceMap::default(),
             level: 0,
             list: ListData::default(),
             fenced: false,
@@ -419,29 +420,44 @@ impl<'a> Parser<'a> {
         let ending = self.lines[self.line_number - 1].ending;
         if self.partially_consumed_tab {
             let to_tab = 4 - (self.column % 4);
-            for _ in 0..to_tab {
-                self.blocks[tip].map.push(MapEntry {
+            self.blocks[tip].map.push_repeated(
+                MapEntry {
                     s: ls + self.offset,
                     w: 0,
                     nl: false,
-                });
+                },
+                to_tab,
+            );
+            for _ in 0..to_tab {
                 self.blocks[tip].content.push(' ');
             }
             self.offset += 1;
         }
         let slice = self.current.get(self.offset..).unwrap_or("");
         let base = ls + self.offset;
+        let line_number = self.line_number;
         let block = &mut self.blocks[tip];
-        block.map.extend((0..slice.len()).map(|j| MapEntry {
-            s: base + j,
-            w: 1,
-            nl: false,
-        }));
-        block.map.push(MapEntry {
-            s: ls + self.current.len(),
-            w: ending,
-            nl: true,
-        });
+        // A paragraph left empty by definitions extracted at a failed setext
+        // underline starts again with the first character of this line.
+        if block.kind == Kind::Paragraph
+            && block
+                .content
+                .bytes()
+                .all(|c| matches!(c, b' ' | b'\t' | b'\n'))
+        {
+            let lead = slice.bytes().take_while(|&c| is_space_or_tab(c)).count();
+            block.start_off = base + lead;
+            block.start_line = line_number;
+        }
+        block.map.push_run(base, slice.len());
+        block.map.push_repeated(
+            MapEntry {
+                s: ls + self.current.len(),
+                w: ending,
+                nl: true,
+            },
+            1,
+        );
         block.content.push_str(slice);
         block.content.push('\n');
         let kind = block.kind;
@@ -540,13 +556,13 @@ impl<'a> Parser<'a> {
                     b.literal = lines.join("\n") + "\n";
                     b.end_line = b.start_line + lines.len() - 1;
                 }
-                b.map = Vec::new();
+                b.map = SourceMap::default();
             }
             Kind::HtmlBlock => {
                 let b = &mut self.blocks[block];
                 let content = std::mem::take(&mut b.content);
                 b.literal = content.strip_suffix('\n').unwrap_or(&content).to_string();
-                b.map = Vec::new();
+                b.map = SourceMap::default();
             }
             _ => {}
         }
@@ -605,7 +621,7 @@ impl<'a> Parser<'a> {
             let bytes = b.content.as_bytes();
             let end = offset + r.consumed;
             let mut k = end.saturating_sub(1).min(b.map.len().saturating_sub(1));
-            while k > offset && (b.map[k].nl || is_space_or_tab(bytes[k])) {
+            while k > offset && (b.map.get(k).is_some_and(|m| m.nl) || is_space_or_tab(bytes[k])) {
                 k -= 1;
             }
             let start = b.map.get(offset).map_or(0, |m| m.s);
@@ -639,7 +655,7 @@ impl<'a> Parser<'a> {
         let lines = self.lines;
         let b = &mut self.blocks[node];
         b.content = b.content[offset..].to_string();
-        b.map = b.map.split_off(offset.min(b.map.len()));
+        b.map = b.map.tail(offset);
         let q = b
             .content
             .bytes()
@@ -831,10 +847,26 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// The depth a new block of `kind` started on this line would get. After
+    /// the unmatched blocks close, `container` is the tip, and `add_child`
+    /// closes blocks up from it until one can contain the new block, so a
+    /// paragraph, for example, never becomes its parent.
+    fn depth_of_new(&self, container: usize, kind: Kind) -> usize {
+        let mut parent = container;
+        while parent != NONE && !self.blocks[parent].kind.can_contain(kind) {
+            parent = self.blocks[parent].parent;
+        }
+        if parent == NONE {
+            1
+        } else {
+            self.blocks[parent].depth + 1
+        }
+    }
+
     fn start_block_quote(&mut self, container: usize) -> u8 {
         if self.indented
             || peek(self.current, self.next_nonspace) != Some(b'>')
-            || self.blocks[container].depth + 1 > MAX_BLOCK_DEPTH
+            || self.depth_of_new(container, Kind::BlockQuote) > MAX_BLOCK_DEPTH
         {
             return 0;
         }
@@ -878,13 +910,7 @@ impl<'a> Parser<'a> {
         let base = self.line_start() + self.offset;
         let b = &mut self.blocks[id];
         b.content = content.to_string();
-        b.map = (0..content.len())
-            .map(|j| MapEntry {
-                s: base + j,
-                w: 1,
-                nl: false,
-            })
-            .collect();
+        b.map = SourceMap::run(base, content.len());
         if b.parent == DOC {
             self.new_top_heading = id;
         }
@@ -986,18 +1012,24 @@ impl<'a> Parser<'a> {
         if self.indented && self.blocks[container].kind != Kind::List {
             return 0;
         }
-        // A new item may need a new list too.
-        let levels = if self.blocks[container].kind == Kind::List {
-            1
-        } else {
-            2
-        };
-        if self.blocks[container].depth + levels > MAX_BLOCK_DEPTH {
-            return 0;
-        }
+        let saved = (self.offset, self.column, self.partially_consumed_tab);
         let Some(data) = self.parse_list_marker(container) else {
             return 0;
         };
+        // The item joins `container` when it is a matching list; otherwise a
+        // new list opens where CommonMark would put it (MD-10).
+        let item_depth = if self.blocks[container].kind == Kind::List
+            && lists_match(&self.blocks[container].list, &data)
+        {
+            self.blocks[container].depth + 1
+        } else {
+            self.depth_of_new(container, Kind::List) + 1
+        };
+        if item_depth > MAX_BLOCK_DEPTH {
+            // Not recognised: later block starts are tried at the same position.
+            (self.offset, self.column, self.partially_consumed_tab) = saved;
+            return 0;
+        }
         self.close_unmatched_blocks();
         let tip = self.tip;
         if self.blocks[tip].kind != Kind::List || !lists_match(&self.blocks[tip].list, &data) {

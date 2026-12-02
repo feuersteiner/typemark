@@ -7,8 +7,9 @@ use std::collections::HashMap;
 use crate::blocks::{self, BlockTree, Kind, DOC, NONE};
 use crate::diagnostic::{Code, Diagnostic};
 use crate::grammar::{self, LayoutSyntax};
-use crate::inlines::{parse_inlines, title_text, MapEntry, MetaTable, RefMap, RefTarget};
+use crate::inlines::{parse_inlines, title_text, MetaTable, RefMap, RefTarget};
 use crate::source::{line_of, Line};
+use crate::sourcemap::SourceMap;
 use crate::tree::*;
 use crate::References;
 
@@ -16,7 +17,7 @@ use crate::References;
 /// (LST-2) and pipe tables (MD-2), by the paragraph's start offset.
 struct RawParagraph {
     content: String,
-    map: Vec<MapEntry>,
+    map: SourceMap,
 }
 
 struct Ctx<'a> {
@@ -137,19 +138,13 @@ impl Ctx<'_> {
         self.lines.get(line).map_or(self.text.len(), |l| l.end)
     }
 
-    fn inlines(&mut self, content: &str, map: &[MapEntry]) -> Vec<Inline> {
+    fn inlines(&mut self, content: &str, map: &SourceMap) -> Vec<Inline> {
         parse_inlines(content, map, &self.refmap, self.typemark, &mut self.meta)
     }
 
     /// Parses a single-line value as inline content (spec 3.2).
     fn value_inlines(&mut self, value: &str, start: usize) -> Vec<Inline> {
-        let map: Vec<MapEntry> = (0..value.len())
-            .map(|j| MapEntry {
-                s: start + j,
-                w: 1,
-                nl: false,
-            })
-            .collect();
+        let map = SourceMap::run(start, value.len());
         self.inlines(value, &map)
     }
 
@@ -432,7 +427,12 @@ impl Ctx<'_> {
         }
     }
 
-    fn analyze_section(&mut self, sec: &mut Section, role: Role, parent_schema: Option<&Schema>) {
+    fn analyze_section(
+        &mut self,
+        sec: &mut Section,
+        role: Role,
+        parent_schema: Option<&SchemaIndex>,
+    ) {
         let n = sec.properties.len();
         // A property is syntactically valid when PROP-3 gave it a text value.
         let valid: Vec<bool> = sec
@@ -656,7 +656,7 @@ impl Ctx<'_> {
                     }
                 }
                 Role::Item | Role::Row => {
-                    let decl = parent_schema.and_then(|s| s.fields.iter().find(|f| f.name == name));
+                    let decl = parent_schema.and_then(|x| x.get(&name));
                     match decl {
                         None => {
                             self.diag(Diagnostic::new(
@@ -675,75 +675,83 @@ impl Ctx<'_> {
             }
         }
 
-        // Fields of items and rows (SCH-3 to SCH-5), rules (section 9).
+        // Fields of items and rows (SCH-3 to SCH-5), rules (section 9). The
+        // work per item is proportional to what it supplies and to the
+        // diagnostics it gets, not to the size of the schema.
         if let (Role::Item | Role::Row, Some(ps)) = (role, parent_schema) {
-            let mut fields = Vec::new();
+            let mut supplied: Vec<(usize, Field)> = Vec::new();
             let mut desc_para: Option<Range> = None;
-            for decl in &ps.fields {
-                match decl.name.as_str() {
-                    "title" => {
-                        if !sec.title.is_empty() {
-                            let hk = &sec.heading.children;
-                            let tr = match (hk.first(), hk.last()) {
-                                (Some(a), Some(b)) => Range::new(a.range().start, b.range().end),
-                                _ => sec.heading.range,
-                            };
-                            fields.push(Field {
-                                range: sec.heading.range,
-                                name: "title".to_string(),
-                                value: Value::Text {
-                                    range: tr,
-                                    value: sec.title.clone(),
-                                },
-                            });
-                        }
-                    }
-                    "desc" => {
-                        let para = sec.children.iter().find_map(|c| match c {
-                            Node::Block(Block::Paragraph(p))
-                                if !title_text(&p.children).is_empty() =>
-                            {
-                                Some(p)
-                            }
-                            _ => None,
-                        });
-                        match para {
-                            Some(p) => {
-                                desc_para = Some(p.range);
-                                fields.push(Field {
-                                    range: p.range,
-                                    name: "desc".to_string(),
-                                    value: Value::Markdown {
-                                        range: p.range,
-                                        children: p.children.clone(),
-                                    },
-                                });
-                            }
-                            None if !decl.optional => self.diag(
-                                Diagnostic::new(Code::MissingField, sec.heading.range)
-                                    .argument("desc"),
-                            ),
-                            None => {}
-                        }
-                    }
-                    name => match data.get(name) {
-                        Some(&i) => fields.push(Field {
-                            range: sec.properties[i].range,
-                            name: name.to_string(),
-                            value: sec.properties[i].value.clone(),
-                        }),
-                        None if !decl.optional => self.diag(
-                            Diagnostic::new(Code::MissingField, sec.heading.range).argument(name),
-                        ),
-                        None => {}
-                    },
+            if let Some(&ti) = ps.by_name.get("title") {
+                if !sec.title.is_empty() {
+                    let hk = &sec.heading.children;
+                    let tr = match (hk.first(), hk.last()) {
+                        (Some(a), Some(b)) => Range::new(a.range().start, b.range().end),
+                        _ => sec.heading.range,
+                    };
+                    supplied.push((
+                        ti,
+                        Field {
+                            range: sec.heading.range,
+                            name: "title".to_string(),
+                            value: Value::Text {
+                                range: tr,
+                                value: sec.title.clone(),
+                            },
+                        },
+                    ));
                 }
             }
-            for f in &fields {
-                let Some(decl) = ps.fields.iter().find(|d| d.name == f.name) else {
-                    continue;
-                };
-                for rule in &decl.rules {
+            if let Some(&di) = ps.by_name.get("desc") {
+                let para = sec.children.iter().find_map(|c| match c {
+                    Node::Block(Block::Paragraph(p)) if !title_text(&p.children).is_empty() => {
+                        Some(p)
+                    }
+                    _ => None,
+                });
+                match para {
+                    Some(p) => {
+                        desc_para = Some(p.range);
+                        supplied.push((
+                            di,
+                            Field {
+                                range: p.range,
+                                name: "desc".to_string(),
+                                value: Value::Markdown {
+                                    range: p.range,
+                                    children: p.children.clone(),
+                                },
+                            },
+                        ));
+                    }
+                    None if !ps.schema.fields[di].optional => self.diag(
+                        Diagnostic::new(Code::MissingField, sec.heading.range).argument("desc"),
+                    ),
+                    None => {}
+                }
+            }
+            for (name, &i) in &data {
+                if let Some(&di) = ps.by_name.get(name) {
+                    supplied.push((
+                        di,
+                        Field {
+                            range: sec.properties[i].range,
+                            name: name.clone(),
+                            value: sec.properties[i].value.clone(),
+                        },
+                    ));
+                }
+            }
+            for &ri in &ps.required {
+                let name = &ps.schema.fields[ri].name;
+                if !data.contains_key(name) {
+                    self.diag(
+                        Diagnostic::new(Code::MissingField, sec.heading.range).argument(name),
+                    );
+                }
+            }
+            supplied.sort_by_key(|(di, _)| *di);
+            for (di, f) in &supplied {
+                for rule in &ps.schema.fields[*di].rules {
                     match (rule, &f.value) {
                         (Rule::Kebab, Value::Text { range, value })
                             if !grammar::kebab_case(value) =>
@@ -766,6 +774,7 @@ impl Ctx<'_> {
                     }
                 }
             }
+            let fields: Vec<Field> = supplied.into_iter().map(|(_, f)| f).collect();
             if role == Role::Row {
                 for c in &sec.children {
                     match c {
@@ -808,8 +817,8 @@ impl Ctx<'_> {
             }
         }
         let (child_role, child_schema) = match (&schema, &table_schema) {
-            (Some(s), _) => (Role::Item, Some(s.clone())),
-            (None, Some(t)) => (Role::Row, Some(t.clone())),
+            (Some(s), _) => (Role::Item, Some(SchemaIndex::new(s.clone()))),
+            (None, Some(t)) => (Role::Row, Some(SchemaIndex::new(t.clone()))),
             _ => (Role::Plain, None),
         };
         for c in &mut sec.children {
@@ -835,18 +844,18 @@ impl Ctx<'_> {
         }
     }
 
-    fn check_unique(&mut self, sec: &Section, schema: &Schema) {
-        for decl in schema
-            .fields
-            .iter()
-            .filter(|d| d.rules.contains(&Rule::Unique))
-        {
-            let mut firsts: HashMap<String, Range> = HashMap::new();
-            for c in &sec.children {
-                let Node::Section(s) = c else { continue };
-                let Some(f) = s.fields.iter().flatten().find(|f| f.name == decl.name) else {
+    fn check_unique(&mut self, sec: &Section, schema: &SchemaIndex) {
+        // RUL-2: keys per declaration, in sibling order.
+        let mut firsts: HashMap<(usize, String), Range> = HashMap::new();
+        for c in &sec.children {
+            let Node::Section(s) = c else { continue };
+            for f in s.fields.iter().flatten() {
+                let Some(&di) = schema.by_name.get(&f.name) else {
                     continue;
                 };
+                if !schema.schema.fields[di].rules.contains(&Rule::Unique) {
+                    continue;
+                }
                 let key = match &f.value {
                     Value::Text { value, .. } => value.clone(),
                     Value::Number { value, .. } => number_key(value),
@@ -856,12 +865,12 @@ impl Ctx<'_> {
                     _ => continue,
                 };
                 let r = f.value.range();
-                match firsts.get(&key) {
+                match firsts.get(&(di, key.clone())) {
                     Some(&first) => {
                         self.diag(Diagnostic::new(Code::DuplicateValue, r).related(first))
                     }
                     None => {
-                        firsts.insert(key, r);
+                        firsts.insert((di, key), r);
                     }
                 }
             }
@@ -921,7 +930,7 @@ impl Ctx<'_> {
             return false;
         }
         let rest = content[rest_start..].to_string();
-        let map = raw.map[rest_start.min(raw.map.len())..].to_vec();
+        let map = raw.map.tail(rest_start);
         p.children = self.inlines(&rest, &map);
         item.checked = Some(checked);
         true
@@ -937,7 +946,7 @@ impl Ctx<'_> {
         };
         let before = self.diags.len();
         let base = vr.start;
-        let mut seen: Vec<&str> = Vec::new();
+        let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
         let mut fields = Vec::new();
         for d in &decls {
             let range = Range::new(base + d.start, base + d.end);
@@ -949,13 +958,13 @@ impl Ctx<'_> {
                     Range::new(base + ts, base + te),
                 ));
             }
-            let mut seen_rules: Vec<&str> = Vec::new();
+            let mut seen_rules: std::collections::HashSet<&str> = std::collections::HashSet::new();
             let mut rules = Vec::new();
             for (r, rs, re) in &d.idents[1..] {
                 let rr = Range::new(base + rs, base + re);
                 match Rule::from_name(r) {
                     None => self.diag(Diagnostic::new(Code::UnknownRule, rr)),
-                    Some(_) if seen_rules.contains(&r.as_str()) => {
+                    Some(_) if seen_rules.contains(r.as_str()) => {
                         self.diag(Diagnostic::new(Code::DuplicateRule, rr))
                     }
                     Some(rule) => {
@@ -965,18 +974,18 @@ impl Ctx<'_> {
                         rules.push(rule);
                     }
                 }
-                seen_rules.push(r);
+                seen_rules.insert(r);
             }
             if RESERVED_FIELDS.contains(&d.name.as_str()) {
                 self.diag(Diagnostic::new(Code::InvalidFieldName, range));
-            } else if seen.contains(&d.name.as_str()) {
+            } else if seen.contains(d.name.as_str()) {
                 self.diag(Diagnostic::new(Code::DuplicateField, range));
             } else if d.name == "title" && (d.optional || ty != Some(FieldType::Text)) {
                 self.diag(Diagnostic::new(Code::InvalidTitleField, range));
             } else if d.name == "desc" && ty != Some(FieldType::Markdown) {
                 self.diag(Diagnostic::new(Code::InvalidDescField, range));
             }
-            seen.push(&d.name);
+            seen.insert(&d.name);
             if let Some(field_type) = ty {
                 fields.push(FieldDeclaration {
                     range,
@@ -1250,13 +1259,45 @@ impl Ctx<'_> {
     }
 }
 
+/// A valid schema with its declarations indexed by name, shared by the
+/// items or rows of one collection or table.
+struct SchemaIndex {
+    schema: Schema,
+    by_name: HashMap<String, usize>,
+    /// Required declarations other than `title` and `desc`, which are
+    /// supplied by the heading and the body instead of properties.
+    required: Vec<usize>,
+}
+
+impl SchemaIndex {
+    fn new(schema: Schema) -> SchemaIndex {
+        let mut by_name = HashMap::new();
+        let mut required = Vec::new();
+        for (i, f) in schema.fields.iter().enumerate() {
+            by_name.insert(f.name.clone(), i);
+            if !f.optional && f.name != "title" && f.name != "desc" {
+                required.push(i);
+            }
+        }
+        SchemaIndex {
+            schema,
+            by_name,
+            required,
+        }
+    }
+
+    fn get(&self, name: &str) -> Option<&FieldDeclaration> {
+        self.by_name.get(name).map(|&i| &self.schema.fields[i])
+    }
+}
+
 /// SCH-1 step 4: whether a value of `@items` is a valid type name in a role.
 /// Only such a value names a schema property, and only such a value makes an
 /// ignored `@items` ignore the property it names.
-fn valid_type_name(v: &str, role: Role, parent_schema: Option<&Schema>) -> bool {
+fn valid_type_name(v: &str, role: Role, parent_schema: Option<&SchemaIndex>) -> bool {
     let role_reserved = match role {
         Role::Document => v == "author",
-        Role::Item => parent_schema.is_some_and(|s| s.fields.iter().any(|f| f.name == v)),
+        Role::Item => parent_schema.is_some_and(|s| s.by_name.contains_key(v)),
         Role::Row | Role::Plain => false,
     };
     grammar::property_name(v) && !RESERVED_TYPES.contains(&v) && !role_reserved

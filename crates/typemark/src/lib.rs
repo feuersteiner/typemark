@@ -29,6 +29,7 @@ mod inlines;
 mod json;
 mod lines;
 mod source;
+mod sourcemap;
 mod tables;
 mod tree;
 
