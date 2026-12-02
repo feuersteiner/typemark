@@ -28,12 +28,21 @@
     },
     "./package.json": "./package.json"
   },
+  "imports": {
+    "#environment": {
+      "types": "./dist/environment/server.d.ts",
+      "browser": "./dist/environment/browser.js",
+      "default": {
+        "default": "./dist/environment/server.js"
+      }
+    }
+  },
   "files": [
     "dist"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && svelte-check --tsconfig ./tsconfig.test.json --fail-on-warnings",
+    "check": "node scripts/build.mjs && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && svelte-check --tsconfig ./tsconfig.test.json --fail-on-warnings",
     "test": "node scripts/build.mjs && node --import ./test/register.ts --test \"test/*.test.ts\" && node --import ./test/register.ts --conditions=development --test test/html.test.ts && node --import ./test/register.ts --conditions=browser --conditions=development --test \"test/browser/*.test.ts\""
   },
   "peerDependencies": {

@@ -42,7 +42,7 @@ test("the code imports only Svelte and its own modules, and typemark only for ty
     for (const match of code.matchAll(/^\s*(import|export)\b(.*?)\bfrom "([^"]+)";$/gm)) {
       const [, , clause = "", specifier = ""] = match;
       if (specifier === "typemark") assert.match(clause, /^\s*type\b/, `${shipped} imports typemark for more than types`);
-      else assert.ok(specifier === "svelte" || specifier.startsWith("./") || specifier.startsWith("../"), `${shipped} imports ${specifier}`);
+      else assert.ok(specifier === "svelte" || specifier === "#environment" || specifier.startsWith("./") || specifier.startsWith("../"), `${shipped} imports ${specifier}`);
     }
     assert.ok(!/\bimport\(|\brequire\(/.test(code), `${shipped} loads a module dynamically`);
   }
@@ -54,12 +54,26 @@ test("the manifest has no runtime dependencies, and Svelte and typemark as peers
   assert.deepEqual(Object.keys(manifest.peerDependencies as object).sort(), ["svelte", "typemark"]);
 });
 
+test("server and client are told apart by the browser condition, through #environment, and the built component keeps that import", () => {
+  const manifest = JSON.parse(readFileSync(path.join(packageDir, "package.json"), "utf8")) as { imports: Record<string, Record<string, unknown>> };
+  const environment = manifest.imports["#environment"];
+  assert.ok(environment);
+  assert.equal(environment["browser"], "./dist/environment/browser.js");
+  assert.deepEqual(environment["default"], { default: "./dist/environment/server.js" });
+  const built = readFileSync(path.join(packageDir, "dist", "Typemark.svelte"), "utf8");
+  assert.match(built, /from "#environment"/);
+  for (const file of sources.filter((f) => !f.startsWith("environment/"))) {
+    const shipped = readFileSync(path.join(packageDir, "dist", file.endsWith(".svelte") ? file : file.replace(/\.ts$/, ".js")), "utf8");
+    assert.ok(!/typeof (window|document)\b/.test(shipped), `${file} looks for a global window or document`);
+  }
+});
+
 test("the licence is the repository's", () => {
   assert.deepEqual(readFileSync(path.join(packageDir, "LICENSE")), readFileSync(path.join(repoDir, "LICENSE")));
 });
 
 test("the HTML comparison and the deepest trees are the React package's tests' own", () => {
-  for (const file of ["html-compare.ts", "deepest.ts"]) {
+  for (const file of ["html-compare.ts", "deepest.ts", "destinations.ts"]) {
     assert.equal(readFileSync(path.join(packageDir, "test", file), "utf8"), readFileSync(path.join(repoDir, "packages", "react", "test", file), "utf8"), file);
   }
 });
