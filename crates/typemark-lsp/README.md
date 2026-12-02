@@ -42,23 +42,38 @@ References are checked against a root (REF-3): for a `file:` document, the inner
 
 ## Completion
 
-Completion is offered only in property blocks, and only items that are valid in their position:
+Completion is offered only on property lines, at these positions, and only items that are valid in their position (defined below):
 
-| Position | Offered |
+| Position | Candidates |
 | --- | --- |
 | The name of a property line, after `@` | Property names the section's role accepts and the section does not use yet: `author` in the document role; the governing schema's declared fields for items and rows, except `title` and `desc` (they come from the heading and the body); the structural names `items`, `layout`, `table`, `list`, except in rows (TBL-1), without `items` and `table` at depth 6 (SCH-6), and without `table` next to `items`, `layout` or `list` or those next to `table` (SCH-7); and the schema property named by a valid `@items` when it is missing |
-| The value of `@layout` | `row`, `column`, `grid(x, y)` (a snippet when the client supports snippets) (LAY-1) |
+| The value of `@layout` | `row`, `column`, `grid(x, y)` (a snippet when the client supports snippets, otherwise `grid(2, 2)`) (LAY-1) |
 | The value of `@list` | `check`, `radio` (LST-1) |
 | The value of a field declared `boolean` | `true`, `false` (FLD-3) |
-| The first identifier in a schema declaration's parentheses | The six field types; only `text` for `title` and only `markdown` for `desc` (SCH-3, SCH-4) |
-| A later identifier in the parentheses | The rules that apply to the field type and are not listed yet; none for `desc` (section 9) |
+| The field type: directly after a schema declaration's `(` | The six field types; only `text` for `title` and only `markdown` for `desc` (SCH-3, SCH-4) |
+| A rule: after whitespace that follows an identifier in the parentheses | The rules that apply to the field type and are not listed yet; none for `desc` (section 9) |
 | Where a schema declaration can start | `title(text)` when the schema has none, `desc(markdown)` and `desc?(markdown)` when it has no `desc` |
 
-Schema positions are the value of `@table` and of a collection's schema property. Property-shaped lines outside a property block (PROP-1), paragraphs, headings, other values, and structural values in rows get no completion. A value inserted right after the colon gets the space the property line needs.
+Schema positions are the value of `@table` and of a collection's schema property, outside rows. Property-shaped lines outside a property block (PROP-1), paragraphs, headings and any other position get no completion. A value inserted right after the colon gets the space the property line needs.
 
-**Valid in its position** means: inserting the item does not by itself produce a diagnostic on the line it goes into. For a property name, none of `invalid-property`, `duplicate-property`, `reserved-property`, `unknown-document-property`, `undeclared-field`, `table-row-content`, `declaration-at-depth-six`, `conflicting-declarations`; for a value, none of `invalid-property`, `invalid-layout`, `invalid-list-mode`, `invalid-boolean-value`; in a schema, none of `invalid-property`, `invalid-schema`, `unknown-field-type`, `unknown-rule`, `duplicate-rule`, `rule-type-mismatch`, `duplicate-field`, `invalid-field-name`, `invalid-title-field`, `invalid-desc-field`. So no field type is offered after whitespace that follows `(`, or where whitespace and `)` follow (SCH-2 allows neither), for a declaration whose name is already an error (no name, a reserved name such as `items` or `version`, a name declared earlier, an optional `title`), or that a rule written after the position does not apply to. A unit test checks this mechanically: at every offset of every property line of every UTF-8 conformance fixture, as written and typed up to that offset, and with every schema identifier and declaration removed, it applies each offered item and parses the result.
+**Valid in its position.** Every candidate is checked before it is offered: the server inserts it into a copy of the text, finishes what it leaves unfinished, parses the copy, and offers the item only if the property line it went into shows no more diagnostics of the item's class than it did before. Finishing means: a property name on a line that has no value yet is judged with the value `x` (a name is judged with the value already written otherwise); a field type or rule in a declaration that has no `)` yet is judged with `)` closing it at the end of the line. The classes:
 
-It does not cover what an item leads to elsewhere, which is the author's next step rather than an error of the insertion: `@list` and its values give `list-without-lists` until the section has a list, and `radio` or `check` over existing items can give `multiple-radio-selections` or `missing-task-state`; `grid(2, 2)` gives `grid-overflow` over more than four child sections; `table` makes the child sections rows, which can give `table-row-content`, `missing-field` and `undeclared-field`; `items` gives `missing-schema` until its schema property exists; a schema that gains `desc(markdown)` alone still lacks `title` (`missing-title-field`); and a property name keeps the value already written after it, which may not suit the new name.
+| Item | Codes it must not add to its line |
+| --- | --- |
+| Every item | `invalid-property`, `duplicate-property`, `reserved-property`, `unknown-document-property`, `undeclared-field`, `table-row-content`, `declaration-at-depth-six`, `conflicting-declarations` |
+| A value | `invalid-layout`, `invalid-list-mode`, `invalid-boolean-value` |
+| A field type, rule or declaration | `invalid-schema`, `unknown-field-type`, `unknown-rule`, `duplicate-rule`, `rule-type-mismatch`, `duplicate-field`, `invalid-field-name`, `invalid-title-field`, `invalid-desc-field` |
+
+The first row applies to all items and the other rows add to it, so a property name is judged by the first row only, a value by the first two, and a schema item by the first and the last. Consequences:
+
+- No field type or rule is offered in a declaration whose name is already an error (no name, a reserved name such as `items` or `version`, a name declared earlier, an optional `title`), where a rule written after the position does not apply to the type, after whitespace that follows `(`, or where whitespace and `)` follow (SCH-2 allows neither).
+- No value is offered for a property that its line cannot hold: next to `@table` (SCH-7), a repeated property, or a structural property in a row.
+- A diagnostic the line already had but hid behind a syntax error counts as added when an item lets it show: in `title(text) x(text) y() x(text)`, no field type is offered for `y`, because completing `y` lets the repeated `x` show as `duplicate-field`.
+- A property name is judged with the value already written after it left out of the classes: `@|author: Alice` offers `layout`, and the line then shows `invalid-layout` for `Alice`, which the author changes next.
+
+The check does not cover what an item leads to elsewhere, which is the author's next step rather than an error of the line: `@list` and its values give `list-without-lists` until the section has a list, and `radio` or `check` over existing items can give `multiple-radio-selections` or `missing-task-state`; `grid(2, 2)` gives `grid-overflow` over more than four child sections; `table` makes the child sections rows, which can give `table-row-content`, `missing-field` and `undeclared-field` on their lines; `items` gives `missing-schema` until its schema property exists; and a schema that gains `desc(markdown)` alone still lacks `title` (`missing-title-field`).
+
+Each check parses the document, so at most 64 candidates are checked per request (a schema with more fields than that offers only the first 64 that pass). A unit test applies the same definition, written separately, to every item offered at about 49,000 positions: every offset of every property line of every UTF-8 conformance fixture, as written and typed up to the offset; a new property line at the end of every property block of every fixture; and every declaration shape of the fixtures' schemas rewritten into each kind of name, type and rule error, with the cursor before, inside and after every token, with and without its `)`. A second test shows that without the server's check the same positions yield items the definition rejects.
 
 ## Quick fixes
 

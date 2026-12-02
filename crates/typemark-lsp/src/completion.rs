@@ -24,6 +24,8 @@ use typemark::{
 
 use crate::document::Document;
 
+mod validity;
+
 /// The kind of a completion item (`CompletionItemKind`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
@@ -44,31 +46,49 @@ pub(crate) struct Item {
     pub(crate) text: String,
     /// `text` is a snippet with tab stops.
     pub(crate) snippet: bool,
+    /// `text` as inserted when the client does not expand snippets: the
+    /// same as `text` unless `snippet` is set. Validity is checked on it.
+    pub(crate) plain: String,
 }
 
-/// The completions at a source offset.
+/// The most candidate items checked for validity per request. Each check
+/// parses the document, so this keeps a request linear in its size.
+pub(crate) const MAX_CHECKED_ITEMS: usize = 64;
+
+/// The completions at a source offset: the candidates of the position,
+/// each kept only if it is valid in its position ([`validity::valid`]).
 pub(crate) fn complete(document: &Document, offset: usize, snippets: bool) -> Vec<Item> {
-    let parsed = &document.parsed;
-    let path = parsed.document.sections_at(offset);
-    let Some(context) = path.last() else {
+    let Some((line, items)) = candidates(document, offset, snippets) else {
         return Vec::new();
     };
-    let Some(property) = context
+    items
+        .into_iter()
+        .take(MAX_CHECKED_ITEMS)
+        .filter(|item| validity::valid(document, line, item))
+        .collect()
+}
+
+/// The candidate items at a source offset, with the range of the property
+/// line they are for.
+pub(crate) fn candidates(
+    document: &Document,
+    offset: usize,
+    snippets: bool,
+) -> Option<(Range, Vec<Item>)> {
+    let parsed = &document.parsed;
+    let path = parsed.document.sections_at(offset);
+    let context = path.last()?;
+    let property = context
         .section
         .properties
         .iter()
-        .find(|p| p.range.start < offset && offset <= p.range.end)
-    else {
-        return Vec::new();
-    };
+        .find(|p| p.range.start < offset && offset <= p.range.end)?;
     let name = property.name_range();
     if offset <= name.end {
-        return property_names(context, property);
+        return Some((property.range, property_names(context, property)));
     }
-    let Some(colon) = property.colon() else {
-        return Vec::new();
-    };
-    Values {
+    let colon = property.colon()?;
+    let items = Values {
         source: &parsed.source,
         context,
         property,
@@ -76,7 +96,8 @@ pub(crate) fn complete(document: &Document, offset: usize, snippets: bool) -> Ve
         offset,
         snippets,
     }
-    .items()
+    .items();
+    Some((property.range, items))
 }
 
 fn item(label: &str, kind: Kind, detail: &str, range: Range, text: String) -> Item {
@@ -85,6 +106,7 @@ fn item(label: &str, kind: Kind, detail: &str, range: Range, text: String) -> It
         kind,
         detail: detail.to_string(),
         range,
+        plain: text.clone(),
         text,
         snippet: false,
     }
@@ -150,6 +172,20 @@ fn property_names(context: &SectionContext<'_>, property: &Property) -> Vec<Item
         .collect()
 }
 
+/// Whether a schema declaration's name is already an error that no field
+/// type or rule can fix (SCH-2, SCH-3): no name, a reserved name, a name
+/// declared earlier, or an optional `title`.
+fn name_is_error(outline: &typemark::SchemaOutline<'_>, declaration: usize) -> bool {
+    let decl = &outline.declarations[declaration];
+    let name = outline.name(decl);
+    name.is_empty()
+        || typemark::RESERVED_FIELD_NAMES.contains(&name)
+        || outline.declarations[..declaration]
+            .iter()
+            .any(|d| outline.name(d) == name)
+        || (name == "title" && decl.optional.is_some())
+}
+
 /// Completion in a property's value.
 struct Values<'a> {
     source: &'a str,
@@ -203,8 +239,10 @@ impl Values<'_> {
                     "grid" => ("grid(2, 2)".to_string(), false),
                     v => (v.to_string(), false),
                 };
+                let plain = if snippet { "grid(2, 2)" } else { text.as_str() };
                 Item {
                     snippet,
+                    plain: format!("{prefix}{plain}"),
                     ..item(label, Kind::Value, detail, range, format!("{prefix}{text}"))
                 }
             })
@@ -240,17 +278,7 @@ impl Values<'_> {
             SchemaSlot::FieldType { declaration, range } => {
                 let decl = &outline.declarations[declaration];
                 let name = outline.name(decl);
-                // No type helps a declaration whose name is already an
-                // error (SCH-2, SCH-3): no name, a reserved name, a name
-                // declared earlier, or an optional `title`.
-                let earlier = outline.declarations[..declaration]
-                    .iter()
-                    .any(|d| outline.name(d) == name);
-                if name.is_empty()
-                    || typemark::RESERVED_FIELD_NAMES.contains(&name)
-                    || earlier
-                    || (name == "title" && decl.optional.is_some())
-                {
+                if name_is_error(&outline, declaration) {
                     return Vec::new();
                 }
                 let types: Vec<FieldType> = match name {
@@ -288,18 +316,23 @@ impl Values<'_> {
                 let Some(field_type) = outline.field_type(decl) else {
                     return Vec::new();
                 };
-                if outline.name(decl) == "desc" {
+                if outline.name(decl) == "desc" || name_is_error(&outline, declaration) {
                     return Vec::new();
                 }
-                // The identifiers after the field type.
-                let listed: Vec<Rule> = decl
-                    .identifiers
-                    .get(1..)
-                    .unwrap_or_default()
-                    .iter()
-                    .filter(|r| **r != range)
-                    .filter_map(|r| Rule::from_name(&text[r.start..r.end]))
-                    .collect();
+                // The other identifiers after the field type must already be
+                // known rules, listed once, that apply to it.
+                let mut listed: Vec<Rule> = Vec::new();
+                for r in decl.identifiers.get(1..).unwrap_or_default() {
+                    if *r == range {
+                        continue;
+                    }
+                    match Rule::from_name(&text[r.start..r.end]) {
+                        Some(rule) if rule.applies_to(field_type) && !listed.contains(&rule) => {
+                            listed.push(rule)
+                        }
+                        _ => return Vec::new(),
+                    }
+                }
                 Rule::ALL
                     .into_iter()
                     .filter(|r| r.applies_to(field_type) && !listed.contains(r))
