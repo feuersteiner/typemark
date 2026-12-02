@@ -287,3 +287,28 @@ fn references_are_checked_against_the_workspace_folder() {
     );
     assert_eq!(server.shutdown(), 0);
 }
+
+/// A workspace folder reached through a symbolic link still contains the
+/// document opened by its real path, as `typemark check --root` decides.
+#[cfg(unix)]
+#[test]
+fn workspace_folder_through_a_symbolic_link() {
+    let tmp = TempDir::new();
+    tmp.write("real/img.png", "");
+    let text = "# Doc\n\n![img](../img.png)\n";
+    let doc = tmp.write("real/docs/notes.tmd", text);
+    let link = tmp.path().join("link");
+    std::os::unix::fs::symlink(tmp.path().join("real"), &link).unwrap();
+    let mut server = Server::full(&[&link]);
+    assert_eq!(server.open(&file_uri(&doc), text), Vec::<Value>::new());
+    assert_eq!(server.shutdown(), 0);
+
+    // The command agrees.
+    let check = crate::support::run(&[
+        std::ffi::OsStr::new("check"),
+        std::ffi::OsStr::new("--root"),
+        link.as_os_str(),
+        doc.as_os_str(),
+    ]);
+    assert_eq!(check.status, 0, "{}", check.stderr_text());
+}

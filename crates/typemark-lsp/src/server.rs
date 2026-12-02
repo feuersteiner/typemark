@@ -280,17 +280,16 @@ impl Server {
     }
 
     /// The reference root of a file: the innermost workspace folder that
-    /// contains it, or its own directory (REF-3).
+    /// contains it, or its own directory (REF-3). Containment is decided by
+    /// the same root logic as `typemark --root`: lexically, then with
+    /// symbolic links resolved.
     fn locate(&self, path: &Path) -> Result<root::Located, root::RootError> {
-        let folder = self
-            .folders
-            .values()
-            .filter(|f| path.starts_with(f))
-            .max_by_key(|f| f.components().count());
-        match folder {
-            Some(folder) => root::locate(path, Some(folder)).or_else(|_| root::locate(path, None)),
-            None => root::locate(path, None),
-        }
+        let mut folders: Vec<&PathBuf> = self.folders.values().collect();
+        folders.sort_by_key(|f| std::cmp::Reverse(f.components().count()));
+        folders
+            .into_iter()
+            .find_map(|folder| root::locate(path, Some(folder)).ok())
+            .map_or_else(|| root::locate(path, None), Ok)
     }
 
     fn did_open(&mut self, params: &Value, out: &mut Vec<Value>) -> Result<(), String> {
