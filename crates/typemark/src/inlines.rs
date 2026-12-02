@@ -582,36 +582,41 @@ impl<'a> Parser<'a> {
         true
     }
 
+    /// A line ending (§6.7, §6.8, MD-17). Only spaces written literally just
+    /// before it count: they leave the preceding text and belong to the
+    /// break, and two or more make it hard. A space decoded from a character
+    /// reference stays text.
     fn parse_newline(&mut self) -> bool {
         let nl = self.pos;
         self.pos += 1;
-        let last = self.nodes[ROOT].last;
+        let spaces = self.subject.as_bytes()[..nl]
+            .iter()
+            .rev()
+            .take_while(|&&c| c == b' ')
+            .count();
         let mut start = nl;
-        let mut hard = false;
-        if last != NONE {
+        let last = self.nodes[ROOT].last;
+        if spaces > 0 && last != NONE && self.nodes[last].e == nl {
             if let Kind::Text(lit) = &self.nodes[last].kind {
-                if lit.ends_with(' ') {
-                    hard = lit.len() >= 2 && lit.as_bytes()[lit.len() - 2] == b' ';
-                    let trimmed = lit.trim_end_matches(' ').to_string();
-                    let stripped = lit.len() - trimmed.len();
-                    let node = &self.nodes[last];
-                    let source = &self.subject[node.s.min(node.e)..node.e];
-                    if node.e == nl
-                        && source.len() >= stripped
-                        && source.ends_with(&" ".repeat(stripped))
-                    {
-                        self.nodes[last].e -= stripped;
-                        start = self.nodes[last].e;
-                    }
-                    if trimmed.is_empty() {
+                // Literal spaces are never split across text nodes, and a
+                // text node made by `parse_string` holds them as written.
+                if lit.len() >= spaces
+                    && lit.as_bytes()[lit.len() - spaces..]
+                        .iter()
+                        .all(|&c| c == b' ')
+                {
+                    let kept = lit[..lit.len() - spaces].to_string();
+                    self.nodes[last].e -= spaces;
+                    start = self.nodes[last].e;
+                    if kept.is_empty() {
                         self.unlink(last);
                     } else {
-                        self.nodes[last].kind = Kind::Text(trimmed);
+                        self.nodes[last].kind = Kind::Text(kept);
                     }
                 }
             }
         }
-        let kind = if hard {
+        let kind = if start < nl && spaces >= 2 {
             Kind::HardBreak
         } else {
             Kind::SoftBreak
@@ -1149,12 +1154,16 @@ fn match_uri_autolink(s: &str) -> Option<usize> {
     (b.get(i) == Some(&b'>')).then_some(i + 1)
 }
 
-fn is_html_ws(b: u8) -> bool {
-    matches!(b, b' ' | b'\t' | b'\n' | 0x0B | 0x0C | b'\r')
-}
-
+/// Skips the whitespace allowed inside a tag (MD-1): spaces, tabs, and up to
+/// one line ending.
 fn skip_html_ws(b: &[u8], mut i: usize) -> usize {
-    while i < b.len() && is_html_ws(b[i]) {
+    let mut line_ending = false;
+    while i < b.len() {
+        match b[i] {
+            b' ' | b'\t' => {}
+            b'\n' if !line_ending => line_ending = true,
+            _ => break,
+        }
         i += 1;
     }
     i
@@ -1297,11 +1306,11 @@ pub(crate) fn parse_inlines(
     typemark: bool,
     meta: &mut MetaTable,
 ) -> Vec<Inline> {
-    let lead = content.len()
-        - content
-            .trim_start_matches(|c: char| c.is_ascii() && is_ws_char(c as u8))
-            .len();
-    let subject = content[lead..].trim_end_matches(|c: char| c.is_ascii() && is_ws_char(c as u8));
+    // Only spaces and tabs are stripped, with the line endings of the
+    // content's first and last lines.
+    let strip = [' ', '\t', '\n'];
+    let lead = content.len() - content.trim_start_matches(strip).len();
+    let subject = content[lead..].trim_end_matches(strip);
     let mut p = Parser::new(subject, refmap, typemark);
     p.parse();
     let conv = Converter { p: &p, map, lead };
