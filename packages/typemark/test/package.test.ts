@@ -159,6 +159,47 @@ test("every file the build reads makes dist/ stale when it is newer", async () =
   assert.deepEqual(guard.distProblems(pkg), []);
 });
 
+test("the WebAssembly module depends on no crate from a registry, so building it needs no network", () => {
+  const result = spawnSync("cargo", ["metadata", "--format-version", "1", "--locked", "--offline"], {
+    cwd: repoDir,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const metadata = JSON.parse(result.stdout) as {
+    packages: { id: string; name: string; source: string | null }[];
+    resolve: { nodes: { id: string; deps: { pkg: string; dep_kinds: { kind: string | null }[] }[] }[] };
+  };
+  const packages = new Map(metadata.packages.map((p) => [p.id, p]));
+  const nodes = new Map(metadata.resolve.nodes.map((n) => [n.id, n]));
+  /** The packages a package needs to build, following normal dependencies. */
+  const closure = (name: string): string[] => {
+    const start = metadata.packages.find((p) => p.name === name);
+    assert.ok(start, name);
+    const seen = new Set<string>();
+    const stack = [start.id];
+    while (stack.length > 0) {
+      const id = stack.pop() as string;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      for (const dep of nodes.get(id)?.deps ?? []) {
+        if (dep.dep_kinds.some((k) => k.kind === null)) stack.push(dep.pkg);
+      }
+    }
+    return [...seen];
+  };
+  const wasm = closure("typemark-wasm").map((id) => packages.get(id));
+  assert.deepEqual(
+    wasm.filter((p) => p?.source !== null).map((p) => p?.name),
+    [],
+    "only path crates of this repository",
+  );
+  // The Rust binary for the differential tests does use registry crates
+  // (through the language server); they must be in cargo's cache, as the
+  // README says.
+  assert.ok(closure("typemark-cli").some((id) => packages.get(id)?.source !== null));
+});
+
 test("the licence is the repository's", () => {
   assert.deepEqual(readFileSync(path.join(packageDir, "LICENSE")), readFileSync(path.join(repoDir, "LICENSE")));
 });
