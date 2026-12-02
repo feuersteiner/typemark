@@ -7,7 +7,8 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { defaultComponents, Typemark } from "@typemark/react";
-import { canonical, elements, schemaNodeTypes, validFixtures, withoutImagePreloads } from "./support.js";
+import { canonical, elements, withoutImagePreloads } from "./html-compare.js";
+import { schemaNodeTypes, validFixtures } from "./support.js";
 
 const WRAPPERS = ["properties", "table", "table-row", "table-cell", "task"];
 

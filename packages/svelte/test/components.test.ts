@@ -5,7 +5,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultComponents } from "@typemark/svelte";
-import { canonical, elements, renderHtml, schemaNodeTypes, validFixtures } from "./support.ts";
+import { canonical, elements } from "./html-compare.ts";
+import { renderHtml, schemaNodeTypes, validFixtures } from "./support.ts";
 
 const WRAPPERS = ["properties", "table", "table-row", "table-cell", "task"];
 

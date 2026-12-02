@@ -8,7 +8,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Typemark as Tree } from "typemark";
 import { Typemark } from "@typemark/react";
-import { canonical, elements, invalidFixtures, validFixtures, withoutImagePreloads } from "./support.js";
+import { canonical, elements, withoutImagePreloads } from "./html-compare.js";
+import { invalidFixtures, validFixtures } from "./support.js";
 
 const REFERENCE_CODES = new Set(["unsupported-scheme", "invalid-url", "invalid-relative-path", "reference-outside-root", "reference-not-found"]);
 
@@ -43,7 +44,7 @@ function rejectedText(typemark: Tree): string[] {
 }
 
 function text(tree: ReturnType<typeof canonical>): string {
-  return tree.map((node) => (typeof node === "string" ? node : text(node.children))).join("");
+  return tree.map((node) => (typeof node === "string" ? node : "children" in node ? text(node.children) : "")).join("");
 }
 
 test("a document with errors renders nothing by default", () => {
