@@ -48,6 +48,10 @@ test("the manifest has no runtime dependencies, and React and typemark as peers"
   assert.deepEqual(Object.keys(manifest.peerDependencies as object).sort(), ["react", "typemark"]);
 });
 
+test("nothing depends on a global window or document", () => {
+  for (const module of modules) assert.ok(!/typeof (window|document)\b|globalThis\.(window|document)/.test(readFileSync(`${packageDir}dist/${module}.js`, "utf8")), module);
+});
+
 test("the licence is the repository's", () => {
   assert.deepEqual(readFileSync(`${packageDir}LICENSE`), readFileSync(`${repoDir}LICENSE`));
 });

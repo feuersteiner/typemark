@@ -7,16 +7,17 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import type { Typemark as Tree } from "typemark";
-import type { ColdCase, ColdResult } from "./case.js";
+import type { ColdCase, ColdResult } from "./shapes.js";
 
-export type { ColdCase, ColdResult, Mode, Path } from "./case.js";
+export type { ColdCase, ColdResult, Path, Shape } from "./shapes.js";
+export { SHAPE_LEVELS } from "./shapes.js";
 
 const script = fileURLToPath(new URL("case.js", import.meta.url));
 const scratch = fileURLToPath(new URL("../../cold/", import.meta.url));
 
-function run(file: string, index: number): Promise<ColdResult> {
+function run(file: string, index: number, spec: ColdCase | undefined): Promise<ColdResult> {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [script, file, String(index)], { stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, [script, file, String(index)], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NODE_ENV: spec?.env ?? "development" } });
     let out = "";
     let err = "";
     child.stdout.on("data", (chunk: Buffer) => void (out += chunk.toString()));
@@ -32,14 +33,15 @@ function run(file: string, index: number): Promise<ColdResult> {
   });
 }
 
-async function pool(file: string, count: number): Promise<ColdResult[]> {
+async function pool(file: string, cases: readonly ColdCase[]): Promise<ColdResult[]> {
+  const count = cases.length;
   const results: ColdResult[] = new Array<ColdResult>(count);
   let next = 0;
   const worker = async () => {
     while (next < count) {
       const index = next;
       next += 1;
-      results[index] = await run(file, index);
+      results[index] = await run(file, index, cases[index]);
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - 1) }, worker));
@@ -51,7 +53,7 @@ export async function runCold(name: string, documents: Record<string, { typemark
   mkdirSync(scratch, { recursive: true });
   const first = `${scratch}${name}-${process.pid}.json`;
   writeFileSync(first, JSON.stringify({ documents, cases }));
-  const results = await pool(first, cases.length);
+  const results = await pool(first, cases);
   const hydrate: ColdCase[] = [];
   cases.forEach((spec, index) => {
     const html = results[index]?.html;
@@ -59,6 +61,6 @@ export async function runCold(name: string, documents: Record<string, { typemark
   });
   const second = `${scratch}${name}-${process.pid}-hydrate.json`;
   writeFileSync(second, JSON.stringify({ documents, cases: hydrate }));
-  const hydrated = await pool(second, hydrate.length);
+  const hydrated = await pool(second, hydrate);
   return [...cases.map((spec, index): [ColdCase, ColdResult] => [spec, results[index] as ColdResult]), ...hydrate.map((spec, index): [ColdCase, ColdResult] => [spec, hydrated[index] as ColdResult])];
 }

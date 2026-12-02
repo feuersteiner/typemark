@@ -57,8 +57,15 @@ function replacing(name: ComponentName): ComponentType<never> {
   return () => createElement("typemark-override", { "data-component": name });
 }
 
+/**
+ * Renders a fixture. The overrides here add up to three levels, but they
+ * declare one (overrideLevels), so that the depth limit refuses none of the
+ * fixtures and every override is checked on every fixture. That is outside
+ * the guarantee that nothing is lost, which the cold tests check; here every
+ * output is compared byte for byte, so a loss would fail the test.
+ */
 function render(fixture: (typeof fixtures)[number], components: Overrides): string {
-  return renderToStaticMarkup(createElement(Typemark, { typemark: fixture.typemark, components, renderInvalid: !fixture.valid }));
+  return renderToStaticMarkup(createElement(Typemark, { typemark: fixture.typemark, components, renderInvalid: !fixture.valid, overrideLevels: 1 }));
 }
 
 /**

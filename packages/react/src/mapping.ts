@@ -196,28 +196,51 @@ export function isRejected(rejected: ReadonlySet<string>, destination: string, k
   return rejected.has(destination) || !allowedDestination(destination, kind);
 }
 
-/** What one override is assumed to add to the nesting: a component, and the default component it may render. */
-export const OVERRIDE_LEVELS = 2;
+/**
+ * How many levels of nesting one override is assumed to add by default,
+ * around what it renders: the override itself and up to three more levels
+ * (in React an element, fragment, component, context provider, `memo`,
+ * `forwardRef` or `<Suspense>`; in Svelte a component or a block such as
+ * `{#if}`, `{#each}`, `{@render}` or `<svelte:boundary>`), for example a
+ * wrapping element around the default component. Covers the common shapes
+ * with one level to spare; a renderer can be told a larger number with the
+ * `overrideLevels` prop.
+ */
+export const OVERRIDE_LEVELS = 4;
+
+/** Throws a TypeError unless `levels` is a positive integer. */
+export function checkOverrideLevels(levels: number): void {
+  if (!Number.isInteger(levels) || levels < 1) throw new TypeError(`overrideLevels must be a positive integer, not ${String(levels)}`);
+}
 
 /**
  * The deepest nesting of a document as a renderer builds it: the greatest
  * number, on any path from the document to a leaf, of elements that the
  * default components write (an `<article>`, `<section>`, layout `<div>`,
- * `<blockquote>`, `<ul>` and `<li>`, `<p>`, `<em>`, ...), plus
- * OVERRIDE_LEVELS for every node on the path whose component is overridden.
- * Frameworks' renderers use stack in proportion to this, so the renderers
- * compare it with what each framework handles (see TypemarkDepthError). It
- * walks the tree without recursion.
+ * `<table>` with its `<thead>` or `<tbody>`, `<tr>` and `<th>` or `<td>`,
+ * `<blockquote>`, `<ul>` and `<li>`, `<p>`, a task's `<input>`, `<em>`, ...),
+ * plus `overrideLevels` for every node on the path whose component is
+ * overridden (`overridden` holds their component names). Without overrides
+ * it is exactly the element nesting of the HTML (a test checks this for
+ * every fixture). Frameworks' renderers use stack in proportion to it, so
+ * the renderers compare it with what each framework handles (see
+ * TypemarkDepthError). It walks the tree without recursion.
  */
-export function renderDepth(document: Document, overridden: ReadonlySet<string>): number {
-  const extra = (...names: string[]) => names.reduce((sum, name) => sum + (overridden.has(name) ? OVERRIDE_LEVELS : 0), 0);
+export function renderDepth(document: Document, overridden: ReadonlySet<string>, overrideLevels: number = OVERRIDE_LEVELS): number {
+  checkOverrideLevels(overrideLevels);
+  const extra = (...names: string[]) => names.reduce((sum, name) => sum + (overridden.has(name) ? overrideLevels : 0), 0);
   let deepest = 0;
-  const pending: [Node, number, boolean][] = [[document, 0, false]];
+  // A node, the levels above it, whether it is a paragraph in a tight list,
+  // and whether it is the first paragraph of a task item.
+  const pending: [Node | null, number, boolean, boolean][] = [[document, 0, false, false]];
   while (pending.length > 0) {
-    const [node, above, tight] = pending.pop() as [Node, number, boolean];
-    const push = (child: Node, levels: number, childTight = false) => pending.push([child, above + levels, childTight]);
+    const [node, above, tight, task] = pending.pop() as [Node | null, number, boolean, boolean];
+    const push = (child: Node | null, levels: number, childTight = false, childTask = false) => pending.push([child, above + levels, childTight, childTask]);
     let own = 0;
-    switch (node.type) {
+    switch (node?.type) {
+      case undefined:
+        // An element without content of its own, such as an empty cell.
+        break;
       case "document":
         own = 1 + extra("document");
         for (const child of node.children) push(child, own);
@@ -229,10 +252,15 @@ export function renderDepth(document: Document, overridden: ReadonlySet<string>)
         for (const property of data) push(property.value, own + 2 + extra("properties", "property"));
         const table = node.properties.find((property) => property.name === "table")?.value;
         const layout = node.properties.find((property) => property.name === "layout")?.value;
+        // A table: <table>, <thead> or <tbody>, <tr>, then <th> or <td>.
+        if (table?.type === "schema") push(null, own + 4 + extra("table", "field-declaration"));
         for (const child of node.children) {
           if (child.type !== "section") push(child, own);
-          else if (table?.type === "schema") for (const field of child.fields ?? []) push(field.value, own + 4 + extra("table", "table-row", "table-cell", "field"));
-          else push(child, own + (layout?.type === "layout" ? 1 + extra("layout") : 0));
+          else if (table?.type === "schema") {
+            const cell = own + 4 + extra("table", "table-row", "table-cell");
+            push(null, cell);
+            for (const field of child.fields ?? []) push(field.value, cell + extra("field"));
+          } else push(child, own + (layout?.type === "layout" ? 1 + extra("layout") : 0));
         }
         break;
       }
@@ -243,6 +271,7 @@ export function renderDepth(document: Document, overridden: ReadonlySet<string>)
         break;
       case "paragraph":
         own = (tight ? 0 : 1) + extra("paragraph");
+        if (task) push(null, own + 1 + extra("task"));
         for (const child of node.children) push(child, own);
         break;
       case "block-quote":
@@ -251,7 +280,11 @@ export function renderDepth(document: Document, overridden: ReadonlySet<string>)
         break;
       case "list":
         own = 2 + extra("list", "list-item");
-        for (const item of node.children) for (const child of item.children) push(child, own, node.tight);
+        for (const item of node.children) {
+          const first = item.checked === null ? -1 : taskParagraph(item.children);
+          item.children.forEach((child, index) => push(child, own, node.tight, index === first));
+          if (item.children.length === 0) push(null, own);
+        }
         break;
       case "italic":
       case "bold":
@@ -270,7 +303,7 @@ export function renderDepth(document: Document, overridden: ReadonlySet<string>)
         own = 1 + extra(node.type);
         break;
       default:
-        own = extra(node.type);
+        own = node === null ? 0 : extra(node.type);
     }
     deepest = Math.max(deepest, above + own);
   }

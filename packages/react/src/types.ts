@@ -118,4 +118,13 @@ export interface TypemarkProps<C extends Overrides = Overrides> {
    * the core rejected without `href` or `src`.
    */
   renderInvalid?: boolean;
+  /**
+   * How many levels of nesting each overridden component may add around
+   * what it renders, at most: a positive integer, OVERRIDE_LEVELS (4) by
+   * default. The depth limit counts this many for every overridden node;
+   * overrides that add more than they declare are outside the guarantee
+   * that nothing is lost. Anything but a positive integer throws a
+   * TypeError.
+   */
+  overrideLevels?: number;
 }

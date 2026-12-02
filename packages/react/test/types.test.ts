@@ -84,6 +84,7 @@ const invalid: [string, string, RegExp][] = [
   ["an override for the wrong node", `const Bold = (props: { node: { type: "text"; value: string } }) => props.node.value;\nexport const x = <Typemark typemark={tree} components={{ bold: Bold }} />;`, /bold|Bold/],
   ["a prop that the component is not given", `const Text = (props: { node: ComponentProps["text"]["node"]; children: ReactNode }) => props.children;\nexport const x = <Typemark typemark={tree} components={{ text: Text }} />;`, /children/],
   ["a missing tree", `export const x = <Typemark components={{}} />;`, /typemark/],
+  ["an overrideLevels that is not a number", `export const x = <Typemark typemark={tree} overrideLevels="3" />;`, /overrideLevels/],
 ];
 
 for (const [what, source, mention] of invalid) {

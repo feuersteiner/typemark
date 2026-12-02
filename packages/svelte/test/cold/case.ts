@@ -1,34 +1,16 @@
 // One cold render, in a fresh process:
-//   node --import ./test/register.ts --conditions=development [--conditions=browser] test/cold/case.ts <cases.json> <index>
+//   node --import ./test/register.ts [--conditions=development] [--conditions=browser] test/cold/case.ts <cases.json> <index>
 // Renders one document once, in one way, with one set of overrides, and
 // prints the outcome as a JSON line. A fresh process is the case that needs
 // the most stack: nothing is compiled yet, so every frame is the
-// interpreter's, as on a page load or a server's first request. The
-// components are compiled in development mode (see register.ts), which
-// takes more stack than production.
+// interpreter's, as on a page load or a server's first request. The parent
+// runs development cases with the development condition, which compiles
+// the components in development mode (see register.ts).
 
 import { readFileSync, writeFileSync, writeSync } from "node:fs";
 import { format } from "node:util";
 
-export type Path = "server" | "client" | "hydrate";
-export type Mode = "wrap" | "direct";
-
-export interface ColdCase {
-  readonly document: string;
-  readonly path: Path;
-  /** The overridden components, and how each override renders. */
-  readonly overrides: readonly string[];
-  readonly mode: Mode;
-  /** For "hydrate": the file holding the server HTML to hydrate. */
-  readonly server?: string;
-}
-
-export interface ColdResult {
-  readonly status: "ok" | "depth-error" | "wrong" | "crash";
-  readonly detail: string;
-  /** For a server case that rendered: the file holding its HTML, for the hydrate case. */
-  readonly html?: string;
-}
+import type { ColdCase, ColdResult, Shape } from "./shapes.ts";
 
 function finish(result: ColdResult): never {
   // Written synchronously: process.exit does not wait for a pending write to a pipe.
@@ -55,25 +37,22 @@ try {
   const { Typemark, defaultComponents } = await import("@typemark/svelte");
   const { compareHtml, compareNodes } = await import("../html-compare.ts");
   const { svelte } = await import("../svelte-style.ts");
-  const { default: Wrap } = await import("../components/Wrap.svelte");
-  const { default: Self } = await import("../components/Self.svelte");
   type AnyComponent = (internals: unknown, props: Record<string, unknown>) => unknown;
+  const files: Record<Shape, string> = { self: "Self", wrap: "Wrap", element: "Element", if: "If", each: "Each", snippet: "Snippet", boundary: "Boundary", heavy: "Heavy" };
+  const Kind = (await import(`../components/${files[spec.shape]}.svelte`)).default as AnyComponent;
   const defaults = defaultComponents as unknown as Record<string, AnyComponent>;
   const components = Object.fromEntries(
     spec.overrides.map((name) => {
       const component = defaults[name];
-      const override: AnyComponent =
-        spec.mode === "wrap"
-          ? (internals, props) => (Wrap as unknown as AnyComponent)(internals, { component, props })
-          : (internals, props) => (Self as unknown as AnyComponent)(internals, { name, component, props });
+      const override: AnyComponent = (internals, props) => Kind(internals, { name, component, props });
       return [name, override];
     }),
   );
-  const props = { typemark: document.typemark as never, components: components as never };
+  const props = { typemark: document.typemark as never, components: components as never, ...(spec.levels === undefined ? {} : { overrideLevels: spec.levels }) };
   if (!client) {
     const { render } = await import("svelte/server");
     const html = render(Typemark, { props }).body;
-    compareHtml(html, document.expected, svelte, spec.document);
+    compareHtml(html.replace(/<\/?typemark-override>/g, ""), document.expected, svelte, spec.document);
     const output = `${file}-${index}.html`;
     writeFileSync(output, html);
     result = { status: "ok", detail: "", html: output };
@@ -87,6 +66,7 @@ try {
       hydrate(Typemark, { target, props });
     }
     flushSync();
+    for (const wrapper of Array.from(target.querySelectorAll("typemark-override"))) wrapper.replaceWith(...Array.from(wrapper.childNodes));
     compareNodes(target.childNodes, document.expected, spec.document);
     const reported = messages.filter((message) => !message.includes("TypemarkDepthError"));
     result = reported.length > 0 ? { status: "wrong", detail: reported.join("\n").slice(0, 300) } : { status: "ok", detail: "" };

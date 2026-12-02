@@ -51,3 +51,16 @@ test("every element rendered has a typemark class and no inline style", () => {
     }
   }
 });
+
+test("the Typemark component calls no hooks: it runs as a plain function, outside a React render", () => {
+  for (const fixture of validFixtures) assert.ok(Array.isArray(Typemark({ typemark: fixture.typemark })), fixture.name);
+});
+
+test("overrideLevels must be a positive integer", () => {
+  const fixture = validFixtures[0];
+  assert.ok(fixture);
+  for (const overrideLevels of [0, -1, 2.5, Number.NaN]) {
+    assert.throws(() => renderToStaticMarkup(createElement(Typemark, { typemark: fixture.typemark, overrideLevels })), TypeError, String(overrideLevels));
+  }
+  assert.equal(renderToStaticMarkup(createElement(Typemark, { typemark: fixture.typemark, overrideLevels: 9 })), renderToStaticMarkup(createElement(Typemark, { typemark: fixture.typemark })));
+});

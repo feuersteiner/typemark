@@ -7,17 +7,20 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import type { Typemark as Tree } from "typemark";
-import type { ColdCase, ColdResult, Path } from "./case.ts";
+import type { ColdCase, ColdResult, Path } from "./shapes.ts";
 
-export type { ColdCase, ColdResult, Mode, Path } from "./case.ts";
+export type { ColdCase, ColdResult, Path, Shape } from "./shapes.ts";
+export { SHAPE_LEVELS } from "./shapes.ts";
 
 const script = fileURLToPath(new URL("case.ts", import.meta.url));
 const packageDir = fileURLToPath(new URL("../../", import.meta.url));
 const scratch = fileURLToPath(new URL("../../build/cold/", import.meta.url));
 
-function run(file: string, index: number, path: Path): Promise<ColdResult> {
+function run(file: string, index: number, spec: ColdCase | undefined): Promise<ColdResult> {
+  const path: Path = spec?.path ?? "server";
+  const development = spec?.env !== "production";
   return new Promise((resolve) => {
-    const conditions = path === "server" ? ["--conditions=development"] : ["--conditions=development", "--conditions=browser"];
+    const conditions = [...(development ? ["--conditions=development"] : []), ...(path === "server" ? [] : ["--conditions=browser"])];
     const child = spawn(process.execPath, ["--import", "./test/register.ts", ...conditions, script, file, String(index)], { cwd: packageDir, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     let err = "";
@@ -42,7 +45,7 @@ async function pool(file: string, cases: readonly ColdCase[]): Promise<ColdResul
     while (next < count) {
       const index = next;
       next += 1;
-      results[index] = await run(file, index, cases[index]?.path ?? "server");
+      results[index] = await run(file, index, cases[index]);
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - 1) }, worker));

@@ -3,10 +3,10 @@
 // default rendering of its children. It writes the newlines of spec 17.2
 // between elements itself, so the components only write elements.
 
-import { cloneElement, createElement, isValidElement, useSyncExternalStore, type Attributes, type ComponentType, type Key, type ReactNode } from "react";
+import { cloneElement, createElement, isValidElement, type Attributes, type ComponentType, type Key, type ReactNode } from "react";
 import type * as T from "typemark";
 import { defaultComponents } from "./defaults.js";
-import { hasErrors, isRejected, isStructural, Lines, NEWLINE, rejectedDestinations, renderDepth, taskParagraph, TypemarkDepthError } from "./mapping.js";
+import { checkOverrideLevels, hasErrors, isRejected, isStructural, Lines, NEWLINE, OVERRIDE_LEVELS, rejectedDestinations, renderDepth, taskParagraph, TypemarkDepthError } from "./mapping.js";
 import type { ComponentName, ComponentProps, Overrides, TypemarkProps } from "./types.js";
 
 interface Context {
@@ -224,37 +224,37 @@ function tableElement(context: Context, node: T.Section, schema: T.Schema, rows:
 }
 
 /**
- * The deepest nesting (renderDepth, with OVERRIDE_LEVELS for each override)
- * that React's server renderer builds: it recurses once per element and
- * component, and when it runs out of stack it retries the rest in a new task
- * whose output, with React 19.3, loses elements without an error. With the
- * default stack of Node.js 22, in a fresh process (the most stack each level
- * takes) and React's development build, a chain of block quotes first lost
- * elements at a depth of 214, and an overridden level took at most 2.5
- * levels of stack where renderDepth counts 3; the cold tests render at this
- * limit and past it. The deepest document the core produces measures 141
- * without overrides.
+ * The deepest nesting (renderDepth, with overrideLevels for each overridden
+ * node) that the renderer builds. React's server renderer recurses once
+ * per element and per component; when it runs out of stack it retries the
+ * rest in a new task whose output, with React 19.3, loses elements without
+ * an error. Measured with the default stack of Node.js 22, in fresh
+ * processes (the most stack each level takes) and React's development
+ * build, a chain of block quotes first lost elements at a depth of 210 with
+ * renderToReadableStream and 214 with renderToStaticMarkup and
+ * renderToString, and every kind of level an override can add (an element,
+ * a fragment, a component, a context provider, memo, forwardRef, Suspense)
+ * cost at most 0.92 of a block quote level (memo; the others at most
+ * 0.81). The limit keeps 50 levels below
+ * the first loss. The deepest document the core produces measures 141
+ * without overrides. The limit applies to every way of rendering, client
+ * rendering included, so that the server and the client agree.
  */
-export const SERVER_DEPTH_LIMIT = 205;
-
-const subscribe = () => () => {};
-const onClient = () => false;
-const onServer = () => true;
+export const DEPTH_LIMIT = 160;
 
 /**
  * Renders a `Typemark` object: the HTML of spec section 17 as React
  * elements, with any component replaced by `components`. A document with
- * errors renders nothing unless `renderInvalid` is set.
+ * errors renders nothing unless `renderInvalid` is set. A document deeper
+ * than DEPTH_LIMIT throws a TypemarkDepthError instead. It calls no hooks.
  */
-export function Typemark<C extends Overrides = Overrides>({ typemark, components, renderInvalid = false }: TypemarkProps<C>): ReactNode {
-  const server = useSyncExternalStore(subscribe, onClient, onServer);
+export function Typemark<C extends Overrides = Overrides>({ typemark, components, renderInvalid = false, overrideLevels = OVERRIDE_LEVELS }: TypemarkProps<C>): ReactNode {
+  checkOverrideLevels(overrideLevels);
   if (!renderInvalid && hasErrors(typemark)) return null;
   const overrides: Overrides = components ?? {};
-  if (server) {
-    const overridden = new Set(Object.entries(overrides).flatMap(([name, component]) => (component === undefined || component === defaultComponents[name as ComponentName] ? [] : [name])));
-    const depth = renderDepth(typemark.document, overridden);
-    if (depth > SERVER_DEPTH_LIMIT) throw new TypemarkDepthError(depth, SERVER_DEPTH_LIMIT, "React server rendering");
-  }
+  const overridden = new Set(Object.entries(overrides).flatMap(([name, component]) => (component === undefined || component === defaultComponents[name as ComponentName] ? [] : [name])));
+  const depth = renderDepth(typemark.document, overridden, overrideLevels);
+  if (depth > DEPTH_LIMIT) throw new TypemarkDepthError(depth, DEPTH_LIMIT, "React rendering");
   const context: Context = { components: overrides, rejected: rejectedDestinations(typemark) };
   const document = typemark.document;
   const lines = new Lines<ReactNode>(true);

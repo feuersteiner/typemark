@@ -17,12 +17,12 @@
   import { defaultComponents } from "./defaults.js";
   import { fillDocument } from "./dom.js";
   import { CLIENT_DEPTH_LIMIT, DIRECT_DEPTH_LIMIT, SERVER_DEPTH_LIMIT } from "./limits.js";
-  import { hasErrors, NEWLINE, rejectedDestinations, renderDepth, TypemarkDepthError } from "./mapping.js";
+  import { checkOverrideLevels, hasErrors, NEWLINE, OVERRIDE_LEVELS, rejectedDestinations, renderDepth, TypemarkDepthError } from "./mapping.js";
   import { BROWSER } from "#environment";
   import RenderBlocks from "./render/RenderBlocks.svelte";
   import type { ComponentName, Overrides, TypemarkProps } from "./types.js";
 
-  let { typemark, components, renderInvalid = false }: TypemarkProps<C> = $props();
+  let { typemark, components, renderInvalid = false, overrideLevels = OVERRIDE_LEVELS }: TypemarkProps<C> = $props();
 
   const rejected = $derived(rejectedDestinations(typemark));
   const context = {
@@ -39,9 +39,10 @@
 
   /** How the document is rendered: with the components, or straight into the DOM. */
   const mode = $derived.by((): "components" | "direct" => {
+    checkOverrideLevels(overrideLevels);
     if (!rendered) return "components";
     const overridden = new Set(Object.entries(context.components).flatMap(([name, component]) => (component === undefined || component === defaultComponents[name as ComponentName] ? [] : [name])));
-    const depth = renderDepth(typemark.document, overridden);
+    const depth = renderDepth(typemark.document, overridden, overrideLevels);
     if (!BROWSER) {
       if (depth > SERVER_DEPTH_LIMIT) throw new TypemarkDepthError(depth, SERVER_DEPTH_LIMIT, "Svelte server rendering");
       return "components";
