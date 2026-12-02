@@ -37,6 +37,9 @@ test("the JSON tree of every fixture matches through the API", (t) => {
     if (isValid(typemark) !== (fixture.expectedHtml !== null)) {
       failed.push(`${fixture.name}: isValid is ${isValid(typemark)}`);
     }
+    // The core's own validity: it gives HTML exactly for valid documents.
+    const page = fixture.fileSystem ? htmlFile(fixture.input) : html(readFileSync(fixture.input));
+    if (isValid(typemark) !== (page !== null)) failed.push(`${fixture.name}: isValid disagrees with the core`);
   }
   finish(t, "JSON through the API", all.length, failed);
 });

@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 use typemark::{Range, Severity};
 
-use crate::actions;
+use crate::actions::{self, QUICK_FIXES};
 use crate::completion;
 use crate::document::{range_json, read_position, read_range, Document};
 use crate::position::{Encoding, Lines, Position};
@@ -541,21 +541,22 @@ impl Server {
         }
         let view = document.view(self.client.encoding);
         let mut actions = Vec::new();
-        let mut verified = 0;
+        let mut attempts = 0;
         for c in self.diagnostics(document) {
-            if c.start > end || start > c.end {
+            if c.start > end || start > c.end || !QUICK_FIXES.contains(&c.diagnostic.code) {
                 continue;
             }
-            // Each fix is checked by parsing the fixed text, so the number
-            // checked per request is capped to keep a request linear in the
-            // document's size.
-            if verified == MAX_VERIFIED_FIXES {
+            // Finding a fix and checking it each take time linear in the
+            // document's size, so at most MAX_VERIFIED_FIXES diagnostics with
+            // a fixable code are tried per request, whether or not a fix is
+            // found for them; the request stays linear in the document.
+            if attempts == MAX_VERIFIED_FIXES {
                 break;
             }
+            attempts += 1;
             let Some(fix) = actions::candidate(document, c.diagnostic) else {
                 continue;
             };
-            verified += 1;
             if !actions::verified(document, c.diagnostic, &fix) {
                 continue;
             }
@@ -573,9 +574,10 @@ impl Server {
     }
 }
 
-/// The most quick fixes checked for one `textDocument/codeAction` request.
-/// Editors ask for the diagnostics at the cursor or selection, which are
-/// far fewer; past the cap, a request offers no more fixes.
+/// The most diagnostics with a fixable code tried for one
+/// `textDocument/codeAction` request. Editors ask for the diagnostics at the
+/// cursor or selection, which are far fewer; past the cap, a request offers
+/// no more fixes.
 pub(crate) const MAX_VERIFIED_FIXES: usize = 16;
 
 /// A diagnostic with its protocol form and range.
@@ -621,6 +623,40 @@ mod tests {
             m["id"] = json!(id);
         }
         m.to_string().into_bytes()
+    }
+
+    /// A whole-document request over many diagnostics with a fixable code
+    /// but no fix tries only a bounded number of them.
+    #[test]
+    fn code_actions_try_a_bounded_number_of_fixes() {
+        let mut server = Server::default();
+        let init = json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "capabilities": { "textDocument": { "codeAction": { "codeActionLiteralSupport": {} } } }
+        } });
+        server.handle(init.to_string().as_bytes());
+        // Property lines without a colon: `invalid-property`, a fixable code,
+        // with no fix.
+        let mut text = String::from("# Doc\n");
+        for i in 0..2000 {
+            text.push_str(&format!("@p{i}\n"));
+        }
+        let open = json!({ "jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+            "textDocument": { "uri": "untitled:n", "languageId": "typemark", "version": 1, "text": text }
+        } });
+        server.handle(open.to_string().as_bytes());
+        assert_eq!(
+            server.documents["untitled:n"].parsed.diagnostics.len(),
+            2000
+        );
+        actions::CANDIDATES.with(|n| n.set(0));
+        let request = json!({ "jsonrpc": "2.0", "id": 2, "method": "textDocument/codeAction", "params": {
+            "textDocument": { "uri": "untitled:n" },
+            "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 3000, "character": 0 } },
+            "context": { "diagnostics": [] }
+        } });
+        let outcome = server.handle(request.to_string().as_bytes());
+        assert_eq!(outcome.messages[0]["result"], json!([]));
+        assert_eq!(actions::CANDIDATES.with(|n| n.get()), MAX_VERIFIED_FIXES);
     }
 
     #[test]

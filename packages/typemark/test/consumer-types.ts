@@ -3,7 +3,7 @@
 // compile if the declared types are wrong in a way a consumer would notice.
 // It imports the package by name, as a consumer does.
 
-import { html, htmlFile, isValid, parse, parseFile, RootError } from "typemark";
+import { html, htmlFile, isValid, parse, parseFile, RootError, TypemarkError } from "typemark";
 import type * as tm from "typemark";
 
 /** Whether two types are identical. */
@@ -17,13 +17,18 @@ type IsAny<T> = 0 extends 1 & T ? true : false;
 // The functions.
 export type Functions = [
   Expect<Equal<typeof parse, (source: tm.Source) => tm.Typemark>>,
-  Expect<Equal<typeof parseFile, (file: string | URL, options?: tm.FileOptions) => tm.Typemark>>,
+  Expect<Equal<typeof parseFile, (file: string | tm.FileUrl, options?: tm.FileOptions) => tm.Typemark>>,
   Expect<Equal<typeof html, (source: tm.Source) => string | null>>,
-  Expect<Equal<typeof htmlFile, (file: string | URL, options?: tm.FileOptions) => string | null>>,
+  Expect<Equal<typeof htmlFile, (file: string | tm.FileUrl, options?: tm.FileOptions) => string | null>>,
   Expect<Equal<typeof isValid, (typemark: tm.Typemark) => boolean>>,
   Expect<Equal<tm.Source, string | Uint8Array>>,
-  Expect<Equal<tm.FileOptions, { readonly root?: string | URL }>>,
+  Expect<Equal<tm.FileOptions, { readonly root?: string | tm.FileUrl }>>,
+  // A URL object is a FileUrl.
+  Expect<Assignable<URL, tm.FileUrl>>,
   Expect<Assignable<RootError, Error>>,
+  Expect<Assignable<TypemarkError, Error>>,
+  Expect<Equal<TypemarkError["reason"], tm.TypemarkErrorReason>>,
+  Expect<Equal<tm.TypemarkErrorReason, "input-too-large" | "core-failed" | "output-too-large">>,
 ];
 
 // The output object is the JSON tree and the diagnostics, nothing else.

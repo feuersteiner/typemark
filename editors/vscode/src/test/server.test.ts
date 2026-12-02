@@ -8,6 +8,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -142,4 +143,38 @@ test("the server starts as the extension starts it and answers", async () => {
   await connection.sendNotification("exit");
   assert.equal(await exited, 0);
   connection.dispose();
+});
+
+test("the default server path `typemark` is looked up on PATH", async () => {
+  // A directory whose only `typemark` is the built binary, as all of PATH.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "typemark-path-"));
+  try {
+    const name = process.platform === "win32" ? "typemark.exe" : "typemark";
+    fs.copyFileSync(serverPath(), path.join(dir, name));
+    fs.chmodSync(path.join(dir, name), 0o755);
+    const command = serverCommand(undefined);
+    assert.equal(command.command, "typemark");
+    const child = spawn(command.command, processArguments(command), {
+      stdio: ["pipe", "pipe", "inherit"],
+      env: { ...process.env, PATH: dir },
+    });
+    const exited = new Promise<number | null>((resolve) => child.on("exit", resolve));
+    const connection = createMessageConnection(
+      new StreamMessageReader(child.stdout),
+      new StreamMessageWriter(child.stdin),
+    );
+    connection.listen();
+    const result: { serverInfo: { name: string } } = await connection.sendRequest("initialize", {
+      processId: process.pid,
+      rootUri: null,
+      capabilities: {},
+    });
+    assert.equal(result.serverInfo.name, "typemark");
+    await connection.sendRequest("shutdown");
+    await connection.sendNotification("exit");
+    assert.equal(await exited, 0);
+    connection.dispose();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

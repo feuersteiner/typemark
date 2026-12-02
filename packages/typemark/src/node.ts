@@ -1,15 +1,23 @@
 // The `typemark` package on Node.js. Every function is synchronous: the
-// WebAssembly core is loaded when the package is imported, and it checks
+// WebAssembly core is compiled when the package is imported, and it checks
 // references through synchronous file system calls while it parses.
 
-import { isValid, RootError, type FileOptions, type Source } from "./common.js";
+import {
+  isValid,
+  RootError,
+  TypemarkError,
+  type FileOptions,
+  type FileUrl,
+  type Source,
+  type TypemarkErrorReason,
+} from "./common.js";
 import { core, readFile } from "./node-core.js";
-import { htmlWith, parseWith, tree } from "./run.js";
+import { bytes, htmlOf, treeOf } from "./run.js";
 import type { Typemark } from "./tree.js";
 
 export type * from "./tree.js";
-export { isValid, RootError };
-export type { FileOptions, Source };
+export { isValid, RootError, TypemarkError };
+export type { FileOptions, FileUrl, Source, TypemarkErrorReason };
 
 /**
  * Parses a document held in memory and returns its JSON tree and
@@ -18,9 +26,12 @@ export type { FileOptions, Source };
  * There is no file system and no source path, so relative references are
  * checked for syntax only and a `reference-check-incomplete` warning appears
  * if any were skipped (REF-4). Use {@link parseFile} to check them.
+ *
+ * @throws a {@link TypemarkError} when the document is too large for the
+ * WebAssembly core or its result too large for a JavaScript string.
  */
 export function parse(source: Source): Typemark {
-  return parseWith(core, source);
+  return treeOf(core, bytes(source), null);
 }
 
 /**
@@ -28,21 +39,23 @@ export function parse(source: Source): Typemark {
  * files under its root: the directory that contains the file, or
  * `options.root` (REF-3), as the `typemark` command does.
  *
- * @throws a Node.js file system error when the file cannot be read, and a
- * {@link RootError} when the root cannot be read or does not contain the file.
+ * @throws a Node.js file system error when the file cannot be read, a
+ * {@link RootError} when the root cannot be read or does not contain the
+ * file, and a {@link TypemarkError} as {@link parse} does.
  */
-export function parseFile(file: string | URL, options?: FileOptions): Typemark {
+export function parseFile(file: string | FileUrl, options?: FileOptions): Typemark {
   const { source, files } = readFile(file, options);
-  return tree(core.run(source, files).json);
+  return treeOf(core, source, files);
 }
 
 /**
  * The HTML of a document held in memory (spec section 17), produced by the
  * core, or `null` when the document has an error: invalid documents have no
- * HTML. References are not checked against files, as with {@link parse}.
+ * HTML. References are not checked against files, as with {@link parse},
+ * which throws the same errors.
  */
 export function html(source: Source): string | null {
-  return htmlWith(core, source);
+  return htmlOf(core, bytes(source), null);
 }
 
 /**
@@ -50,7 +63,7 @@ export function html(source: Source): string | null {
  * `null` when the document has an error. References are checked as with
  * {@link parseFile}, which throws the same errors.
  */
-export function htmlFile(file: string | URL, options?: FileOptions): string | null {
+export function htmlFile(file: string | FileUrl, options?: FileOptions): string | null {
   const { source, files } = readFile(file, options);
-  return core.run(source, files).html;
+  return htmlOf(core, source, files);
 }

@@ -43,16 +43,6 @@
           "default": "typemark",
           "scope": "machine-overridable",
           "description": "The typemark command that runs the language server as `typemark lsp`. A bare name is looked up on PATH."
-        },
-        "typemark.trace.server": {
-          "type": "string",
-          "enum": [
-            "off",
-            "messages",
-            "verbose"
-          ],
-          "default": "off",
-          "description": "Traces the communication between VS Code and the language server in the Typemark output channel."
         }
       }
     }

@@ -36,10 +36,33 @@ const compilerOptions: ts.CompilerOptions = {
   target: ts.ScriptTarget.ES2022,
   module: ts.ModuleKind.NodeNext,
   moduleResolution: ts.ModuleResolutionKind.NodeNext,
+  // What a consumer may have: the ES2022 library only, no DOM, no Node.js
+  // types. The shipped declarations must compile with that alone.
   lib: ["lib.es2022.d.ts"],
-  types: ["node"],
+  types: [],
   skipLibCheck: false,
 };
+
+test("the shipped declarations compile with only the ES2022 library", () => {
+  const dir = path.join(packageDir, "build", "consumer");
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, "consumer.ts");
+  writeFileSync(
+    file,
+    `import * as node from "../../dist/node.js";
+import * as browser from "../../dist/browser.js";
+export const fromNode: node.Typemark = node.parse("# T\\n");
+export const fromBrowser: browser.Typemark | null = browser.html("# T\\n") === null ? null : browser.parse("# T\\n");
+export const root: node.FileOptions = { root: { href: "file:///notes/", protocol: "file:" } };
+export const reason: node.TypemarkErrorReason = new node.TypemarkError("core-failed", "x").reason;
+`,
+  );
+  const program = ts.createProgram([file], compilerOptions);
+  const problems = ts.getPreEmitDiagnostics(program).map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
+  assert.deepEqual(problems, []);
+  assert.deepEqual(program.getCompilerOptions().types, [], "no ambient types");
+});
 
 test("src/tree.ts is what the generator makes from the spec", () => {
   const result = spawnSync(process.execPath, [path.join(packageDir, "scripts", "generate-types.mjs"), "--check"], {

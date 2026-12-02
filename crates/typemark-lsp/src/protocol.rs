@@ -150,7 +150,12 @@ pub(crate) fn classify(content: &[u8]) -> Incoming {
         };
     };
     let id = object.remove("id");
-    let valid_id = matches!(&id, Some(Value::Number(_) | Value::String(_)));
+    // The protocol's ids are integers or strings.
+    let valid_id = match &id {
+        Some(Value::Number(n)) => n.is_i64() || n.is_u64(),
+        Some(Value::String(_)) => true,
+        _ => false,
+    };
     let params = object.remove("params").unwrap_or(Value::Null);
     let invalid = |id: Option<Value>, message: &str| Incoming::Invalid {
         id: id.filter(|_| valid_id).unwrap_or(Value::Null),
@@ -228,6 +233,10 @@ mod tests {
         }
         let long = vec![b'a'; 10_000];
         assert!(read(&mut &long[..]).is_err());
+        // Content longer than 256 MiB is a framing error.
+        let too_long = format!("Content-Length: {}\r\n\r\n", 256 * 1024 * 1024 + 1);
+        let error = read(&mut too_long.as_bytes()).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
         // A large claimed length with a short body ends at the input's end.
         let claimed = b"Content-Length: 200000000\r\n\r\n{}";
         let error = read(&mut &claimed[..]).unwrap_err();
@@ -277,6 +286,18 @@ mod tests {
                 message: "\"method\" must be a string".to_string()
             }
         );
+        assert!(matches!(
+            classify(br#"{"jsonrpc":"2.0","id":1.5,"method":"x"}"#),
+            Incoming::Invalid {
+                id: Value::Null,
+                code: INVALID_REQUEST,
+                ..
+            }
+        ));
+        assert!(matches!(
+            classify(br#"{"jsonrpc":"2.0","id":-3,"method":"x"}"#),
+            Incoming::Request { .. }
+        ));
         assert!(matches!(
             classify(br#"{"jsonrpc":"2.0","id":{},"method":"x"}"#),
             Incoming::Invalid {

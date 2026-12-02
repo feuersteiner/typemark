@@ -1,71 +1,43 @@
 // The Typemark extension: a language client for `typemark lsp`. All
 // diagnostics, completion and quick fixes come from the server; the
-// extension knows no Typemark syntax.
+// extension knows no Typemark syntax. The start and restart logic is in
+// `controller.ts`; this file only connects it to VS Code.
 
 import * as vscode from "vscode";
-import {
-  LanguageClient,
-  LanguageClientOptions,
-  ServerOptions,
-  TransportKind,
-} from "vscode-languageclient/node";
+import { LanguageClient, TransportKind } from "vscode-languageclient/node";
 
-import { LANGUAGE_ID, serverCommand } from "./launch";
+import { activate as activateController, Client, Disposable } from "./controller";
+import { LANGUAGE_ID, ServerCommand } from "./launch";
 
-let client: LanguageClient | undefined;
+let running: Disposable | undefined;
 
-function createClient(): LanguageClient {
-  const configured = vscode.workspace
-    .getConfiguration("typemark")
-    .get<string>("server.path");
-  const server = serverOptions(configured);
-  const clientOptions: LanguageClientOptions = {
-    documentSelector: [
-      { scheme: "file", language: LANGUAGE_ID },
-      { scheme: "untitled", language: LANGUAGE_ID },
-    ],
-  };
-  return new LanguageClient("typemark", "Typemark", server, clientOptions);
-}
-
-function serverOptions(configured: string | undefined): ServerOptions {
-  const { command, args } = serverCommand(configured);
-  return { command, args, transport: TransportKind.stdio };
-}
-
-async function start(): Promise<void> {
-  client = createClient();
-  try {
-    await client.start();
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    void vscode.window.showErrorMessage(
-      `Typemark: cannot start the language server (${message}). ` +
-        "Install the typemark command or set typemark.server.path.",
-    );
-  }
-}
-
-async function stop(): Promise<void> {
-  const running = client;
-  client = undefined;
-  if (running) {
-    await running.stop();
-  }
+function createClient(command: ServerCommand): Client {
+  return new LanguageClient(
+    "typemark",
+    "Typemark",
+    { command: command.command, args: command.args, transport: TransportKind.stdio },
+    {
+      documentSelector: [
+        { scheme: "file", language: LANGUAGE_ID },
+        { scheme: "untitled", language: LANGUAGE_ID },
+      ],
+    },
+  );
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  context.subscriptions.push(
-    vscode.workspace.onDidChangeConfiguration(async (event) => {
-      if (event.affectsConfiguration("typemark.server.path")) {
-        await stop();
-        await start();
-      }
-    }),
-  );
-  await start();
+  const activated = await activateController({
+    serverPath: () => vscode.workspace.getConfiguration("typemark").get<string>("server.path"),
+    createClient,
+    showError: (message) => void vscode.window.showErrorMessage(message),
+    onDidChangeConfiguration: (listener) => vscode.workspace.onDidChangeConfiguration(listener),
+  });
+  running = activated;
+  context.subscriptions.push(activated);
 }
 
-export function deactivate(): Promise<void> {
-  return stop();
+export async function deactivate(): Promise<void> {
+  const activated = running;
+  running = undefined;
+  await activated?.dispose();
 }
