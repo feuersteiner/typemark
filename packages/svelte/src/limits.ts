@@ -20,4 +20,4 @@ export const CLIENT_DEPTH_LIMIT = 90;
 export const DIRECT_DEPTH_LIMIT = 400;
 
 /** Server rendering (`svelte/server`): a chain of block quotes first failed at a depth of 601. */
-export const SERVER_DEPTH_LIMIT = 400;
+export const SERVER_DEPTH_LIMIT = 450;
