@@ -113,6 +113,8 @@ fn candidate(document: &Document, d: &Diagnostic) -> Option<Fix> {
         }
         Code::MissingTitleField => insert(r.start, "title(text) ", "Declare `title(text)`"),
         Code::InvalidTitleField => {
+            // Only `?` and the field type decide this check (SCH-3), so the
+            // edit removes the `?` and replaces the type; rules stay.
             let (start, decl) = declaration_at(document, r)?;
             decl.open?;
             let field_type = decl.identifiers.first()?;
@@ -123,12 +125,14 @@ fn candidate(document: &Document, d: &Diagnostic) -> Option<Fix> {
             )
         }
         Code::InvalidDescField => {
+            // Only the field type decides this check (SCH-4); `?` and any
+            // rules stay as written.
             let (start, decl) = declaration_at(document, r)?;
-            let (open, close) = (decl.open?, decl.close?);
+            let field_type = decl.identifiers.first()?;
             replace(
-                Range::new(open + start, close + 1 + start),
-                "(markdown)",
-                "Declare `desc` as `markdown` without rules",
+                Range::new(field_type.start + start, field_type.end + start),
+                "markdown",
+                "Declare `desc` with the field type `markdown`",
             )
         }
         Code::MissingField => {
