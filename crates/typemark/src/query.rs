@@ -458,8 +458,16 @@ mod tests {
         // whitespace that precedes `)`.
         assert_eq!(slot("title( )", 6), None);
         assert_eq!(slot("title( )", 7), None);
-        assert_eq!(slot("title(text )", 11), None);
-        assert_eq!(slot("title(text kebab )", 17), None);
+        assert_eq!(slot("title(text )", 10), None);
+        assert_eq!(slot("title(text kebab )", 16), None);
+        // A rule fits between that whitespace and `)`.
+        assert_eq!(
+            slot("title(text )", 11),
+            Some(SchemaSlot::Rule {
+                declaration: 0,
+                range: Range::new(11, 11)
+            })
+        );
         // Before identifiers that become rules, the field type still fits.
         assert_eq!(
             slot("title( kebab)", 6),
