@@ -5,10 +5,10 @@
 // register.ts). The tests import the built package, so this compiles the
 // .svelte files that would ship. Compiled files are kept in
 // build/svelte-cache, keyed by their source and options, because the cold
-// tests start many processes.
+// tests start many processes; each is renamed into place once complete.
 
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import type { InitializeHook, LoadHook } from "node:module";
 import { fileURLToPath } from "node:url";
 import { compile, VERSION } from "svelte/compiler";
@@ -35,7 +35,12 @@ export const load: LoadHook = async (url, context, nextLoad) => {
   }
   const { js, warnings } = compile(source, { filename, generate, dev });
   if (warnings.length > 0) throw new Error(`${filename}: ${warnings.map((w) => w.message).join("\n")}`);
+  // Written to a file of its own, then renamed into place, which is atomic:
+  // other processes compiling the same file at the same time never read a
+  // partly written module.
   await mkdir(cache, { recursive: true });
-  await writeFile(cached, js.code);
+  const temporary = new URL(`${key}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`, cache);
+  await writeFile(temporary, js.code);
+  await rename(temporary, cached);
   return { format: "module", source: js.code, shortCircuit: true };
 };
