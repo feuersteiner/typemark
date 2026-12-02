@@ -1,7 +1,8 @@
 //! The `typemark` command: `typemark check`, `typemark json` and
-//! `typemark html` for one Typemark (`.tmd`) document. All parsing and
-//! validation is done by the `typemark` crate; this crate only reads files,
-//! resolves the reference root and writes the results.
+//! `typemark html` for one Typemark (`.tmd`) document, and `typemark lsp`,
+//! the language server. All parsing and validation is done by the
+//! `typemark` crate; this crate only reads files, resolves the reference
+//! root (with the `typemark-lsp` crate's root logic) and writes the results.
 //!
 //! Exit status: 0 when the document is valid, 1 when it has an error, 2 for a
 //! usage or I/O error. See `README.md` for the full interface.
@@ -9,6 +10,7 @@
 #![forbid(unsafe_code)]
 
 mod document;
+mod lsp;
 mod report;
 
 use std::ffi::OsString;
@@ -62,6 +64,11 @@ const COMMANDS: &[Command] = &[
         summary: "Print the HTML of a valid document; print nothing for an invalid one",
         run: document::html,
     },
+    Command {
+        name: "lsp",
+        summary: "Run the language server on standard input and output (see 'typemark lsp --help')",
+        run: lsp::lsp,
+    },
 ];
 
 fn main() -> ExitCode {
@@ -109,7 +116,7 @@ fn run(args: &[OsString]) -> Result<u8, Failure> {
 fn print_help() -> Result<u8, Failure> {
     let mut text = format!(
         "typemark {}\nCheck Typemark (.tmd) documents and write their JSON tree or HTML.\n\n\
-         Usage: typemark <COMMAND> [OPTIONS] <FILE>\n\nCommands:\n",
+         Usage: typemark <COMMAND> [OPTIONS] <FILE>\n       typemark lsp [--stdio]\n\nCommands:\n",
         env!("CARGO_PKG_VERSION")
     );
     let width = COMMANDS.iter().map(|c| c.name.len()).max().unwrap_or(0);
