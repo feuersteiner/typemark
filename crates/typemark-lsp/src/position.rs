@@ -222,6 +222,51 @@ mod tests {
         pub(super) static SCANNED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     }
 
+    /// `Lines` counts columns in three encodings and converts many offsets in
+    /// one pass, which the core's `LineIndex` (UTF-16, one offset at a time)
+    /// does not; in UTF-16 the two agree on every offset and every position
+    /// of every UTF-8 conformance fixture, in both directions.
+    #[test]
+    fn agrees_with_the_core_line_index() {
+        let dir = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../tests/conformance/fixtures"
+        );
+        let mut checked = 0;
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|e| e != "tmd") {
+                continue;
+            }
+            let Ok(text) = String::from_utf8(std::fs::read(&path).unwrap()) else {
+                continue;
+            };
+            let ours = Lines::new(&text, Encoding::Utf16);
+            let core = typemark::LineIndex::new(&text);
+            let offsets: Vec<usize> = (0..=text.len() + 2).collect();
+            let bulk = ours.positions(&offsets);
+            for (&o, p) in offsets.iter().zip(&bulk) {
+                let c = core.position(o);
+                assert_eq!((p.line, p.character), (c.line, c.character), "{path:?} {o}");
+                assert_eq!(ours.position(o), *p, "{path:?} {o}");
+                assert_eq!(ours.offset(*p), core.offset(c), "{path:?} {o}");
+                // Past the end of a line and past the last line, too.
+                let past = typemark::Position {
+                    line: c.line,
+                    character: c.character + 3,
+                };
+                let ours_past = Position {
+                    line: c.line,
+                    character: c.character + 3,
+                };
+                assert_eq!(ours.offset(ours_past), core.offset(past), "{path:?} {o}");
+                checked += 1;
+            }
+            assert_eq!(ours.starts.len(), core.line_count(), "{path:?}");
+        }
+        assert!(checked > 0);
+    }
+
     #[test]
     fn many_positions_scan_the_text_once() {
         // One long line with an offset every few characters, given out of

@@ -125,7 +125,10 @@ fn survives_malformed_messages() {
         (b"{\"jsonrpc\":\"2.0\",\"id\":5}", -32600),
         (b"{\"jsonrpc\":\"2.0\",\"id\":{},\"method\":\"x\"}", -32600),
         // Ids are integers or strings, never fractions.
-        (b"{\"jsonrpc\":\"2.0\",\"id\":1.5,\"method\":\"shutdown\"}", -32600),
+        (
+            b"{\"jsonrpc\":\"2.0\",\"id\":1.5,\"method\":\"shutdown\"}",
+            -32600,
+        ),
         (
             b"{\"jsonrpc\":\"1.0\",\"id\":6,\"method\":\"shutdown\"}",
             -32600,
