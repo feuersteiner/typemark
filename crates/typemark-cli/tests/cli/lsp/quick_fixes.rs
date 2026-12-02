@@ -231,3 +231,29 @@ fn respects_the_requested_kinds() {
     assert_eq!(result, json!([]));
     assert_eq!(server.shutdown(), 0);
 }
+
+#[test]
+fn checks_a_bounded_number_of_fixes_per_request() {
+    // Forty items each missing a number field: forty fixable diagnostics.
+    let mut text = String::from("# Doc\n\n## C\n@items: c\n@c: title(text) n(number)\n");
+    for i in 0..40 {
+        text.push_str(&format!("\n### Item {i}\n"));
+    }
+    let mut server = Server::full(&[]);
+    let before = server.open("untitled:many", &text);
+    assert_eq!(before.len(), 40);
+    let all = server.result(
+        "textDocument/codeAction",
+        json!({
+            "textDocument": { "uri": "untitled:many" },
+            "range": range((0, 0), (200, 0)),
+            "context": { "diagnostics": [] }
+        }),
+    );
+    // Each fix is checked by parsing the fixed text, at most 16 per request.
+    assert_eq!(all.as_array().unwrap().len(), 16);
+    // A request at one diagnostic still gets its fix.
+    let one = actions(&mut server, "untitled:many", &before[39]);
+    assert_eq!(one.len(), 1);
+    assert_eq!(server.shutdown(), 0);
+}

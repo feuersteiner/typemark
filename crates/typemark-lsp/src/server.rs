@@ -7,12 +7,12 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
-use typemark::Severity;
+use typemark::{Range, Severity};
 
 use crate::actions;
 use crate::completion;
 use crate::document::{range_json, read_position, read_range, Document};
-use crate::position::{Encoding, Lines};
+use crate::position::{Encoding, Lines, Position};
 use crate::protocol::{self, Incoming};
 use crate::root;
 use crate::uri;
@@ -131,11 +131,8 @@ impl Server {
                 let result = catch_unwind(AssertUnwindSafe(|| {
                     self.request(&method, &params, &mut outcome.messages)
                 }))
-                .unwrap_or_else(|_| {
-                    Err((
-                        protocol::INTERNAL_ERROR,
-                        format!("internal error handling '{method}'"),
-                    ))
+                .unwrap_or_else(|panic| {
+                    Err((protocol::INTERNAL_ERROR, internal_error(&method, &*panic)))
                 });
                 // The response comes before anything the request produced.
                 let response = match result {
@@ -155,7 +152,7 @@ impl Server {
                 let problem = match handled {
                     Ok(Ok(())) => None,
                     Ok(Err(message)) => Some(message),
-                    Err(_) => Some(format!("internal error handling '{method}'")),
+                    Err(panic) => Some(internal_error(&method, &*panic)),
                 };
                 if let Some(message) = problem {
                     outcome.messages.push(log(&message));
@@ -191,6 +188,8 @@ impl Server {
             }
             (State::Running, "textDocument/completion") => self.completion(params),
             (State::Running, "textDocument/codeAction") => self.code_action(params),
+            #[cfg(test)]
+            (State::Running, tests::PANIC) => panic!("a handler failed"),
             (State::Running, _) => Err((
                 protocol::METHOD_NOT_FOUND,
                 format!("unknown method '{method}'"),
@@ -213,6 +212,8 @@ impl Server {
             "textDocument/didChange" => self.did_change(params, out),
             "textDocument/didClose" => self.did_close(params, out),
             "workspace/didChangeWorkspaceFolders" => self.did_change_folders(params, out),
+            #[cfg(test)]
+            tests::PANIC => panic!("a handler failed"),
             _ => Ok(()),
         }
     }
@@ -280,17 +281,16 @@ impl Server {
     }
 
     /// The reference root of a file: the innermost workspace folder that
-    /// contains it, or its own directory (REF-3).
+    /// contains it, or its own directory (REF-3). Containment is decided by
+    /// the same root logic as `typemark --root`: lexically, then with
+    /// symbolic links resolved.
     fn locate(&self, path: &Path) -> Result<root::Located, root::RootError> {
-        let folder = self
-            .folders
-            .values()
-            .filter(|f| path.starts_with(f))
-            .max_by_key(|f| f.components().count());
-        match folder {
-            Some(folder) => root::locate(path, Some(folder)).or_else(|_| root::locate(path, None)),
-            None => root::locate(path, None),
-        }
+        let mut folders: Vec<&PathBuf> = self.folders.values().collect();
+        folders.sort_by_key(|f| std::cmp::Reverse(f.components().count()));
+        folders
+            .into_iter()
+            .find_map(|folder| root::locate(path, Some(folder)).ok())
+            .map_or_else(|| root::locate(path, None), Ok)
     }
 
     fn did_open(&mut self, params: &Value, out: &mut Vec<Value>) -> Result<(), String> {
@@ -332,6 +332,12 @@ impl Server {
         Ok(())
     }
 
+    /// Applies a notification's changes in order. If any change cannot be
+    /// applied (no text, or a range that cannot be read or ends before it
+    /// starts), the server can no longer know the client's text: it applies
+    /// none of the changes, stops tracking the document, clears its
+    /// diagnostics, and asks for the document to be reopened, rather than
+    /// diverging silently.
     fn did_change(&mut self, params: &Value, out: &mut Vec<Value>) -> Result<(), String> {
         let Some(document_uri) = text_at(params, &["textDocument", "uri"]) else {
             return Err("didChange: missing uri".to_string());
@@ -340,33 +346,47 @@ impl Server {
         let Some(document) = self.documents.get_mut(document_uri) else {
             return Ok(());
         };
-        let Some(changes) = params["contentChanges"].as_array() else {
-            return Err("didChange: missing contentChanges".to_string());
-        };
-        let mut problem = None;
-        for change in changes {
-            let Some(text) = change["text"].as_str() else {
-                problem = Some("didChange: a change has no text".to_string());
-                continue;
+        let changes = params["contentChanges"].as_array();
+        let mut text = document.text.clone();
+        let mut problem = changes
+            .is_none()
+            .then(|| "missing contentChanges".to_string());
+        for change in changes.into_iter().flatten() {
+            let Some(new) = change["text"].as_str() else {
+                problem = Some("a change has no text".to_string());
+                break;
             };
             match change.get("range") {
-                None => document.text = text.to_string(),
-                Some(range) => {
-                    let Some((start, end)) = read_range(range) else {
-                        problem = Some("didChange: invalid range".to_string());
-                        continue;
-                    };
-                    let lines = Lines::new(&document.text, encoding);
-                    let (a, b) = (lines.offset(start), lines.offset(end));
-                    document.text.replace_range(a.min(b)..a.max(b), text);
-                }
+                None => text = new.to_string(),
+                Some(range) => match read_range(range) {
+                    Some((start, end)) if start <= end => {
+                        let lines = Lines::new(&text, encoding);
+                        let (a, b) = (lines.offset(start), lines.offset(end));
+                        text.replace_range(a..b, new);
+                    }
+                    _ => {
+                        problem = Some("a change has an invalid range".to_string());
+                        break;
+                    }
+                },
             }
         }
+        if let Some(problem) = problem {
+            self.documents.remove(document_uri);
+            out.push(protocol::notification(
+                "textDocument/publishDiagnostics",
+                json!({ "uri": document_uri, "diagnostics": [] }),
+            ));
+            return Err(format!(
+                "didChange: {problem}; {document_uri} is out of sync and no longer checked until it is reopened"
+            ));
+        }
+        document.text = text;
         document.version = params["textDocument"]["version"].as_i64();
         document.reparse();
         let message = self.publish(&self.documents[document_uri]);
         out.push(message);
-        problem.map_or(Ok(()), Err)
+        Ok(())
     }
 
     fn did_close(&mut self, params: &Value, out: &mut Vec<Value>) -> Result<(), String> {
@@ -411,34 +431,47 @@ impl Server {
         Ok(())
     }
 
-    /// The diagnostics of a document as protocol diagnostics.
-    fn diagnostics(&self, document: &Document) -> Vec<(typemark::Diagnostic, Value)> {
+    /// The diagnostics of a document as protocol diagnostics, with their
+    /// protocol ranges. All ranges are converted together, so the work is
+    /// linear in the document's length plus the number of diagnostics.
+    fn diagnostics<'a>(&self, document: &'a Document) -> Vec<Converted<'a>> {
         let view = document.view(self.client.encoding);
-        document
-            .parsed
-            .diagnostics
+        let found = &document.parsed.diagnostics;
+        let all: Vec<Range> = found
+            .iter()
+            .flat_map(|d| std::iter::once(d.range).chain(d.related.iter().copied()))
+            .collect();
+        let mut positions = view.ranges(&all).into_iter();
+        found
             .iter()
             .map(|d| {
+                let (start, end) = positions.next().expect("one range per diagnostic");
+                let related: Vec<(Position, Position)> =
+                    positions.by_ref().take(d.related.len()).collect();
                 let mut value = json!({
-                    "range": view.range(d.range),
+                    "range": range_json(start, end),
                     "severity": match d.severity { Severity::Error => 1, Severity::Warning => 2 },
                     "code": d.code.as_str(),
                     "source": "typemark",
                     "message": d.message,
                 });
-                if self.client.related_information && !d.related.is_empty() {
-                    value["relatedInformation"] = d
-                        .related
-                        .iter()
-                        .map(|r| {
+                if self.client.related_information && !related.is_empty() {
+                    value["relatedInformation"] = related
+                        .into_iter()
+                        .map(|(s, e)| {
                             json!({
-                                "location": { "uri": document.uri, "range": view.range(*r) },
+                                "location": { "uri": document.uri, "range": range_json(s, e) },
                                 "message": "First occurrence",
                             })
                         })
                         .collect();
                 }
-                (d.clone(), value)
+                Converted {
+                    diagnostic: d,
+                    value,
+                    start,
+                    end,
+                }
             })
             .collect()
     }
@@ -447,7 +480,7 @@ impl Server {
         let diagnostics: Vec<Value> = self
             .diagnostics(document)
             .into_iter()
-            .map(|(_, v)| v)
+            .map(|c| c.value)
             .collect();
         let mut params = json!({ "uri": document.uri, "diagnostics": diagnostics });
         if let Some(version) = document.version {
@@ -508,29 +541,62 @@ impl Server {
         }
         let view = document.view(self.client.encoding);
         let mut actions = Vec::new();
-        for (diagnostic, value) in self.diagnostics(document) {
-            let (d_start, d_end) = (
-                view.position(diagnostic.range.start),
-                view.position(diagnostic.range.end),
-            );
-            if d_start > end || start > d_end {
+        let mut verified = 0;
+        for c in self.diagnostics(document) {
+            if c.start > end || start > c.end {
                 continue;
             }
-            let Some(fix) = actions::fix(document, &diagnostic) else {
+            // Each fix is checked by parsing the fixed text, so the number
+            // checked per request is capped to keep a request linear in the
+            // document's size.
+            if verified == MAX_VERIFIED_FIXES {
+                break;
+            }
+            let Some(fix) = actions::candidate(document, c.diagnostic) else {
                 continue;
             };
+            verified += 1;
+            if !actions::verified(document, c.diagnostic, &fix) {
+                continue;
+            }
             let edit_range =
                 range_json(view.position(fix.range.start), view.position(fix.range.end));
             actions.push(json!({
                 "title": fix.title,
                 "kind": "quickfix",
-                "diagnostics": [value],
+                "diagnostics": [c.value],
                 "isPreferred": true,
                 "edit": { "changes": { document.uri.clone(): [ { "range": edit_range, "newText": fix.text } ] } },
             }));
         }
         Ok(Value::Array(actions))
     }
+}
+
+/// The most quick fixes checked for one `textDocument/codeAction` request.
+/// Editors ask for the diagnostics at the cursor or selection, which are
+/// far fewer; past the cap, a request offers no more fixes.
+pub(crate) const MAX_VERIFIED_FIXES: usize = 16;
+
+/// A diagnostic with its protocol form and range.
+struct Converted<'a> {
+    diagnostic: &'a typemark::Diagnostic,
+    value: Value,
+    start: Position,
+    end: Position,
+}
+
+/// The message for a handler that panicked. The panic itself has already
+/// been printed to standard error by the panic hook; the client gets an
+/// `InternalError` response (for a request) or a log message (for a
+/// notification), and the server goes on.
+fn internal_error(method: &str, panic: &(dyn std::any::Any + Send)) -> String {
+    let reason = panic
+        .downcast_ref::<&str>()
+        .map(|s| s.to_string())
+        .or_else(|| panic.downcast_ref::<String>().cloned())
+        .unwrap_or_default();
+    format!("internal error handling '{method}': {reason}")
 }
 
 /// A `window/logMessage` warning, for problems with notifications, which
@@ -540,4 +606,42 @@ fn log(message: &str) -> Value {
         "window/logMessage",
         json!({ "type": 2, "message": format!("typemark: {message}") }),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A method only the unit tests' build has, whose handler panics.
+    pub(super) const PANIC: &str = "$/typemark/test/panic";
+
+    fn message(method: &str, id: Option<i64>) -> Vec<u8> {
+        let mut m = json!({ "jsonrpc": "2.0", "method": method, "params": { "capabilities": {} } });
+        if let Some(id) = id {
+            m["id"] = json!(id);
+        }
+        m.to_string().into_bytes()
+    }
+
+    #[test]
+    fn a_panicking_handler_is_an_internal_error() {
+        let mut server = Server::default();
+        server.handle(&message("initialize", Some(1)));
+        // A request gets an InternalError response that says why.
+        let outcome = server.handle(&message(PANIC, Some(2)));
+        assert_eq!(outcome.messages.len(), 1);
+        let error = &outcome.messages[0]["error"];
+        assert_eq!(error["code"], protocol::INTERNAL_ERROR);
+        assert!(error["message"]
+            .as_str()
+            .unwrap()
+            .contains("a handler failed"));
+        // A notification gets a log message.
+        let outcome = server.handle(&message(PANIC, None));
+        assert_eq!(outcome.messages[0]["method"], "window/logMessage");
+        // The server goes on.
+        let outcome = server.handle(&message("shutdown", Some(3)));
+        assert_eq!(outcome.messages[0]["result"], Value::Null);
+        assert_eq!(server.exit_status(), Exit::Clean);
+    }
 }

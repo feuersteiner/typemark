@@ -141,30 +141,133 @@ fn help_exits_0() {
     ] {
         assert!(text.contains(needle), "help mentions {needle}");
     }
-    for list in [
-        &["-h"][..],
-        &["check", "--help"],
-        &["json", "-h"],
-        &["html", "--help"],
-    ] {
-        let result = run(&args(list));
-        assert_eq!(result.status, 0, "{list:?}");
-        assert_eq!(result.stdout, top.stdout, "{list:?}");
-        assert!(result.stderr.is_empty(), "{list:?}");
+    for flag in ["--help", "-h"] {
+        for case in flag_positions(flag) {
+            let result = run(&case);
+            assert_eq!(result.status, 0, "{case:?}: {}", result.stderr_text());
+            assert_eq!(result.stdout, top.stdout, "{case:?}");
+            assert!(result.stderr.is_empty(), "{case:?}");
+        }
     }
 }
 
 #[test]
 fn version_exits_0() {
+    let version = format!("typemark {}\n", env!("CARGO_PKG_VERSION")).into_bytes();
     for flag in ["--version", "-V"] {
-        let result = run(&args(&[flag]));
-        assert_eq!(result.status, 0);
-        assert_eq!(
-            result.stdout,
-            format!("typemark {}\n", env!("CARGO_PKG_VERSION")).into_bytes()
-        );
-        assert!(result.stderr.is_empty());
+        for case in flag_positions(flag) {
+            let result = run(&case);
+            assert_eq!(result.status, 0, "{case:?}: {}", result.stderr_text());
+            assert_eq!(result.stdout, version, "{case:?}");
+            assert!(result.stderr.is_empty(), "{case:?}");
+        }
     }
+}
+
+/// Every place the help text allows an option: alone, after each command,
+/// and before or after the file, which is then neither read nor processed.
+fn flag_positions(flag: &str) -> Vec<Vec<OsString>> {
+    let missing = fixture_dir().join("no-such-fixture.tmd");
+    let mut cases = vec![args(&[flag])];
+    for command in ["check", "json", "html"] {
+        cases.push(args(&[command, flag]));
+        cases.push(with_file(&[command, flag]));
+        let mut after = with_file(&[command]);
+        after.push(flag.into());
+        cases.push(after);
+        let mut unread = args(&[command]);
+        unread.push(missing.clone().into());
+        unread.push(flag.into());
+        cases.push(unread);
+    }
+    cases
+}
+
+/// `--root=<DIR>` is the same as `--root <DIR>`.
+#[test]
+fn root_with_equals_sign() {
+    let fixture = valid_fixture();
+    let mut joined: Vec<OsString> = vec!["json".into()];
+    let mut root = OsString::from("--root=");
+    root.push(fixture_dir());
+    joined.push(root);
+    joined.push(fixture.input().into());
+    let result = run(&joined);
+    assert_eq!(result.status, 0, "{}", result.stderr_text());
+    assert_eq!(result.stdout, fixture.expected_json());
+}
+
+/// `--root=` cannot split a path that is not UTF-8, and says so.
+#[cfg(unix)]
+#[test]
+fn root_with_equals_sign_needs_utf8() {
+    use std::os::unix::ffi::OsStringExt;
+    let mut case = args(&["check"]);
+    case.push(OsString::from_vec(b"--root=\xff".to_vec()));
+    case.push(valid_fixture().input().into());
+    assert_usage_error(&case);
+    assert!(run(&case)
+        .stderr_text()
+        .contains("'--root=<DIR>' needs a UTF-8 path; write '--root <DIR>' instead"));
+}
+
+/// Columns are counted in the source text, after the byte order mark is
+/// removed: prefixing a UTF-8 byte order mark changes no reported position.
+#[test]
+fn byte_order_mark_does_not_shift_columns() {
+    let mut compared = 0;
+    for fixture in fixtures() {
+        let input = std::fs::read(fixture.input()).unwrap();
+        if [
+            &[0xEF, 0xBB, 0xBF][..],
+            &[0xFE, 0xFF],
+            &[0xFF, 0xFE],
+            &[0, 0, 0xFE, 0xFF],
+        ]
+        .iter()
+        .any(|bom| input.starts_with(bom))
+        {
+            continue;
+        }
+        let plain = typemark(
+            &args(&["check", "-"]),
+            Options {
+                stdin: Some(&input),
+                ..Options::default()
+            },
+        );
+        let with_bom = [&[0xEF, 0xBB, 0xBF][..], &input].concat();
+        let marked = typemark(
+            &args(&["check", "-"]),
+            Options {
+                stdin: Some(&with_bom),
+                ..Options::default()
+            },
+        );
+        assert_eq!(
+            plain.stderr_text(),
+            marked.stderr_text(),
+            "{}",
+            fixture.name
+        );
+        assert_eq!(plain.status, marked.status, "{}", fixture.name);
+        compared += usize::from(!plain.stderr.is_empty());
+    }
+    assert!(compared > 0, "some fixture has diagnostics to compare");
+}
+
+/// The file's extension is not checked: any file is parsed as Typemark.
+#[test]
+fn extension_is_not_checked() {
+    let fixture = valid_fixture();
+    let other = fixture_dir().join(format!("{}.json", fixture.name));
+    let result = run(&[OsString::from("check"), other.into()]);
+    assert!(
+        result.status == 0 || result.status == 1,
+        "{}",
+        result.stderr_text()
+    );
+    assert!(!result.stderr_text().contains("typemark: error: "));
 }
 
 /// After `--`, an argument is a file name even if it starts with `-`.

@@ -98,10 +98,7 @@ fn run(args: &[OsString]) -> Result<u8, Failure> {
     let name = first.to_string_lossy();
     match name.as_ref() {
         "-h" | "--help" => print_help(),
-        "-V" | "--version" => {
-            write_stdout(format!("typemark {}\n", env!("CARGO_PKG_VERSION")).as_bytes())?;
-            Ok(VALID)
-        }
+        "-V" | "--version" => print_version(),
         _ => match COMMANDS.iter().find(|c| c.name == name) {
             Some(command) => (command.run)(&args[1..]),
             None if name.starts_with('-') => {
@@ -125,6 +122,12 @@ fn print_help() -> Result<u8, Failure> {
     }
     text.push_str(document::HELP);
     write_stdout(text.as_bytes())?;
+    Ok(VALID)
+}
+
+/// Writes the version to standard output.
+fn print_version() -> Result<u8, Failure> {
+    write_stdout(format!("typemark {}\n", env!("CARGO_PKG_VERSION")).as_bytes())?;
     Ok(VALID)
 }
 

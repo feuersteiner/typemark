@@ -22,6 +22,29 @@ fn summary(diagnostics: &[Value]) -> Vec<(String, i64, Value)> {
         .collect()
 }
 
+/// For each byte offset of the source text of a UTF-8 text (and its end),
+/// the offset in the text. The source text is the text without a leading
+/// U+FEFF and with every U+0000 (1 byte) replaced by U+FFFD (3 bytes)
+/// (ENC-1, ENC-2); an offset inside such a U+FFFD maps to its U+0000.
+fn text_offsets(text: &str) -> Vec<usize> {
+    let body = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+    let shift = text.len() - body.len();
+    let mut out = Vec::with_capacity(text.len() + 1);
+    for (i, c) in body.char_indices() {
+        let width = if c == '\0' { 3 } else { c.len_utf8() };
+        out.extend(std::iter::repeat_n(shift + i, width));
+    }
+    out.push(text.len());
+    out
+}
+
+#[test]
+fn text_offsets_account_for_bom_and_nul() {
+    let map = text_offsets("\u{FEFF}a\0b");
+    // Source "a\u{FFFD}b": a at 0, U+FFFD at 1..4, b at 4, end 5.
+    assert_eq!(map, vec![3, 4, 4, 4, 5, 6]);
+}
+
 #[test]
 fn every_fixture_through_the_server() {
     // The fixture directory is the workspace folder, so it is the root of
@@ -40,21 +63,15 @@ fn every_fixture_through_the_server() {
             continue;
         };
         let source = typemark::parse(&input, &typemark::Options::default()).source;
-        // The only difference a UTF-8 text can have from its source text
-        // that moves offsets is a byte order mark (U+0000 replacement keeps
-        // UTF-16 columns), which the editor's text keeps.
-        let bom = if text.starts_with('\u{FEFF}') { 3 } else { 0 };
-        assert_eq!(
-            text.len() - bom,
-            source.len() - 2 * text.matches('\0').count()
-        );
+        let to_text = text_offsets(&text);
+        assert_eq!(to_text.len(), source.len() + 1);
         let expected: Vec<(String, i64, Value)> = fixture
             .diagnostics()
             .iter()
             .map(|d| {
                 let offset = |key: &str| -> usize {
                     let s: usize = d["range"][key].as_str().unwrap().parse().unwrap();
-                    s + bom
+                    to_text[s]
                 };
                 let severity = if d["severity"] == "error" { 1 } else { 2 };
                 (
@@ -286,4 +303,80 @@ fn references_are_checked_against_the_workspace_folder() {
         )]
     );
     assert_eq!(server.shutdown(), 0);
+}
+
+#[test]
+fn an_unreadable_change_stops_checking_instead_of_diverging() {
+    let mut server = Server::full(&[]);
+    for bad in [
+        json!({ "range": { "start": { "line": -1, "character": 0 }, "end": { "line": 0, "character": 0 } }, "text": "x" }),
+        json!({ "range": range((1, 0), (0, 0)), "text": "x" }),
+        json!({ "range": range((0, 0), (0, 0)) }),
+    ] {
+        let uri = "untitled:sync";
+        assert_eq!(server.open(uri, "text\n")[0]["code"], "missing-title");
+        // A good change followed by a bad one: neither is applied, the
+        // diagnostics are cleared, and the client is told why.
+        server.notify(
+            "textDocument/didChange",
+            json!({
+                "textDocument": { "uri": uri, "version": 2 },
+                "contentChanges": [ { "range": range((0, 0), (0, 0)), "text": "# T\n" }, bad ]
+            }),
+        );
+        assert_eq!(server.diagnostics(uri), Vec::<Value>::new());
+        let log = server.wait_for(|m| m["method"] == "window/logMessage");
+        assert!(
+            log["params"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("out of sync"),
+            "{log}"
+        );
+        // The document is no longer tracked: no completion, and later
+        // changes are ignored until it is opened again.
+        let items = server.result(
+            "textDocument/completion",
+            json!({ "textDocument": { "uri": uri }, "position": { "line": 0, "character": 0 } }),
+        );
+        assert_eq!(items, json!([]));
+        server.notify(
+            "textDocument/didChange",
+            json!({ "textDocument": { "uri": uri, "version": 3 }, "contentChanges": [ { "text": "x" } ] }),
+        );
+    }
+    // Messages are handled in order, so after this response nothing more
+    // from the changes above can arrive.
+    assert_eq!(server.result("shutdown", Value::Null), Value::Null);
+    assert!(server
+        .take_pending()
+        .iter()
+        .all(|m| m["method"] != "textDocument/publishDiagnostics"));
+    server.notify("exit", Value::Null);
+    assert_eq!(server.wait(), 0);
+}
+
+/// A workspace folder reached through a symbolic link still contains the
+/// document opened by its real path, as `typemark check --root` decides.
+#[cfg(unix)]
+#[test]
+fn workspace_folder_through_a_symbolic_link() {
+    let tmp = TempDir::new();
+    tmp.write("real/img.png", "");
+    let text = "# Doc\n\n![img](../img.png)\n";
+    let doc = tmp.write("real/docs/notes.tmd", text);
+    let link = tmp.path().join("link");
+    std::os::unix::fs::symlink(tmp.path().join("real"), &link).unwrap();
+    let mut server = Server::full(&[&link]);
+    assert_eq!(server.open(&file_uri(&doc), text), Vec::<Value>::new());
+    assert_eq!(server.shutdown(), 0);
+
+    // The command agrees.
+    let check = crate::support::run(&[
+        std::ffi::OsStr::new("check"),
+        std::ffi::OsStr::new("--root"),
+        link.as_os_str(),
+        doc.as_os_str(),
+    ]);
+    assert_eq!(check.status, 0, "{}", check.stderr_text());
 }

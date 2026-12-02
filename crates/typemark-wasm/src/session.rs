@@ -11,7 +11,7 @@
 
 use std::cell::RefCell;
 
-use typemark::{FileSystem, Options, Parsed, References};
+use typemark::{FileSystem, LineIndex, Options, Parsed, References};
 
 /// The separator between path segments in the bytes that cross the module
 /// boundary: the directory given by the host and the paths passed to its
@@ -66,21 +66,40 @@ pub fn join(path: &[&str]) -> String {
     path.join(&SEPARATOR.to_string())
 }
 
-/// The 1-based line and column of each diagnostic's start. The line comes
-/// from the core's [`typemark::LineIndex`]; the column counts the characters
-/// between the start of that line and the offset.
+/// The 1-based line and column of each diagnostic's start, as [`position`]
+/// counts them.
 fn positions(parsed: &Parsed) -> Vec<u32> {
     let index = parsed.line_index();
     let mut out = Vec::with_capacity(parsed.diagnostics.len() * 2);
     for diagnostic in &parsed.diagnostics {
-        let offset = diagnostic.range.start;
-        let line = index.position(offset).line;
-        let start = index.line_range(line).map_or(0, |(start, _)| start);
-        let column = parsed.source[start..offset].chars().count();
-        out.push(saturate(line + 1));
-        out.push(saturate(column + 1));
+        let (line, column) = position(&parsed.source, &index, diagnostic.range.start);
+        out.push(saturate(line));
+        out.push(saturate(column));
     }
     out
+}
+
+/// The 1-based line and column of a byte offset in the source text, exactly
+/// as the `typemark` command prints them (`crates/typemark-cli/src/report.rs`).
+///
+/// The line comes from the core's [`LineIndex`]: lines end at LF, CR, or CRLF
+/// (ENC-3). Columns count Unicode scalar values from the start of the line,
+/// so a tab and a multi-byte character each count one. An offset on the LF of
+/// a CRLF is on the line the CRLF ends, one column after its CR. An offset
+/// past the end of the text counts as the end, and one inside a character as
+/// that character's start, so no range can make this fail.
+pub fn position(source: &str, index: &LineIndex<'_>, offset: usize) -> (usize, usize) {
+    let mut offset = offset.min(source.len());
+    while !source.is_char_boundary(offset) {
+        offset -= 1;
+    }
+    let line = index.position(offset).line;
+    let start = index
+        .line_range(line)
+        .map_or(0, |(start, _)| start)
+        .min(offset);
+    let column = source.get(start..offset).map_or(0, |s| s.chars().count());
+    (line + 1, column + 1)
 }
 
 fn saturate(n: usize) -> u32 {
@@ -232,6 +251,28 @@ mod tests {
         let source = "# T\r\n\r\u{e9}\t![x](http://a)\n".as_bytes();
         let output = process(source, None, &none);
         assert_eq!(output.positions, [3, 3]);
+    }
+
+    fn at(source: &str, offset: usize) -> (usize, usize) {
+        position(source, &LineIndex::new(source), offset)
+    }
+
+    // The cases of the `typemark` command's own test of its positions.
+    #[test]
+    fn positions_are_the_commands() {
+        let source = "a\r\nb\rc\nd\t\u{e9}\u{1f600}x";
+        assert_eq!(at(source, 0), (1, 1));
+        assert_eq!(at(source, 1), (1, 2), "the CR of a CRLF");
+        assert_eq!(at(source, 2), (1, 3), "the LF of a CRLF");
+        assert_eq!(at(source, 3), (2, 1));
+        assert_eq!(at(source, 5), (3, 1), "after a lone CR");
+        assert_eq!(at(source, 7), (4, 1), "after a lone LF");
+        assert_eq!(at(source, 15), (4, 5));
+        let source = "ab\n\u{e9}";
+        assert_eq!(at(source, 4), (2, 1), "inside the two-byte character");
+        assert_eq!(at(source, 5), (2, 2), "the end");
+        assert_eq!(at(source, 99), (2, 2), "past the end");
+        assert_eq!(at("", 3), (1, 1));
     }
 
     #[test]

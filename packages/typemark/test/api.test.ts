@@ -88,6 +88,7 @@ test("nesting far beyond the core's limits does not overflow the WebAssembly sta
     mixed: `# T\n\n${"*_".repeat(n / 10)}x${"_*".repeat(n / 10)}\n`,
     underline: `# T\n\n${"++".repeat(n)}x${"++".repeat(n)}\n`,
     links: `# T\n\n${"[".repeat(n)}x${"](a)".repeat(n)}\n`,
+    images: `# T\n\n${"![".repeat(n)}x${"](a.png)".repeat(n)}\n`,
   };
   for (const [name, source] of Object.entries(inputs)) {
     const typemark = parse(source);

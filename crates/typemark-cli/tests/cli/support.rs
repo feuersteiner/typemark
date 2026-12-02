@@ -116,12 +116,15 @@ pub fn diagnostics_of(json: &[u8]) -> Vec<serde_json::Value> {
 }
 
 /// The documented position of a byte offset: 1-based line, with LF, CR and
-/// CRLF ending lines, and 1-based column in Unicode scalar values.
+/// CRLF ending lines, and 1-based column in Unicode scalar values. An offset
+/// on the LF of a CRLF is on the line the CRLF ends, one column after its CR.
 pub fn line_column(source: &str, offset: usize) -> (usize, usize) {
     let (mut line, mut column) = (1, 1);
     let mut chars = source[..offset].chars().peekable();
     while let Some(c) = chars.next() {
         match c {
+            // The CR of a CRLF that the offset splits.
+            '\r' if chars.peek().is_none() && source[offset..].starts_with('\n') => column += 1,
             '\r' => {
                 if chars.peek() == Some(&'\n') {
                     chars.next();
@@ -137,6 +140,19 @@ pub fn line_column(source: &str, offset: usize) -> (usize, usize) {
         }
     }
     (line, column)
+}
+
+/// The same cases as the binary's own unit test of the rule in `report.rs`.
+#[test]
+fn line_column_follows_the_documented_rule() {
+    let source = "a\r\nb\rc\nd\té😀x";
+    assert_eq!(line_column(source, 0), (1, 1));
+    assert_eq!(line_column(source, 1), (1, 2), "the CR of a CRLF");
+    assert_eq!(line_column(source, 2), (1, 3), "the LF of a CRLF");
+    assert_eq!(line_column(source, 3), (2, 1));
+    assert_eq!(line_column(source, 5), (3, 1), "after a lone CR");
+    assert_eq!(line_column(source, 7), (4, 1), "after a lone LF");
+    assert_eq!(line_column(source, 15), (4, 5));
 }
 
 /// Every fixture the index names, sorted by name.

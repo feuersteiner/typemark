@@ -7,6 +7,9 @@ use std::path::{Path, PathBuf};
 
 use typemark::{Options, References};
 
+#[path = "support/invariants.rs"]
+mod invariants;
+
 fn conformance_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance")
 }
@@ -78,6 +81,7 @@ fn every_fixture_matches() {
     let mut failures = Vec::new();
     for (name, file_system) in &fixtures {
         let parsed = run(&root, name, *file_system);
+        invariants::check(&parsed);
         let expected_json =
             std::fs::read_to_string(root.join(format!("{name}.json"))).expect("expected JSON");
         let json = parsed.to_json();

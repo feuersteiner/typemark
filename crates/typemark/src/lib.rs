@@ -30,6 +30,7 @@ mod json;
 mod lines;
 mod query;
 mod source;
+mod sourcemap;
 mod tables;
 mod tree;
 

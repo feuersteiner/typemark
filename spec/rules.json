@@ -54,6 +54,8 @@
         "content-before-title"
       ],
       "decisions": [
+        "L1",
+        "L3",
         "L11",
         "DEP-5",
         "UND-4"
@@ -68,6 +70,7 @@
         "frontmatter"
       ],
       "decisions": [
+        "L1",
         "X2",
         "DEP-5"
       ],
@@ -80,7 +83,9 @@
       "codes": [
         "duplicate-title"
       ],
-      "decisions": [],
+      "decisions": [
+        "C3"
+      ],
       "construct": null
     },
     {
@@ -102,7 +107,8 @@
       ],
       "decisions": [
         "L2",
-        "L3"
+        "L3",
+        "C3"
       ],
       "construct": null
     },
@@ -126,7 +132,9 @@
         "misplaced-property"
       ],
       "decisions": [
-        "P4"
+        "P4",
+        "L3",
+        "L4"
       ],
       "construct": null
     },
@@ -138,6 +146,7 @@
         "blank-line-required"
       ],
       "decisions": [
+        "L2",
         "L11"
       ],
       "construct": null
@@ -150,6 +159,7 @@
         "invalid-property"
       ],
       "decisions": [
+        "P2",
         "UND-6"
       ],
       "construct": null
@@ -198,7 +208,9 @@
         "rule-type-mismatch",
         "invalid-field-name"
       ],
-      "decisions": [],
+      "decisions": [
+        "P2"
+      ],
       "construct": null
     },
     {
@@ -220,7 +232,9 @@
         "invalid-desc-field",
         "missing-field"
       ],
-      "decisions": [],
+      "decisions": [
+        "I13"
+      ],
       "construct": null
     },
     {
@@ -291,7 +305,10 @@
       "codes": [
         "invalid-link-value"
       ],
-      "decisions": [],
+      "decisions": [
+        "I12",
+        "I16"
+      ],
       "construct": null
     },
     {
@@ -301,7 +318,11 @@
       "codes": [
         "invalid-image-value"
       ],
-      "decisions": [],
+      "decisions": [
+        "I13",
+        "I14",
+        "I15"
+      ],
       "construct": null
     },
     {
@@ -331,7 +352,9 @@
       "codes": [
         "image-attribute-required"
       ],
-      "decisions": [],
+      "decisions": [
+        "I15"
+      ],
       "construct": null
     },
     {
@@ -393,8 +416,9 @@
         "missing-task-state"
       ],
       "decisions": [
-        "X3",
+        "C6",
         "C10",
+        "X3",
         "DEP-3"
       ],
       "construct": null
@@ -421,7 +445,9 @@
       ],
       "decisions": [
         "I8",
+        "I12",
         "I13",
+        "I14",
         "I16",
         "L9"
       ],
@@ -438,6 +464,7 @@
         "I8",
         "I10",
         "I13",
+        "L9",
         "UND-2"
       ],
       "construct": null

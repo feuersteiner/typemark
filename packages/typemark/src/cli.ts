@@ -7,7 +7,10 @@
 // diagnostics come from the core.
 //
 // `typemark lsp` is not available here: the language server is part of the
-// Rust command. It exits 2 with a message that says so.
+// Rust command. Its arguments are read as the Rust command reads them, so
+// `--help` (this package's own lsp help) and `--version` answer and usage
+// errors are the same, but where the Rust command would start the server
+// this one exits 2 with a message that says so.
 
 import { readFileSync } from "node:fs";
 
@@ -57,6 +60,20 @@ with 1-based lines and columns; columns count Unicode characters.
 const LSP_UNAVAILABLE =
   "'lsp' is not available in the npm package: the language server is part of the Rust typemark command (crates/typemark-cli)";
 
+/** The help text of `typemark lsp --help` in this package. */
+const LSP_HELP = `The Typemark language server is not available in the npm package.
+
+Usage: typemark lsp [--stdio]
+
+The language server is part of the Rust typemark command (crates/typemark-cli);
+run its 'typemark lsp' instead. Here, 'typemark lsp' exits with status 2.
+
+Options:
+  --stdio        Accepted, as by the Rust command
+  -h, --help     Print help
+  -V, --version  Print version
+`;
+
 function version(): string {
   const manifest = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
     version: string;
@@ -73,14 +90,13 @@ async function main(args: readonly string[]): Promise<number> {
       return printHelp();
     case "-V":
     case "--version":
-      await write(process.stdout, `typemark ${version()}\n`);
-      return VALID;
+      return printVersion();
     case "check":
     case "json":
     case "html":
       return run(first, args.slice(1));
     case "lsp":
-      throw new Other(LSP_UNAVAILABLE);
+      return lsp(args.slice(1));
     default:
       throw new Usage(first.startsWith("-") ? `unknown option '${first}'` : `unknown command '${first}'`);
   }
@@ -99,6 +115,25 @@ async function printHelp(): Promise<number> {
   return VALID;
 }
 
+async function printVersion(): Promise<number> {
+  await write(process.stdout, `typemark ${version()}\n`);
+  return VALID;
+}
+
+/** `typemark lsp`: the Rust command's argument handling, without a server. */
+async function lsp(args: readonly string[]): Promise<number> {
+  for (const arg of args) {
+    if (arg === "--stdio") continue;
+    if (arg === "-h" || arg === "--help") {
+      await write(process.stdout, LSP_HELP);
+      return VALID;
+    }
+    if (arg === "-V" || arg === "--version") return printVersion();
+    throw new Usage(arg.startsWith("-") ? `unknown option '${arg}'` : `unexpected argument '${arg}'`);
+  }
+  throw new Other(LSP_UNAVAILABLE);
+}
+
 /** Where the source comes from. */
 type Input = { kind: "stdin" } | { kind: "file"; path: string };
 
@@ -107,7 +142,8 @@ type Root = { kind: "default" } | { kind: "directory"; path: string } | { kind: 
 
 async function run(output: Output, args: readonly string[]): Promise<number> {
   const invocation = parseArgs(args);
-  if (invocation === null) return printHelp();
+  if (invocation === "help") return printHelp();
+  if (invocation === "version") return printVersion();
   const { input, root } = invocation;
   let source: Uint8Array;
   let label: string;
@@ -151,8 +187,12 @@ async function run(output: Output, args: readonly string[]): Promise<number> {
   return status;
 }
 
-/** Parses the arguments after the command name. `null` means help was asked for. */
-function parseArgs(args: readonly string[]): { input: Input; root: Root } | null {
+/**
+ * Parses the arguments after the command name, from left to right. Help and
+ * version are answered as soon as they appear; an error in an earlier
+ * argument wins.
+ */
+function parseArgs(args: readonly string[]): { input: Input; root: Root } | "help" | "version" {
   let file: Input | null = null;
   let root: string | null = null;
   let noFileSystem = false;
@@ -168,14 +208,20 @@ function parseArgs(args: readonly string[]): { input: Input; root: Root } | null
       continue;
     }
     if (arg === "--") optionsEnded = true;
-    else if (arg === "-h" || arg === "--help") return null;
+    else if (arg === "-h" || arg === "--help") return "help";
+    else if (arg === "-V" || arg === "--version") return "version";
     else if (arg === "--no-file-system") noFileSystem = true;
     else if (arg === "--root") {
       i += 1;
       const value = args[i];
       if (value === undefined) throw new Usage("'--root' needs a directory");
       root = setRoot(root, value);
-    } else if (arg.startsWith("--root=")) root = setRoot(root, arg.slice("--root=".length));
+    } else if (arg.startsWith("--root=")) {
+      // Node.js decodes arguments as UTF-8 with U+FFFD for invalid bytes,
+      // where the Rust command sees a path that is not UTF-8.
+      if (arg.includes("\uFFFD")) throw new Usage("'--root=<DIR>' needs a UTF-8 path; write '--root <DIR>' instead");
+      root = setRoot(root, arg.slice("--root=".length));
+    }
     else throw new Usage(`unknown option '${arg}'`);
   }
   if (file === null) throw new Usage("missing <FILE>");

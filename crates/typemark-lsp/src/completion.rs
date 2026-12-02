@@ -239,13 +239,38 @@ impl Values<'_> {
         match slot {
             SchemaSlot::FieldType { declaration, range } => {
                 let decl = &outline.declarations[declaration];
-                let types: Vec<FieldType> = match outline.name(decl) {
+                let name = outline.name(decl);
+                // No type helps a declaration whose name is already an
+                // error (SCH-2, SCH-3): no name, a reserved name, a name
+                // declared earlier, or an optional `title`.
+                let earlier = outline.declarations[..declaration]
+                    .iter()
+                    .any(|d| outline.name(d) == name);
+                if name.is_empty()
+                    || typemark::RESERVED_FIELD_NAMES.contains(&name)
+                    || earlier
+                    || (name == "title" && decl.optional.is_some())
+                {
+                    return Vec::new();
+                }
+                let types: Vec<FieldType> = match name {
                     "title" => vec![FieldType::Text],
                     "desc" => vec![FieldType::Markdown],
                     _ => FieldType::ALL.to_vec(),
                 };
+                // Identifiers after the position become this declaration's
+                // rules: each must be a known rule, listed once, that applies
+                // to the type.
+                let mut rules = Vec::new();
+                for r in decl.identifiers.iter().filter(|r| r.start > range.end) {
+                    match Rule::from_name(outline.text(*r)) {
+                        Some(rule) if !rules.contains(&rule) => rules.push(rule),
+                        _ => return Vec::new(),
+                    }
+                }
                 types
                     .into_iter()
+                    .filter(|t| rules.iter().all(|r| r.applies_to(*t)))
                     .map(|t| {
                         let name = t.as_str();
                         item(
@@ -316,3 +341,6 @@ impl Values<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

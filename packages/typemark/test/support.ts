@@ -148,6 +148,8 @@ export interface RunOptions {
   /** Bytes for standard input; without them standard input is closed. */
   stdin?: Uint8Array;
   cwd?: string;
+  /** The environment; by default this process's. */
+  env?: NodeJS.ProcessEnv;
   /**
    * Close the reading end of standard output before standard input is
    * written, so that a command that reads standard input first finds its
@@ -161,6 +163,7 @@ export function run(command: string, args: readonly string[], options: RunOption
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd: options.cwd ?? packageDir,
+      env: options.env ?? process.env,
       stdio: [options.stdin === undefined ? "ignore" : "pipe", "pipe", "pipe"],
     });
     const stdout: Buffer[] = [];

@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use crate::chars::{
     is_ascii_punctuation, is_unicode_punctuation, is_unicode_whitespace, match_entity, unescape,
 };
+use crate::sourcemap::SourceMap;
 use crate::tree::{Image, Inline, Link, Range};
 
 const NONE: usize = usize::MAX;
@@ -21,19 +22,6 @@ const MAX_DESTINATION_PARENS: usize = 32;
 /// tree shallow enough for recursive walks on a small stack. Delimiters or
 /// brackets that would nest deeper stay text.
 pub(crate) const MAX_INLINE_DEPTH: usize = 64;
-
-/// Where a byte of block content came from in the source text.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct MapEntry {
-    /// Source offset of the byte.
-    pub s: usize,
-    /// Width in source bytes: 1 for a character byte, the line ending's length
-    /// for an LF that stands for a line ending, and 0 for a space that stands
-    /// for part of a tab.
-    pub w: usize,
-    /// The byte is an LF that stands for a line ending.
-    pub nl: bool,
-}
 
 /// A link reference definition's target.
 #[derive(Clone, Debug)]
@@ -379,6 +367,11 @@ struct Bracket {
     image: bool,
     active: bool,
     bracket_after: bool,
+    /// The greatest height among the root nodes after this bracket's node,
+    /// kept up to date as nodes are appended so the MD-15 limit check is
+    /// constant time. Nodes later moved into a link are dominated by that
+    /// link, so this equals the greatest height among the current siblings.
+    max_after: usize,
     id: usize,
 }
 
@@ -458,6 +451,11 @@ impl<'a> Parser<'a> {
 
     fn append_child(&mut self, parent: usize, child: usize) {
         self.unlink(child);
+        if parent == ROOT && self.top_bracket != NONE {
+            let h = self.nodes[child].height;
+            let top = &mut self.brackets[self.top_bracket];
+            top.max_after = top.max_after.max(h);
+        }
         let last = self.nodes[parent].last;
         self.nodes[child].parent = parent;
         self.nodes[child].prev = last;
@@ -844,8 +842,17 @@ impl<'a> Parser<'a> {
 
     fn process_emphasis(&mut self, stack_bottom: usize) {
         let mut openers_bottom = [stack_bottom; 15];
-        let mut closer = self.top_delim;
-        while closer != NONE && self.delims[closer].prev != stack_bottom {
+        // Find the first delimiter above `stack_bottom`. Delimiter indices grow
+        // up the stack, so the walk stops at the bottom instead of scanning the
+        // whole stack when nothing lies above it; it visits only delimiters
+        // that this call removes, which keeps parsing linear.
+        let above = |d: usize| d != NONE && (stack_bottom == NONE || d > stack_bottom);
+        let mut closer = if above(self.top_delim) {
+            self.top_delim
+        } else {
+            NONE
+        };
+        while closer != NONE && above(self.delims[closer].prev) {
             closer = self.delims[closer].prev;
         }
         while closer != NONE {
@@ -959,13 +966,21 @@ impl<'a> Parser<'a> {
             image,
             active: true,
             bracket_after: false,
+            max_after: 0,
             id,
         });
         self.top_bracket = id;
     }
 
-    fn remove_bracket(&mut self) {
+    /// Pops the top bracket. Everything after it is also after the bracket
+    /// below, so that one's maximum takes `carry`, the greatest height left
+    /// behind at the root.
+    fn remove_bracket(&mut self, carry: usize) {
         self.top_bracket = self.brackets[self.top_bracket].prev;
+        if self.top_bracket != NONE {
+            let below = &mut self.brackets[self.top_bracket];
+            below.max_after = below.max_after.max(carry);
+        }
     }
 
     fn parse_open_bracket(&mut self) -> bool {
@@ -990,6 +1005,7 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_close_bracket(&mut self) -> bool {
+        let opener_max = |p: &Self| p.brackets[p.top_bracket].max_after;
         self.pos += 1;
         let start = self.pos;
         if self.top_bracket == NONE {
@@ -1000,7 +1016,7 @@ impl<'a> Parser<'a> {
         let active = opener.active && (opener.image || opener.id >= self.link_floor);
         if !active {
             self.text("]".to_string(), start - 1, start);
-            self.remove_bracket();
+            self.remove_bracket(self.brackets[self.top_bracket].max_after);
             return true;
         }
         let is_image = opener.image;
@@ -1057,14 +1073,14 @@ impl<'a> Parser<'a> {
         }
 
         let Some((destination, title, via_ref)) = matched else {
-            self.remove_bracket();
+            self.remove_bracket(opener_max(self));
             self.pos = start;
             self.text("]".to_string(), start - 1, start);
             return true;
         };
-        if self.height_between(opener.node, NONE) >= MAX_INLINE_DEPTH {
+        if opener_max(self) >= MAX_INLINE_DEPTH {
             // Nesting deeper would exceed the limit: the bracket stays text.
-            self.remove_bracket();
+            self.remove_bracket(opener_max(self));
             self.pos = start;
             self.text("]".to_string(), start - 1, start);
             return true;
@@ -1089,7 +1105,7 @@ impl<'a> Parser<'a> {
         self.append_child(ROOT, node);
         self.process_emphasis(opener.prev_delim);
         self.nodes[node].height = 1 + self.children_height(node);
-        self.remove_bracket();
+        self.remove_bracket(self.nodes[node].height);
         self.unlink(opener.node);
         if !is_image {
             self.link_floor = self.brackets.len();
@@ -1301,7 +1317,7 @@ fn match_html_tag(s: &str, start: usize, no_terminator: &mut [Option<usize>; 4])
 /// byte) as inline content and returns the inline nodes with source ranges.
 pub(crate) fn parse_inlines(
     content: &str,
-    map: &[MapEntry],
+    map: &SourceMap,
     refmap: &RefMap,
     typemark: bool,
     meta: &mut MetaTable,
@@ -1319,7 +1335,7 @@ pub(crate) fn parse_inlines(
 
 struct Converter<'a, 'b> {
     p: &'a Parser<'b>,
-    map: &'a [MapEntry],
+    map: &'a SourceMap,
     lead: usize,
 }
 
