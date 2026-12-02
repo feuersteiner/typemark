@@ -1,0 +1,543 @@
+//! The server: lifecycle, document synchronisation, and dispatch of
+//! requests and notifications.
+
+use std::collections::BTreeMap;
+use std::io::{self, BufRead, Write};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::path::{Path, PathBuf};
+
+use serde_json::{json, Value};
+use typemark::Severity;
+
+use crate::actions;
+use crate::completion;
+use crate::document::{range_json, read_position, read_range, Document};
+use crate::position::{Encoding, Lines};
+use crate::protocol::{self, Incoming};
+use crate::root;
+use crate::uri;
+
+/// How the server stopped, which decides its exit status.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Exit {
+    /// `exit` after `shutdown`, or the input ended after `shutdown`.
+    Clean,
+    /// `exit` without `shutdown`, or the input ended before `shutdown`.
+    Unclean,
+}
+
+impl Exit {
+    /// The exit status the protocol prescribes: 0 after `shutdown`, 1
+    /// otherwise.
+    pub fn code(self) -> u8 {
+        match self {
+            Exit::Clean => 0,
+            Exit::Unclean => 1,
+        }
+    }
+}
+
+/// Runs the server on a message stream, normally standard input and output,
+/// until `exit` or the end of the input. An error is an I/O error of the
+/// streams or framing that cannot be read (spec'd by the base protocol);
+/// invalid JSON and invalid messages are answered and the server goes on.
+pub fn serve(mut input: impl BufRead, mut output: impl Write) -> io::Result<Exit> {
+    let mut server = Server::default();
+    loop {
+        let Some(content) = protocol::read(&mut input)? else {
+            return Ok(server.exit_status());
+        };
+        let outcome = server.handle(&content);
+        for message in &outcome.messages {
+            protocol::write(&mut output, message)?;
+        }
+        if let Some(exit) = outcome.exit {
+            return Ok(exit);
+        }
+    }
+}
+
+#[derive(Default, PartialEq, Eq)]
+enum State {
+    #[default]
+    Uninitialized,
+    Running,
+    ShutDown,
+}
+
+#[derive(Default)]
+struct Outcome {
+    messages: Vec<Value>,
+    exit: Option<Exit>,
+}
+
+/// The client's capabilities that change what the server sends.
+struct Client {
+    encoding: Encoding,
+    snippets: bool,
+    related_information: bool,
+    code_action_literals: bool,
+}
+
+impl Default for Client {
+    fn default() -> Client {
+        Client {
+            encoding: Encoding::Utf16,
+            snippets: false,
+            related_information: false,
+            code_action_literals: false,
+        }
+    }
+}
+
+#[derive(Default)]
+struct Server {
+    state: State,
+    client: Client,
+    /// Workspace folders by URI.
+    folders: BTreeMap<String, PathBuf>,
+    /// Open Typemark documents by URI.
+    documents: BTreeMap<String, Document>,
+}
+
+/// A request failed: an error response with this code and message.
+type Failure = (i64, String);
+
+fn invalid_params(what: &str) -> Failure {
+    (protocol::INVALID_PARAMS, format!("invalid params: {what}"))
+}
+
+fn text_at<'a>(value: &'a Value, path: &[&str]) -> Option<&'a str> {
+    path.iter().try_fold(value, |v, key| v.get(key))?.as_str()
+}
+
+impl Server {
+    fn exit_status(&self) -> Exit {
+        if self.state == State::ShutDown {
+            Exit::Clean
+        } else {
+            Exit::Unclean
+        }
+    }
+
+    fn handle(&mut self, content: &[u8]) -> Outcome {
+        let mut outcome = Outcome::default();
+        match protocol::classify(content) {
+            Incoming::Invalid { id, code, message } => {
+                outcome.messages.push(protocol::error(id, code, &message));
+            }
+            Incoming::Response => {}
+            Incoming::Request { id, method, params } => {
+                let result = catch_unwind(AssertUnwindSafe(|| {
+                    self.request(&method, &params, &mut outcome.messages)
+                }))
+                .unwrap_or_else(|_| {
+                    Err((
+                        protocol::INTERNAL_ERROR,
+                        format!("internal error handling '{method}'"),
+                    ))
+                });
+                // The response comes before anything the request produced.
+                let response = match result {
+                    Ok(value) => protocol::response(id, value),
+                    Err((code, message)) => protocol::error(id, code, &message),
+                };
+                outcome.messages.insert(0, response);
+            }
+            Incoming::Notification { method, params } => {
+                if method == "exit" {
+                    outcome.exit = Some(self.exit_status());
+                    return outcome;
+                }
+                let handled = catch_unwind(AssertUnwindSafe(|| {
+                    self.notification(&method, &params, &mut outcome.messages)
+                }));
+                let problem = match handled {
+                    Ok(Ok(())) => None,
+                    Ok(Err(message)) => Some(message),
+                    Err(_) => Some(format!("internal error handling '{method}'")),
+                };
+                if let Some(message) = problem {
+                    outcome.messages.push(log(&message));
+                }
+            }
+        }
+        outcome
+    }
+
+    fn request(
+        &mut self,
+        method: &str,
+        params: &Value,
+        out: &mut Vec<Value>,
+    ) -> Result<Value, Failure> {
+        match (&self.state, method) {
+            (State::Uninitialized, "initialize") => self.initialize(params, out),
+            (State::Uninitialized, _) => Err((
+                protocol::SERVER_NOT_INITIALIZED,
+                "the server is not initialized".to_string(),
+            )),
+            (State::ShutDown, _) => Err((
+                protocol::INVALID_REQUEST,
+                "the server is shut down".to_string(),
+            )),
+            (State::Running, "initialize") => Err((
+                protocol::INVALID_REQUEST,
+                "the server is already initialized".to_string(),
+            )),
+            (State::Running, "shutdown") => {
+                self.state = State::ShutDown;
+                Ok(Value::Null)
+            }
+            (State::Running, "textDocument/completion") => self.completion(params),
+            (State::Running, "textDocument/codeAction") => self.code_action(params),
+            (State::Running, _) => Err((
+                protocol::METHOD_NOT_FOUND,
+                format!("unknown method '{method}'"),
+            )),
+        }
+    }
+
+    fn notification(
+        &mut self,
+        method: &str,
+        params: &Value,
+        out: &mut Vec<Value>,
+    ) -> Result<(), String> {
+        if self.state != State::Running {
+            // Before `initialize` and after `shutdown`, only `exit` counts.
+            return Ok(());
+        }
+        match method {
+            "textDocument/didOpen" => self.did_open(params, out),
+            "textDocument/didChange" => self.did_change(params, out),
+            "textDocument/didClose" => self.did_close(params, out),
+            "workspace/didChangeWorkspaceFolders" => self.did_change_folders(params, out),
+            _ => Ok(()),
+        }
+    }
+
+    fn initialize(&mut self, params: &Value, _out: &mut Vec<Value>) -> Result<Value, Failure> {
+        if !params.is_object() {
+            return Err(invalid_params("initialize needs an object"));
+        }
+        let capabilities = &params["capabilities"];
+        self.client.encoding = capabilities["general"]["positionEncodings"]
+            .as_array()
+            .and_then(|list| {
+                list.iter()
+                    .filter_map(Value::as_str)
+                    .find_map(Encoding::from_name)
+            })
+            .unwrap_or(Encoding::Utf16);
+        let text_document = &capabilities["textDocument"];
+        self.client.snippets =
+            text_document["completion"]["completionItem"]["snippetSupport"] == json!(true);
+        self.client.related_information =
+            text_document["publishDiagnostics"]["relatedInformation"] == json!(true);
+        self.client.code_action_literals =
+            text_document["codeAction"]["codeActionLiteralSupport"].is_object();
+        match params["workspaceFolders"].as_array() {
+            Some(folders) => {
+                for f in folders {
+                    if let Some(u) = f["uri"].as_str() {
+                        self.add_folder(u);
+                    }
+                }
+            }
+            None => {
+                if let Some(u) = params["rootUri"].as_str() {
+                    self.add_folder(u);
+                } else if let Some(p) = params["rootPath"].as_str() {
+                    self.folders.insert(p.to_string(), PathBuf::from(p));
+                }
+            }
+        }
+        self.state = State::Running;
+        let code_actions = if self.client.code_action_literals {
+            json!({ "codeActionKinds": ["quickfix"] })
+        } else {
+            json!(false)
+        };
+        Ok(json!({
+            "capabilities": {
+                "positionEncoding": self.client.encoding.name(),
+                "textDocumentSync": { "openClose": true, "change": 2 },
+                "completionProvider": { "triggerCharacters": ["@", ":", "(", " "] },
+                "codeActionProvider": code_actions,
+                "workspace": {
+                    "workspaceFolders": { "supported": true, "changeNotifications": true }
+                }
+            },
+            "serverInfo": { "name": "typemark", "version": env!("CARGO_PKG_VERSION") }
+        }))
+    }
+
+    fn add_folder(&mut self, folder_uri: &str) {
+        if let Some(path) = uri::to_path(folder_uri) {
+            self.folders.insert(folder_uri.to_string(), path);
+        }
+    }
+
+    /// The reference root of a file: the innermost workspace folder that
+    /// contains it, or its own directory (REF-3).
+    fn locate(&self, path: &Path) -> Result<root::Located, root::RootError> {
+        let folder = self
+            .folders
+            .values()
+            .filter(|f| path.starts_with(f))
+            .max_by_key(|f| f.components().count());
+        match folder {
+            Some(folder) => root::locate(path, Some(folder)).or_else(|_| root::locate(path, None)),
+            None => root::locate(path, None),
+        }
+    }
+
+    fn did_open(&mut self, params: &Value, out: &mut Vec<Value>) -> Result<(), String> {
+        let item = &params["textDocument"];
+        let (Some(document_uri), Some(text)) = (item["uri"].as_str(), item["text"].as_str()) else {
+            return Err("didOpen: missing uri or text".to_string());
+        };
+        let path = uri::to_path(document_uri);
+        // `.tmd` files only; a document without a path counts when the
+        // client says it is Typemark.
+        let typemark = match &path {
+            Some(p) => p.extension().is_some_and(|e| e == "tmd"),
+            None => item["languageId"].as_str() == Some("typemark"),
+        };
+        if !typemark {
+            return Ok(());
+        }
+        let root = match &path {
+            Some(p) => match self.locate(p) {
+                Ok(located) => Some(located),
+                Err(e) => {
+                    out.push(log(&format!(
+                        "{document_uri}: references are not checked: {e}"
+                    )));
+                    None
+                }
+            },
+            None => None,
+        };
+        let document = Document::new(
+            document_uri.to_string(),
+            item["version"].as_i64(),
+            text.to_string(),
+            path,
+            root,
+        );
+        out.push(self.publish(&document));
+        self.documents.insert(document_uri.to_string(), document);
+        Ok(())
+    }
+
+    fn did_change(&mut self, params: &Value, out: &mut Vec<Value>) -> Result<(), String> {
+        let Some(document_uri) = text_at(params, &["textDocument", "uri"]) else {
+            return Err("didChange: missing uri".to_string());
+        };
+        let encoding = self.client.encoding;
+        let Some(document) = self.documents.get_mut(document_uri) else {
+            return Ok(());
+        };
+        let Some(changes) = params["contentChanges"].as_array() else {
+            return Err("didChange: missing contentChanges".to_string());
+        };
+        let mut problem = None;
+        for change in changes {
+            let Some(text) = change["text"].as_str() else {
+                problem = Some("didChange: a change has no text".to_string());
+                continue;
+            };
+            match change.get("range") {
+                None => document.text = text.to_string(),
+                Some(range) => {
+                    let Some((start, end)) = read_range(range) else {
+                        problem = Some("didChange: invalid range".to_string());
+                        continue;
+                    };
+                    let lines = Lines::new(&document.text, encoding);
+                    let (a, b) = (lines.offset(start), lines.offset(end));
+                    document.text.replace_range(a.min(b)..a.max(b), text);
+                }
+            }
+        }
+        document.version = params["textDocument"]["version"].as_i64();
+        document.reparse();
+        let message = self.publish(&self.documents[document_uri]);
+        out.push(message);
+        problem.map_or(Ok(()), Err)
+    }
+
+    fn did_close(&mut self, params: &Value, out: &mut Vec<Value>) -> Result<(), String> {
+        let Some(document_uri) = text_at(params, &["textDocument", "uri"]) else {
+            return Err("didClose: missing uri".to_string());
+        };
+        if self.documents.remove(document_uri).is_some() {
+            out.push(protocol::notification(
+                "textDocument/publishDiagnostics",
+                json!({ "uri": document_uri, "diagnostics": [] }),
+            ));
+        }
+        Ok(())
+    }
+
+    fn did_change_folders(&mut self, params: &Value, out: &mut Vec<Value>) -> Result<(), String> {
+        let event = &params["event"];
+        if !event.is_object() {
+            return Err("didChangeWorkspaceFolders: missing event".to_string());
+        }
+        for f in event["removed"].as_array().into_iter().flatten() {
+            if let Some(u) = f["uri"].as_str() {
+                self.folders.remove(u);
+            }
+        }
+        for f in event["added"].as_array().into_iter().flatten() {
+            if let Some(u) = f["uri"].as_str() {
+                self.add_folder(u);
+            }
+        }
+        let uris: Vec<String> = self.documents.keys().cloned().collect();
+        for u in uris {
+            let root = self.documents[&u]
+                .path
+                .as_deref()
+                .and_then(|p| self.locate(p).ok());
+            let document = self.documents.get_mut(&u).expect("listed above");
+            document.root = root;
+            document.reparse();
+            out.push(self.publish(&self.documents[&u]));
+        }
+        Ok(())
+    }
+
+    /// The diagnostics of a document as protocol diagnostics.
+    fn diagnostics(&self, document: &Document) -> Vec<(typemark::Diagnostic, Value)> {
+        let view = document.view(self.client.encoding);
+        document
+            .parsed
+            .diagnostics
+            .iter()
+            .map(|d| {
+                let mut value = json!({
+                    "range": view.range(d.range),
+                    "severity": match d.severity { Severity::Error => 1, Severity::Warning => 2 },
+                    "code": d.code.as_str(),
+                    "source": "typemark",
+                    "message": d.message,
+                });
+                if self.client.related_information && !d.related.is_empty() {
+                    value["relatedInformation"] = d
+                        .related
+                        .iter()
+                        .map(|r| {
+                            json!({
+                                "location": { "uri": document.uri, "range": view.range(*r) },
+                                "message": "First occurrence",
+                            })
+                        })
+                        .collect();
+                }
+                (d.clone(), value)
+            })
+            .collect()
+    }
+
+    fn publish(&self, document: &Document) -> Value {
+        let diagnostics: Vec<Value> = self
+            .diagnostics(document)
+            .into_iter()
+            .map(|(_, v)| v)
+            .collect();
+        let mut params = json!({ "uri": document.uri, "diagnostics": diagnostics });
+        if let Some(version) = document.version {
+            params["version"] = json!(version);
+        }
+        protocol::notification("textDocument/publishDiagnostics", params)
+    }
+
+    fn document(&self, params: &Value) -> Result<Option<&Document>, Failure> {
+        let document_uri = text_at(params, &["textDocument", "uri"])
+            .ok_or_else(|| invalid_params("missing textDocument.uri"))?;
+        Ok(self.documents.get(document_uri))
+    }
+
+    fn completion(&self, params: &Value) -> Result<Value, Failure> {
+        let position = params
+            .get("position")
+            .and_then(read_position)
+            .ok_or_else(|| invalid_params("missing position"))?;
+        let Some(document) = self.document(params)? else {
+            return Ok(json!([]));
+        };
+        let view = document.view(self.client.encoding);
+        let offset = view.source_offset(position);
+        let items: Vec<Value> = completion::complete(document, offset, self.client.snippets)
+            .into_iter()
+            .enumerate()
+            .map(|(i, item)| {
+                json!({
+                    "label": item.label,
+                    "kind": item.kind as i64,
+                    "detail": item.detail,
+                    "sortText": format!("{i:04}"),
+                    "insertTextFormat": if item.snippet { 2 } else { 1 },
+                    "textEdit": { "range": view.range(item.range), "newText": item.text },
+                })
+            })
+            .collect();
+        Ok(Value::Array(items))
+    }
+
+    fn code_action(&self, params: &Value) -> Result<Value, Failure> {
+        let (start, end) = params
+            .get("range")
+            .and_then(read_range)
+            .ok_or_else(|| invalid_params("missing range"))?;
+        let Some(document) = self.document(params)? else {
+            return Ok(json!([]));
+        };
+        let wanted = match params["context"]["only"].as_array() {
+            None => true,
+            Some(kinds) => kinds.iter().filter_map(Value::as_str).any(|k| {
+                k == "quickfix" || k.is_empty() || "quickfix".starts_with(&format!("{k}."))
+            }),
+        };
+        if !wanted || !self.client.code_action_literals {
+            return Ok(json!([]));
+        }
+        let view = document.view(self.client.encoding);
+        let mut actions = Vec::new();
+        for (diagnostic, value) in self.diagnostics(document) {
+            let (d_start, d_end) = (
+                view.position(diagnostic.range.start),
+                view.position(diagnostic.range.end),
+            );
+            if d_start > end || start > d_end {
+                continue;
+            }
+            let Some(fix) = actions::fix(document, &diagnostic) else {
+                continue;
+            };
+            let edit_range =
+                range_json(view.position(fix.range.start), view.position(fix.range.end));
+            actions.push(json!({
+                "title": fix.title,
+                "kind": "quickfix",
+                "diagnostics": [value],
+                "isPreferred": true,
+                "edit": { "changes": { document.uri.clone(): [ { "range": edit_range, "newText": fix.text } ] } },
+            }));
+        }
+        Ok(Value::Array(actions))
+    }
+}
+
+/// A `window/logMessage` warning, for problems with notifications, which
+/// have no response to carry an error.
+fn log(message: &str) -> Value {
+    protocol::notification(
+        "window/logMessage",
+        json!({ "type": 2, "message": format!("typemark: {message}") }),
+    )
+}
