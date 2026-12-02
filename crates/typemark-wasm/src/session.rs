@@ -235,7 +235,7 @@ mod tests {
     }
 
     #[test]
-    fn the_state_round_trips() {
+    fn the_state_survives_calls() {
         let source = b"# Title\n\n![x](images/a.png)\n";
         let directory = b"a\0b";
         let start = input(source.len() + directory.len());
