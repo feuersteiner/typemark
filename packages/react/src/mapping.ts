@@ -2,7 +2,8 @@
 // React: which properties are structural, the code block's language, where
 // the mapping writes newlines between blocks, and which destinations the core
 // rejected. Every input is already a node of the core's tree; nothing here
-// reads Typemark or Markdown source.
+// reads Typemark or Markdown source. packages/svelte/src/mapping.ts is the
+// same file apart from this comment, and a test there checks it.
 
 import type { Block, DiagnosticCode, Frontmatter, Paragraph, Property, Section, Typemark } from "typemark";
 
