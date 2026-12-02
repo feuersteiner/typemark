@@ -2,6 +2,7 @@
 // of a fixture, and running commands.
 
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import path from "node:path";
@@ -99,7 +100,9 @@ function sourceText(input: Buffer): string {
 
 /**
  * The documented position of a UTF-8 byte offset: 1-based line, with LF, CR
- * and CRLF ending lines, and 1-based column in Unicode scalar values.
+ * and CRLF ending lines, and 1-based column in Unicode scalar values. A
+ * position on the LF of a CRLF is on the line the CRLF ends, one column after
+ * its CR.
  */
 export function lineColumn(text: string, offset: number): [number, number] {
   let line = 1;
@@ -109,17 +112,18 @@ export function lineColumn(text: string, offset: number): [number, number] {
   for (let i = 0; i < chars.length && bytes < offset; i++) {
     const c = chars[i] as string;
     bytes += Buffer.byteLength(c);
-    if (c === "\r") {
-      if (chars[i + 1] === "\n" && bytes < offset) {
-        i += 1;
-        bytes += 1;
-      }
+    const crlf = c === "\r" && chars[i + 1] === "\n";
+    if (crlf && bytes < offset) {
+      // The whole CRLF is before the offset.
+      i += 1;
+      bytes += 1;
       line += 1;
       column = 1;
-    } else if (c === "\n") {
+    } else if ((c === "\r" && !crlf) || c === "\n") {
       line += 1;
       column = 1;
     } else {
+      // Any other character, or the CR of a CRLF whose LF is at the offset.
       column += 1;
     }
   }
@@ -140,8 +144,12 @@ export function expectedCheck(fixture: Fixture, label: string): string {
 /** The result of one process. */
 export interface Run {
   status: number | null;
+  /** Standard output, or empty with `digest`. */
   stdout: Buffer;
   stderr: Buffer;
+  /** With `digest`: the SHA-256 and length of standard output. */
+  stdoutDigest?: string;
+  stdoutLength?: number;
 }
 
 export interface RunOptions {
@@ -156,6 +164,8 @@ export interface RunOptions {
    * standard output broken when it writes.
    */
   closeStdout?: boolean;
+  /** Keep only a digest of standard output, for outputs of hundreds of megabytes. */
+  digest?: boolean;
 }
 
 /** Runs a command without a shell. */
@@ -168,12 +178,24 @@ export function run(command: string, args: readonly string[], options: RunOption
     });
     const stdout: Buffer[] = [];
     const stderr: Buffer[] = [];
+    const hash = createHash("sha256");
+    let length = 0;
     if (options.closeStdout) child.stdout?.destroy();
-    else child.stdout?.on("data", (chunk: Buffer) => stdout.push(chunk));
+    else if (options.digest) {
+      child.stdout?.on("data", (chunk: Buffer) => {
+        hash.update(chunk);
+        length += chunk.length;
+      });
+    } else child.stdout?.on("data", (chunk: Buffer) => stdout.push(chunk));
     child.stderr?.on("data", (chunk: Buffer) => stderr.push(chunk));
     child.on("error", reject);
     child.on("close", (status) => {
-      resolve({ status, stdout: Buffer.concat(stdout), stderr: Buffer.concat(stderr) });
+      const result: Run = { status, stdout: Buffer.concat(stdout), stderr: Buffer.concat(stderr) };
+      if (options.digest) {
+        result.stdoutDigest = hash.digest("hex");
+        result.stdoutLength = length;
+      }
+      resolve(result);
     });
     if (options.stdin !== undefined && child.stdin) {
       // A child that exits before reading closes the pipe; its status and

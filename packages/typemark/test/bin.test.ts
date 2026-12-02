@@ -6,7 +6,7 @@
 // error and exit status, so that the two front ends cannot drift apart.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { before, test } from "node:test";
 
@@ -215,7 +215,7 @@ test("I/O errors are the same as the Rust binary's and exit 2", async () => {
   const cases: { args: string[]; options?: RunOptions; exact: boolean }[] = [
     ...COMMANDS.map((command) => ({ args: [command, missing], exact: true })),
     // A directory is not a readable source file.
-    { args: ["check", fixtureDir], exact: false },
+    { args: ["check", fixtureDir], exact: true },
     // A root that does not exist, or is a file.
     { args: ["check", "--root", path.join(fixtureDir, "no-such-directory"), fixture.input], exact: true },
     { args: ["json", "--root", fixture.input, fixture.input], exact: true },
@@ -245,7 +245,11 @@ test("standard output that cannot be written is an I/O error, as in the Rust bin
     assert.equal(bin.status, 2, `${command}: ${bin.stderr}`);
     assert.equal(rust.status, 2, `${command}: ${rust.stderr}`);
     assert.match(bin.stderr.toString(), /^typemark: error: cannot write to standard output: /, command);
-    assert.equal(withoutOsDescription(bin.stderr.toString()), withoutOsDescription(rust.stderr.toString()), command);
+    if (process.platform === "win32") {
+      assert.equal(withoutOsDescription(bin.stderr.toString()), withoutOsDescription(rust.stderr.toString()), command);
+    } else {
+      assert.equal(bin.stderr.toString(), rust.stderr.toString(), command);
+    }
   }
 });
 
@@ -373,4 +377,133 @@ test("explicit and relative roots give the same output as the Rust binary", asyn
     }
   }
   assert.deepEqual(failed, []);
+});
+
+/** A scratch directory for files the tests make. */
+function scratch(name: string): string {
+  const dir = path.join(packageDir, "build", "tmp", name);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+/** Runs both front ends through `/bin/sh -c SCRIPT`, with `"$@"` the command and its arguments. */
+async function bothInShell(script: string, args: readonly string[], env: NodeJS.ProcessEnv = process.env) {
+  const [bin, rust] = await Promise.all([
+    run("/bin/sh", ["-c", script, "sh", process.execPath, binPath(), ...args], { env }),
+    run("/bin/sh", ["-c", script, "sh", rustTypemark(), ...args], { env }),
+  ]);
+  return { bin, rust };
+}
+
+function assertSame(what: string, bin: Run, rust: Run): void {
+  assert.equal(bin.status, rust.status, `${what}: exit ${bin.status}, Rust ${rust.status}; ${bin.stderr}`);
+  assert.deepEqual(bin.stdout, rust.stdout, `${what}: stdout`);
+  assert.equal(bin.stderr.toString(), rust.stderr.toString(), `${what}: stderr`);
+  assert.equal(bin.stdoutDigest, rust.stdoutDigest, `${what}: stdout digest`);
+  assert.equal(bin.stdoutLength, rust.stdoutLength, `${what}: stdout length`);
+}
+
+// Redirections need a POSIX shell.
+if (process.platform !== "win32") {
+  test("standard input that is a directory, closed, empty or a large pipe is read as by the Rust binary", async () => {
+    const dir = scratch("stdin");
+    const empty = path.join(dir, "empty.tmd");
+    writeFileSync(empty, "");
+    for (const command of COMMANDS) {
+      // A directory is an I/O error (exit 2), not an empty document.
+      const directory = await bothInShell('exec "$@" < /', [command, "-"]);
+      assert.equal(directory.bin.status, 2);
+      assertSame(`${command} - < /`, directory.bin, directory.rust);
+      // A closed standard input reads as empty, as Rust's standard library has it.
+      const closed = await bothInShell('exec "$@" <&-', [command, "-"]);
+      assertSame(`${command} - <&-`, closed.bin, closed.rust);
+      const fromEmpty = await bothInShell('exec "$@" < "$EMPTY"', [command, "-"], { ...process.env, EMPTY: empty });
+      assert.equal(fromEmpty.bin.status, 1, "an empty document has no title");
+      assertSame(`${command} - < empty`, fromEmpty.bin, fromEmpty.rust);
+    }
+    const large = Buffer.from(prose(8 << 20));
+    for (const command of COMMANDS) {
+      const { bin, rust } = await both([command, "-"], { stdin: large, digest: true });
+      assertSame(`${command} - with 8 MB on a pipe`, bin, rust);
+    }
+  });
+
+  test("standard output that is read-only or closed is treated as by the Rust binary", async () => {
+    const file = validFixture().input;
+    for (const command of ["json", "html"]) {
+      for (const script of ['exec "$@" 1</dev/null', 'exec "$@" >&-']) {
+        const { bin, rust } = await bothInShell(script, [command, file]);
+        assertSame(`${command} with ${script}`, bin, rust);
+      }
+    }
+  });
+
+  test("a FILE argument that is not UTF-8 is listed as a difference", async () => {
+    const dir = scratch("non-utf8");
+    let created = true;
+    try {
+      writeFileSync(Buffer.concat([Buffer.from(`${dir}/`), Buffer.from([0xff]), Buffer.from(".tmd")]), "# T\n");
+    } catch {
+      // Some file systems (APFS) refuse names that are not UTF-8.
+      created = false;
+    }
+    const script = 'b=$(printf "\\377"); exec "$@" "$DIR/$b.tmd"';
+    const { bin, rust } = await bothInShell(script, ["check"], { ...process.env, DIR: dir });
+    assert.equal(bin.status, 2, "Node.js cannot name the file");
+    assert.match(bin.stderr.toString(), /^typemark: error: cannot read '.*�\.tmd': /);
+    assert.equal(rust.status, created ? 0 : 2, rust.stderr.toString());
+  });
+}
+
+/** About `size` bytes of prose: sections of paragraphs of ordinary lines. */
+function prose(size: number): string {
+  const line = "Lorem ipsum dolor sit amet, *consectetur* adipiscing elit, sed do eiusmod tempor.\n";
+  let text = "# Prose\n";
+  for (let section = 1; text.length < size; section++) {
+    text += `\n## Part ${section}\n\n`;
+    for (let paragraph = 0; paragraph < 20; paragraph++) text += `${line.repeat(8)}\n`;
+  }
+  return text;
+}
+
+test("multi-megabyte documents give the Rust binary's output", async () => {
+  const dir = scratch("large");
+  const cases = [
+    // 4 MB of prose: about 70 MB of JSON.
+    { name: "prose", text: prose(4 << 20), commands: COMMANDS },
+    // 4 MB of one-character lines: about 800 MB of JSON, more than a
+    // JavaScript string can hold; `check` and `html` must still work.
+    { name: "dense", text: `# T\n\n${"a\n".repeat(2_000_000)}`, commands: ["check", "html"] as const },
+  ];
+  for (const { name, text, commands } of cases) {
+    const file = path.join(dir, `${name}.tmd`);
+    writeFileSync(file, text);
+    for (const command of commands) {
+      // One at a time: each run can use gigabytes.
+      const bin = await typemark([command, file], { digest: true });
+      const rust = await run(rustTypemark(), [command, file], { digest: true });
+      assertSame(`${command} ${name}`, bin, rust);
+    }
+  }
+});
+
+test("a document beyond the core's 4 GiB of memory exits 2 with a clear message", async () => {
+  const dir = scratch("beyond");
+  const file = path.join(dir, "zeros.tmd");
+  // 2.1 GB of zero bytes, sparse on disk: the core cannot hold its copy of
+  // the text next to the input.
+  writeFileSync(file, "");
+  truncateSync(file, 2_100_000_000);
+  try {
+    const bin = await typemark(["check", file]);
+    assert.equal(bin.status, 2);
+    assert.equal(bin.stdout.length, 0);
+    assert.match(
+      bin.stderr.toString(),
+      /^typemark: error: the WebAssembly core stopped \(.*\) with \d+ MiB of its 4096 MiB of memory in use, most often because the document needs more\n$/,
+    );
+  } finally {
+    rmSync(file, { force: true });
+  }
 });
