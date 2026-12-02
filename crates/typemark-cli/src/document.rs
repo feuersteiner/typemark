@@ -5,9 +5,10 @@ use std::ffi::OsString;
 use std::io::Read;
 use std::path::PathBuf;
 
-use typemark::{Options, Parsed, References};
+use typemark::Options;
+use typemark_lsp::root;
 
-use crate::{report, root, write_stderr, write_stdout, Failure, INVALID, VALID};
+use crate::{report, write_stderr, write_stdout, Failure, INVALID, VALID};
 
 /// The part of the help text about the document commands.
 pub(crate) const HELP: &str = "
@@ -90,11 +91,16 @@ fn run(output: Output, args: &[OsString]) -> Result<u8, Failure> {
             (bytes, path.display().to_string())
         }
     };
-    let parsed = match (&invocation.input, &invocation.root) {
-        (Input::Stdin, _) | (_, Root::None) => typemark::parse(&source, &Options::default()),
-        (Input::File(path), Root::Default) => checked(&source, &root::locate(path, None)?),
-        (Input::File(path), Root::Directory(dir)) => {
-            checked(&source, &root::locate(path, Some(dir))?)
+    let located = match (&invocation.input, &invocation.root) {
+        (Input::Stdin, _) | (_, Root::None) => None,
+        (Input::File(path), Root::Default) => Some(root::locate(path, None)),
+        (Input::File(path), Root::Directory(dir)) => Some(root::locate(path, Some(dir))),
+    };
+    let parsed = match located {
+        None => typemark::parse(&source, &Options::default()),
+        Some(located) => {
+            let located = located.map_err(|e| Failure::Other(e.to_string()))?;
+            typemark::parse(&source, &located.options())
         }
     };
     let status = if parsed.is_valid() { VALID } else { INVALID };
@@ -111,17 +117,6 @@ fn run(output: Output, args: &[OsString]) -> Result<u8, Failure> {
         }
     }
     Ok(status)
-}
-
-/// Parses with references resolved against a located root.
-fn checked(source: &[u8], located: &root::Located) -> Parsed {
-    let options = Options {
-        references: References::Checked {
-            directory: &located.directory,
-            files: located,
-        },
-    };
-    typemark::parse(source, &options)
 }
 
 /// Parses the arguments after the command name. `None` means help was asked

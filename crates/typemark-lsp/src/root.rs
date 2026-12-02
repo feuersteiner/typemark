@@ -1,17 +1,47 @@
 //! The reference root (spec REF-3): where the source file sits relative to
 //! the root, and the file system that REF-4 checks against.
+//!
+//! Shared by the language server and the `typemark` command, which depends
+//! on this crate for `typemark lsp`, so that both resolve roots the same way.
 
 use std::ffi::OsStr;
+use std::fmt;
 use std::path::{Component, Path, PathBuf};
 
-use crate::Failure;
+/// Why a source file could not be located under its root: the root cannot
+/// be read or is not a directory, a path cannot be resolved, or the file is
+/// outside the root (a usage error by REF-3).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RootError(String);
 
-/// A source file located under its root.
-pub(crate) struct Located {
+impl fmt::Display for RootError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for RootError {}
+
+/// A source file located under its root. It is the [`typemark::FileSystem`]
+/// that references are checked against.
+#[derive(Clone, Debug)]
+pub struct Located {
     /// The root directory.
     root: PathBuf,
     /// The source file's directory as path segments relative to the root.
-    pub(crate) directory: Vec<String>,
+    pub directory: Vec<String>,
+}
+
+impl Located {
+    /// The options that check references against this root.
+    pub fn options(&self) -> typemark::Options<'_> {
+        typemark::Options {
+            references: typemark::References::Checked {
+                directory: &self.directory,
+                files: self,
+            },
+        }
+    }
 }
 
 /// Locates `file` under `root`, or under the file's own directory when no
@@ -22,7 +52,7 @@ pub(crate) struct Located {
 /// symbolic links. When that fails, they are compared again with symbolic
 /// links resolved, so that a root given through a link (or with different
 /// letter case on Windows) still contains the files it really contains.
-pub(crate) fn locate(file: &Path, root: Option<&Path>) -> Result<Located, Failure> {
+pub fn locate(file: &Path, root: Option<&Path>) -> Result<Located, RootError> {
     let Some(root) = root else {
         // The directory the file was read from, as the operating system
         // resolves it.
@@ -39,13 +69,13 @@ pub(crate) fn locate(file: &Path, root: Option<&Path>) -> Result<Located, Failur
     match std::fs::metadata(root) {
         Ok(meta) if meta.is_dir() => {}
         Ok(_) => {
-            return Err(Failure::Other(format!(
+            return Err(RootError(format!(
                 "root '{}' is not a directory",
                 root.display()
             )))
         }
         Err(e) => {
-            return Err(Failure::Other(format!(
+            return Err(RootError(format!(
                 "cannot read root '{}': {e}",
                 root.display()
             )))
@@ -65,7 +95,7 @@ pub(crate) fn locate(file: &Path, root: Option<&Path>) -> Result<Located, Failur
             directory: segments(relative)?,
             root: canonical_root,
         }),
-        Err(_) => Err(Failure::Other(format!(
+        Err(_) => Err(RootError(format!(
             "'{}' is outside the root '{}'",
             file.display(),
             root.display()
@@ -93,9 +123,9 @@ impl typemark::FileSystem for Located {
 }
 
 /// The path made absolute, with `.` and `..` removed lexically.
-fn lexical(path: &Path) -> Result<PathBuf, Failure> {
+fn lexical(path: &Path) -> Result<PathBuf, RootError> {
     let absolute = std::path::absolute(path)
-        .map_err(|e| Failure::Other(format!("cannot resolve '{}': {e}", path.display())))?;
+        .map_err(|e| RootError(format!("cannot resolve '{}': {e}", path.display())))?;
     let mut out = PathBuf::new();
     for component in absolute.components() {
         match component {
@@ -110,22 +140,22 @@ fn lexical(path: &Path) -> Result<PathBuf, Failure> {
 }
 
 /// The path with symbolic links resolved.
-fn canonical(path: &Path) -> Result<PathBuf, Failure> {
+fn canonical(path: &Path) -> Result<PathBuf, RootError> {
     std::fs::canonicalize(path)
-        .map_err(|e| Failure::Other(format!("cannot resolve '{}': {e}", path.display())))
+        .map_err(|e| RootError(format!("cannot resolve '{}': {e}", path.display())))
 }
 
 /// The directory of an absolute file path.
-fn parent(absolute: &Path, given: &Path) -> Result<PathBuf, Failure> {
+fn parent(absolute: &Path, given: &Path) -> Result<PathBuf, RootError> {
     absolute
         .parent()
         .map(Path::to_path_buf)
-        .ok_or_else(|| Failure::Other(format!("'{}' is not a file", given.display())))
+        .ok_or_else(|| RootError(format!("'{}' is not a file", given.display())))
 }
 
 /// The segments of a relative path, which must be UTF-8 to be compared with
 /// references.
-fn segments(relative: &Path) -> Result<Vec<String>, Failure> {
+fn segments(relative: &Path) -> Result<Vec<String>, RootError> {
     relative
         .components()
         .map(|component| {
@@ -134,7 +164,7 @@ fn segments(relative: &Path) -> Result<Vec<String>, Failure> {
                 .to_str()
                 .map(str::to_string)
                 .ok_or_else(|| {
-                    Failure::Other(format!(
+                    RootError(format!(
                         "the path '{}' below the root is not valid UTF-8",
                         relative.display()
                     ))

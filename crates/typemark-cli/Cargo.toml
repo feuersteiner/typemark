@@ -16,6 +16,7 @@ path = "src/main.rs"
 
 [dependencies]
 typemark = { path = "../typemark", version = "0.1.0" }
+typemark-lsp = { path = "../typemark-lsp", version = "0.1.0" }
 
 [dev-dependencies]
 # Reads the conformance index and the expected diagnostics in tests. Already

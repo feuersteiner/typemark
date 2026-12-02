@@ -10,7 +10,6 @@
 
 mod document;
 mod report;
-mod root;
 
 use std::ffi::OsString;
 use std::io::{self, Write};

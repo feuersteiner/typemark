@@ -1,0 +1,16 @@
+[package]
+name = "typemark-lsp"
+version = "0.1.0"
+description = "Language server for Typemark (.tmd) documents: diagnostics, completion and quick fixes"
+readme = "README.md"
+keywords = ["typemark", "markdown", "lsp", "language-server"]
+categories = ["development-tools", "text-processing"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+typemark = { path = "../typemark", version = "0.1.0" }
+# JSON-RPC messages. Already in the lockfile as a test dependency of the core.
+serde_json = "1"
