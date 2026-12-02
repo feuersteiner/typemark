@@ -1,8 +1,8 @@
 // @ts-check
 // Builds the package into dist/ with svelte-package, from a clean directory:
-// the components as .svelte files with their TypeScript compiled to
-// JavaScript (see svelte.config.js), the modules as .js, and declarations
-// for both.
+// the components as .svelte files, unchanged (their scripts stay TypeScript,
+// which Svelte 5 compiles itself), the modules compiled to .js, and
+// declarations for both.
 //
 //   node scripts/build.mjs
 //
