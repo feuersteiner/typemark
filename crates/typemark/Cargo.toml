@@ -1,0 +1,18 @@
+[package]
+name = "typemark"
+version = "0.1.0"
+description = "Parser, validator, and JSON and HTML output for Typemark (.tmd) documents"
+readme = "README.md"
+keywords = ["typemark", "markdown", "commonmark", "parser"]
+categories = ["parser-implementations", "text-processing"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+# Reads the conformance index, the CommonMark examples and the spec's JSON
+# files in tests. Not a dependency of the library itself.
+serde_json = "1"
