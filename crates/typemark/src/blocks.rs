@@ -431,7 +431,20 @@ impl<'a> Parser<'a> {
         }
         let slice = self.current.get(self.offset..).unwrap_or("");
         let base = ls + self.offset;
+        let line_number = self.line_number;
         let block = &mut self.blocks[tip];
+        // A paragraph left empty by definitions extracted at a failed setext
+        // underline starts again with the first character of this line.
+        if block.kind == Kind::Paragraph
+            && block
+                .content
+                .bytes()
+                .all(|c| matches!(c, b' ' | b'\t' | b'\n'))
+        {
+            let lead = slice.bytes().take_while(|&c| is_space_or_tab(c)).count();
+            block.start_off = base + lead;
+            block.start_line = line_number;
+        }
         block.map.extend((0..slice.len()).map(|j| MapEntry {
             s: base + j,
             w: 1,
@@ -831,10 +844,26 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// The depth a new block of `kind` started on this line would get. After
+    /// the unmatched blocks close, `container` is the tip, and `add_child`
+    /// closes blocks up from it until one can contain the new block, so a
+    /// paragraph, for example, never becomes its parent.
+    fn depth_of_new(&self, container: usize, kind: Kind) -> usize {
+        let mut parent = container;
+        while parent != NONE && !self.blocks[parent].kind.can_contain(kind) {
+            parent = self.blocks[parent].parent;
+        }
+        if parent == NONE {
+            1
+        } else {
+            self.blocks[parent].depth + 1
+        }
+    }
+
     fn start_block_quote(&mut self, container: usize) -> u8 {
         if self.indented
             || peek(self.current, self.next_nonspace) != Some(b'>')
-            || self.blocks[container].depth + 1 > MAX_BLOCK_DEPTH
+            || self.depth_of_new(container, Kind::BlockQuote) > MAX_BLOCK_DEPTH
         {
             return 0;
         }
@@ -986,18 +1015,24 @@ impl<'a> Parser<'a> {
         if self.indented && self.blocks[container].kind != Kind::List {
             return 0;
         }
-        // A new item may need a new list too.
-        let levels = if self.blocks[container].kind == Kind::List {
-            1
-        } else {
-            2
-        };
-        if self.blocks[container].depth + levels > MAX_BLOCK_DEPTH {
-            return 0;
-        }
+        let saved = (self.offset, self.column, self.partially_consumed_tab);
         let Some(data) = self.parse_list_marker(container) else {
             return 0;
         };
+        // The item joins `container` when it is a matching list; otherwise a
+        // new list opens where CommonMark would put it (MD-10).
+        let item_depth = if self.blocks[container].kind == Kind::List
+            && lists_match(&self.blocks[container].list, &data)
+        {
+            self.blocks[container].depth + 1
+        } else {
+            self.depth_of_new(container, Kind::List) + 1
+        };
+        if item_depth > MAX_BLOCK_DEPTH {
+            // Not recognised: later block starts are tried at the same position.
+            (self.offset, self.column, self.partially_consumed_tab) = saved;
+            return 0;
+        }
         self.close_unmatched_blocks();
         let tip = self.tip;
         if self.blocks[tip].kind != Kind::List || !lists_match(&self.blocks[tip].list, &data) {
