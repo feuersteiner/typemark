@@ -1,0 +1,50 @@
+{
+  "name": "typemark",
+  "version": "0.1.0",
+  "description": "Parse and validate Typemark (.tmd) documents into a typed JSON tree, with the Rust core compiled to WebAssembly",
+  "keywords": [
+    "typemark",
+    "markdown",
+    "commonmark",
+    "parser",
+    "wasm"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/feuersteiner/typemark.git",
+    "directory": "packages/typemark"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/node.d.ts",
+      "browser": "./dist/browser.js",
+      "node": "./dist/node.js",
+      "default": "./dist/browser.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/node.d.ts",
+  "bin": {
+    "typemark": "dist/cli.js"
+  },
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts",
+    "dist/typemark.wasm"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "generate": "node scripts/generate-types.mjs",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "node scripts/build.mjs && tsc -p tsconfig.test.json && node --test --test-concurrency=1 \"build/test/*.test.js\""
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}
