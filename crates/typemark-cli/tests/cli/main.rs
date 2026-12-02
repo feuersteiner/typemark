@@ -3,6 +3,7 @@
 //! and I/O errors.
 
 mod conformance;
+mod lsp;
 mod root;
 mod support;
 mod usage;

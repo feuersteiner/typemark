@@ -1,0 +1,288 @@
+//! Diagnostics: published on open and on change, cleared on close, with
+//! exact ranges in the negotiated encoding, and references checked against
+//! the workspace folder.
+
+use serde_json::{json, Value};
+
+use super::client::{file_uri, range, utf16_position, Server, TempDir};
+use crate::support::{fixture_dir, fixtures};
+
+/// The (code, severity, range) of published diagnostics.
+fn summary(diagnostics: &[Value]) -> Vec<(String, i64, Value)> {
+    diagnostics
+        .iter()
+        .map(|d| {
+            assert_eq!(d["source"], "typemark");
+            (
+                d["code"].as_str().unwrap().to_string(),
+                d["severity"].as_i64().unwrap(),
+                d["range"].clone(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn every_fixture_through_the_server() {
+    // The fixture directory is the workspace folder, so it is the root of
+    // the fixtures that run with a file system, as the spec requires; the
+    // others are opened without a path.
+    let dir = fixture_dir();
+    let mut server = Server::full(&[&dir]);
+    let mut checked = 0;
+    let mut skipped = Vec::new();
+    for fixture in fixtures() {
+        let input = std::fs::read(fixture.input()).unwrap();
+        // An editor buffer is Unicode text; inputs that are not UTF-8
+        // cannot be one.
+        let Ok(text) = String::from_utf8(input.clone()) else {
+            skipped.push(fixture.name.clone());
+            continue;
+        };
+        let source = typemark::parse(&input, &typemark::Options::default()).source;
+        // The only difference a UTF-8 text can have from its source text
+        // that moves offsets is a byte order mark (U+0000 replacement keeps
+        // UTF-16 columns), which the editor's text keeps.
+        let bom = if text.starts_with('\u{FEFF}') { 3 } else { 0 };
+        assert_eq!(
+            text.len() - bom,
+            source.len() - 2 * text.matches('\0').count()
+        );
+        let expected: Vec<(String, i64, Value)> = fixture
+            .diagnostics()
+            .iter()
+            .map(|d| {
+                let offset = |key: &str| -> usize {
+                    let s: usize = d["range"][key].as_str().unwrap().parse().unwrap();
+                    s + bom
+                };
+                let severity = if d["severity"] == "error" { 1 } else { 2 };
+                (
+                    d["code"].as_str().unwrap().to_string(),
+                    severity,
+                    range(
+                        utf16_position(&text, offset("start")),
+                        utf16_position(&text, offset("end")),
+                    ),
+                )
+            })
+            .collect();
+        let uri = if fixture.file_system {
+            file_uri(&fixture.input())
+        } else {
+            format!("untitled:{}", fixture.name)
+        };
+        let published = server.open(&uri, &text);
+        assert_eq!(summary(&published), expected, "{}", fixture.name);
+        for (p, e) in published.iter().zip(fixture.diagnostics()) {
+            assert_eq!(p["message"], e["message"], "{}", fixture.name);
+        }
+        server.close(&uri);
+        checked += 1;
+    }
+    assert!(checked > 0);
+    // Only inputs that are not UTF-8 are skipped.
+    for name in &skipped {
+        assert!(name.starts_with("enc-"), "{name}");
+    }
+    assert_eq!(server.shutdown(), 0);
+}
+
+const CRLF_TEXT: &str = "# Doc\r\n\r\n😀 [x](http://e.com) and\r\n@a: b\r\n";
+
+#[test]
+fn ranges_with_crlf_tabs_and_astral_characters() {
+    let mut server = Server::full(&[]);
+    let uri = "untitled:crlf";
+    let published = server.open(uri, CRLF_TEXT);
+    assert_eq!(
+        summary(&published),
+        vec![
+            // 😀 is two UTF-16 units, then a space.
+            ("unsupported-scheme".to_string(), 1, range((2, 3), (2, 20))),
+            ("misplaced-property".to_string(), 1, range((3, 0), (3, 5))),
+        ]
+    );
+    // A tab and an astral character before the link, through an
+    // incremental change: replace "😀 " with "\t𝒳😀 ".
+    server.notify(
+        "textDocument/didChange",
+        json!({
+            "textDocument": { "uri": uri, "version": 2 },
+            "contentChanges": [ { "range": range((2, 0), (2, 3)), "text": "a\t𝒳😀 " } ]
+        }),
+    );
+    let published = server.diagnostics(uri);
+    assert_eq!(
+        summary(&published)[0],
+        ("unsupported-scheme".to_string(), 1, range((2, 7), (2, 24)))
+    );
+    // Several changes in one notification, including one that removes a
+    // CRLF line ending and joins two lines.
+    server.notify(
+        "textDocument/didChange",
+        json!({
+            "textDocument": { "uri": uri, "version": 3 },
+            "contentChanges": [
+                { "range": range((2, 0), (2, 7)), "text": "" },
+                { "range": range((2, 21), (3, 0)), "text": " " }
+            ]
+        }),
+    );
+    let published = server.diagnostics(uri);
+    // "[x](http://e.com) and @a: b": the property is no longer line-initial.
+    assert_eq!(
+        summary(&published),
+        vec![("unsupported-scheme".to_string(), 1, range((2, 0), (2, 17)))]
+    );
+    server.close(uri);
+    assert_eq!(server.shutdown(), 0);
+}
+
+#[test]
+fn ranges_in_utf8_and_utf32() {
+    for (encoding, start, end) in [("utf-8", 5, 22), ("utf-32", 2, 19)] {
+        let mut server = Server::start(
+            json!({ "general": { "positionEncodings": [encoding] } }),
+            &[],
+        );
+        let published = server.open("untitled:enc", CRLF_TEXT);
+        assert_eq!(
+            published[0]["range"],
+            range((2, start), (2, end)),
+            "{encoding}"
+        );
+        // Changes are read in the same encoding: delete the emoji.
+        let emoji = if encoding == "utf-8" { 4 } else { 1 };
+        server.notify(
+            "textDocument/didChange",
+            json!({
+                "textDocument": { "uri": "untitled:enc", "version": 2 },
+                "contentChanges": [ { "range": range((2, 0), (2, emoji)), "text": "" } ]
+            }),
+        );
+        let published = server.diagnostics("untitled:enc");
+        assert_eq!(
+            published[0]["range"],
+            range((2, start - emoji), (2, end - emoji)),
+            "{encoding}"
+        );
+        assert_eq!(server.shutdown(), 0);
+    }
+}
+
+#[test]
+fn byte_order_mark_and_nul_keep_editor_columns() {
+    let mut server = Server::full(&[]);
+    // The core removes the U+FEFF and turns U+0000 into U+FFFD; positions
+    // still count the editor's characters.
+    let published = server.open("untitled:bom", "\u{FEFF}# Doc\n\n\0[x](http://e.com)\n");
+    assert_eq!(published[0]["range"], range((2, 1), (2, 18)));
+    // Offset 0 of the source text is the character after the U+FEFF.
+    let published = server.open("untitled:bom-first", "\u{FEFF}text\n");
+    assert_eq!(published[0]["code"], "missing-title");
+    assert_eq!(published[0]["range"], range((0, 1), (0, 1)));
+    assert_eq!(server.shutdown(), 0);
+}
+
+#[test]
+fn related_information_for_duplicates() {
+    let mut server = Server::full(&[]);
+    let published = server.open("untitled:dup", "# Doc\n@author: A\n@author: B\n");
+    let d = &published[0];
+    assert_eq!(d["code"], "duplicate-property");
+    assert_eq!(d["range"], range((2, 0), (2, 10)));
+    let related = &d["relatedInformation"][0];
+    assert_eq!(related["location"]["uri"], "untitled:dup");
+    assert_eq!(related["location"]["range"], range((1, 0), (1, 10)));
+    assert_eq!(server.shutdown(), 0);
+}
+
+#[test]
+fn only_typemark_documents() {
+    let tmp = TempDir::new();
+    let md = tmp.write("notes.md", "no title\n");
+    let mut server = Server::full(&[tmp.path()]);
+    // A `.md` file is not Typemark, even if the client says it is.
+    server.notify(
+        "textDocument/didOpen",
+        json!({ "textDocument": { "uri": file_uri(&md), "languageId": "typemark", "version": 1, "text": "x" } }),
+    );
+    // A document without a path is Typemark only by its language id.
+    server.notify(
+        "textDocument/didOpen",
+        json!({ "textDocument": { "uri": "untitled:md", "languageId": "markdown", "version": 1, "text": "x" } }),
+    );
+    let published = server.open("untitled:tmd", "x\n");
+    assert_eq!(published[0]["code"], "missing-title");
+    // Only the Typemark document was published.
+    assert!(server
+        .take_pending()
+        .iter()
+        .all(|m| m["method"] != "textDocument/publishDiagnostics"));
+    let response = server.request("shutdown", Value::Null);
+    assert_eq!(response["result"], Value::Null);
+    server.notify("exit", Value::Null);
+    assert_eq!(server.wait(), 0);
+}
+
+#[test]
+fn references_are_checked_against_the_workspace_folder() {
+    let tmp = TempDir::new();
+    tmp.write("images/logo.png", "");
+    let text = "# Doc\n\n![logo](../images/logo.png) ![gone](gone.png)\n";
+    let doc = tmp.write("docs/notes.tmd", text);
+    let uri = file_uri(&doc);
+
+    // The workspace folder is the root: `../images/logo.png` exists in it,
+    // `gone.png` does not.
+    let mut server = Server::full(&[tmp.path()]);
+    let published = server.open(&uri, text);
+    assert_eq!(
+        summary(&published),
+        vec![(
+            "reference-not-found".to_string(),
+            1,
+            range((2, 28), (2, 45))
+        )]
+    );
+    // The file system is read again on every change.
+    tmp.write("docs/gone.png", "");
+    assert!(server.replace(&uri, 2, text).is_empty());
+    // Removing the folder makes the file's directory the root, which
+    // `../images/logo.png` leaves.
+    server.notify(
+        "workspace/didChangeWorkspaceFolders",
+        json!({ "event": { "added": [], "removed": [ { "uri": file_uri(tmp.path()), "name": "w" } ] } }),
+    );
+    let published = server.diagnostics(&uri);
+    assert_eq!(
+        summary(&published),
+        vec![(
+            "reference-outside-root".to_string(),
+            1,
+            range((2, 0), (2, 27))
+        )]
+    );
+    assert_eq!(server.shutdown(), 0);
+
+    // Without workspace folders the file's directory is the root.
+    let mut server = Server::full(&[]);
+    let published = server.open(&uri, text);
+    assert_eq!(published[0]["code"], "reference-outside-root");
+    assert_eq!(server.shutdown(), 0);
+
+    // A document without a path is not checked against any file system:
+    // the core's warning says so (REF-4).
+    let mut server = Server::full(&[tmp.path()]);
+    let published = server.open("untitled:refs", text);
+    assert_eq!(
+        summary(&published),
+        vec![(
+            "reference-check-incomplete".to_string(),
+            2,
+            range((0, 0), (0, 0))
+        )]
+    );
+    assert_eq!(server.shutdown(), 0);
+}
