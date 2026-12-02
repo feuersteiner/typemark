@@ -137,6 +137,26 @@ fn property_names_by_role() {
 }
 
 #[test]
+fn grid_without_snippet_support() {
+    let mut server = Server::start(json!({}), &[]);
+    server.open("untitled:grid", "# Doc\n@layout: ");
+    let items = server.result(
+        "textDocument/completion",
+        json!({ "textDocument": { "uri": "untitled:grid" }, "position": pos(1, 9) }),
+    );
+    let grid = items
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|i| i["label"] == "grid(x, y)")
+        .expect("grid is offered")
+        .clone();
+    assert_eq!(grid["insertTextFormat"], 1);
+    assert_eq!(grid["textEdit"]["newText"], "grid(2, 2)");
+    assert_eq!(server.shutdown(), 0);
+}
+
+#[test]
 fn a_name_keeps_the_value_written_after_it() {
     // The README's example: the name is judged without its value.
     let mut s = Session::new();
@@ -286,6 +306,8 @@ fn nothing_outside_property_blocks() {
         "# Doc\n@table: title(text)\n@list:|",
         "# Doc\n@layout: row\n@layout: |",
         "# Doc\n\n## T\n@table: title(text) n(number)\n\n### R\n@list: |",
+        // No schema completion in a row.
+        "# Doc\n\n## T\n@table: title(text) n(number)\n\n### R\n@table: title(|",
     ] {
         assert_eq!(s.at(text).1, Vec::<Value>::new(), "{text:?}");
     }

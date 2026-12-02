@@ -15,6 +15,9 @@
 //! Schema contexts are the value of `@table` and of a collection's schema
 //! property. Nothing is offered anywhere else, including at property-shaped
 //! lines outside a property block (PROP-1) and in rows' structural values.
+//!
+//! These are candidates: each is offered only if it is valid in its
+//! position, which [`validity`] decides by inserting it and parsing.
 
 use std::collections::HashSet;
 

@@ -1,14 +1,10 @@
 # typemark-lsp
 
-The Typemark language server: diagnostics, completion and quick fixes for Typemark (`.tmd`) documents over the [Language Server Protocol](https://microsoft.github.io/language-server-protocol/) 3.17. The `typemark lsp` command of [`typemark-cli`](../typemark-cli) runs it on standard input and output; [`editors/vscode`](../../editors/vscode) is a client for it.
+The Typemark language server: diagnostics, completion and quick fixes for Typemark (`.tmd`) documents over the [Language Server Protocol](https://microsoft.github.io/language-server-protocol/). The `typemark lsp` command of [`typemark-cli`](../typemark-cli) runs it on standard input and output; [`editors/vscode`](../../editors/vscode) is a client for it.
 
-All syntax knowledge comes from the [`typemark`](../typemark) core. Diagnostics are the core's; completion and quick fixes read the core's tree and its editor queries (`Document::sections_at`, `Property::name_range`, `schema_outline`). The server never tokenizes Typemark source itself.
+All syntax knowledge comes from the [`typemark`](../typemark) core. Diagnostics are the core's; completion and quick fixes read the core's tree and its editor queries (`Document::sections_at`, `Property::name_range`, `schema_outline`), and every completion item and quick fix is checked by parsing with the core. The only things the server reads from text itself are listed under "Text handling that is not syntax".
 
-```rust
-// What `typemark lsp` does:
-let exit = typemark_lsp::serve(std::io::stdin().lock(), std::io::stdout().lock())?;
-std::process::exit(exit.code().into());
-```
+`typemark_lsp::serve` runs the server on any message stream and returns how it stopped; `typemark lsp` calls it with standard input and output.
 
 The crate also holds the reference root logic (`typemark_lsp::root`, spec REF-3) that `typemark check`, `json` and `html` use, so the command and the server resolve roots the same way.
 
@@ -22,11 +18,11 @@ The crate also holds the reference root logic (`typemark_lsp::root`, spec REF-3)
 | `codeActionProvider` | Kind `quickfix`, when the client supports code action literals |
 | `workspace.workspaceFolders` | Supported, with change notifications |
 
-The server is single-threaded and synchronous, with no dependency other than the core and `serde_json`.
+The server depends only on the core and `serde_json`.
 
 - **Lifecycle.** Requests before `initialize` get `ServerNotInitialized` (-32002), requests after `shutdown` `InvalidRequest`, unknown methods `MethodNotFound`, and invalid parameters `InvalidParams`. Notifications before `initialize` and after `shutdown` are ignored, except `exit`.
-- **Robustness.** Invalid JSON gets a `ParseError` response and anything that is not a request or notification an `InvalidRequest` response; the server goes on. Problems with a notification's parameters are reported with `window/logMessage`. Message content is read as it arrives, up to 256 MiB, so a header cannot make the server allocate more than it is sent. A handler that panics prints the panic to standard error and answers `InternalError` (a request) or logs it (a notification), and the server goes on; a unit test drives this through a method that exists only in the crate's test build.
-- **Exit status.** 0 after `shutdown` then `exit` (or the end of the input after `shutdown`); 1 for `exit`, or the end of the input, without `shutdown`, as the protocol requires; 2 (from `typemark lsp`) when the input or output fails or the input is not framed with a `Content-Length` header, since the stream cannot be read after that.
+- **Robustness.** Invalid JSON gets a `ParseError` response and anything that is not a request or notification an `InvalidRequest` response; the server goes on. Problems with a notification's parameters are reported with `window/logMessage`. A `Content-Length` above 256 MiB is a framing error, and content is read as it arrives. A handler that panics answers `InternalError` with the panic's message (a request) or logs it (a notification), and the server goes on; a unit test drives this through a method that exists only in the crate's test build.
+- **Exit status.** 0 after `shutdown` then `exit` (or the end of the input after `shutdown`); 1 for `exit`, or the end of the input, without `shutdown`, as the protocol requires; 2 (from `typemark lsp`) when the output fails or the input is not framed with a `Content-Length` header, since the stream cannot be read after that.
 
 ## Documents
 
@@ -73,7 +69,7 @@ The first row applies to all items and the other rows add to it, so a property n
 
 The check does not cover what an item leads to elsewhere, which is the author's next step rather than an error of the line: `@list` and its values give `list-without-lists` until the section has a list, and `radio` or `check` over existing items can give `multiple-radio-selections` or `missing-task-state`; `grid(2, 2)` gives `grid-overflow` over more than four child sections; `table` makes the child sections rows, which can give `table-row-content`, `missing-field` and `undeclared-field` on their lines; `items` gives `missing-schema` until its schema property exists; and a schema that gains `desc(markdown)` alone still lacks `title` (`missing-title-field`).
 
-Each check parses the document, so at most 64 candidates are checked per request (a schema with more fields than that offers only the first 64 that pass). A unit test applies the same definition, written separately, to every item offered at about 49,000 positions: every offset of every property line of every UTF-8 conformance fixture, as written and typed up to the offset; a new property line at the end of every property block of every fixture; and every declaration shape of the fixtures' schemas rewritten into each kind of name, type and rule error, with the cursor before, inside and after every token, with and without its `)`. A second test shows that without the server's check the same positions yield items the definition rejects.
+Each check parses the document, so at most 64 candidates are checked per request (a schema with more fields than that offers only the first 64 that pass). A unit test applies the same definition, written separately, to every item offered at more than 40,000 positions: every offset of every property line of every UTF-8 conformance fixture, as written and typed up to the offset; a new property line at the end of every property block of every fixture; and every declaration shape of the fixtures' schemas rewritten into each kind of name, type and rule error, with the cursor before, inside and after every token, with and without its `)`. A second test shows that without the server's check the same positions yield items the definition rejects.
 
 ## Quick fixes
 
@@ -89,15 +85,21 @@ A quick fix is one edit, tied to its diagnostic. Before a fix is offered, the se
 | `duplicate-rule` | Remove the repeated rule |
 | `missing-title-field` | Insert `title(text)` at the start of the schema |
 | `invalid-title-field` | Remove `?` and make the field type `text`; rules stay |
-| `invalid-desc-field` | Make the field type `markdown`; `?` and rules stay |
+| `invalid-desc-field` | Make the field type `markdown`; `?` stays. Not offered when the declaration has rules, since no rule applies to `markdown` |
 | `missing-field` | Add `@name: value` to the item's property block (with a blank line after it when the next line is not blank), with a placeholder value: the field name for `text` and `markdown`, `0` for `number`, `false` for `boolean`. None for `link` and `image` (no destination can be chosen without inventing one) or for `desc` (it comes from a paragraph) |
 | `missing-task-state` | Insert `[ ] ` before the item's text, when its first block is a paragraph |
 
-Every other code deliberately has no quick fix, because no single edit is clearly the intended one: the fix would have to invent content (`missing-title`, `empty-heading`, a link or image value), choose between edits (`duplicate-title`, `heading-level-skipped`, `duplicate-property`, `duplicate-field`, `duplicate-value`, `undeclared-field`, `conflicting-declarations`, `declaration-at-depth-six`, `rule-type-mismatch`, `list-without-lists`, `multiple-radio-selections`, `grid-overflow`, `table-row-content`), guess a correction (`unknown-document-property`, `reserved-property`, `invalid-type-name`, `invalid-schema`, `unknown-field-type`, `unknown-rule`, `invalid-field-name`, every `invalid-*-value`, `invalid-layout`, `invalid-list-mode`, `not-kebab-case`, `image-attribute-required`, `unsupported-scheme`, `invalid-url`, `invalid-relative-path`, `reference-outside-root`, `reference-not-found`), or convert rejected constructs (`frontmatter`, `raw-html`, `pipe-table`). `invalid-utf8` and `unsupported-encoding` cannot occur in an editor's text, and `reference-check-incomplete` goes away by saving the document. `typemark_lsp::QUICK_FIXES` lists the codes with a fix.
+Every other code deliberately has no quick fix, because no single edit is clearly the intended one: the fix would have to invent content (`missing-title`, `empty-heading`, a link or image value), choose between edits (`duplicate-title`, `heading-level-skipped`, `duplicate-property`, `duplicate-field`, `duplicate-value`, `undeclared-field`, `conflicting-declarations`, `declaration-at-depth-six`, `rule-type-mismatch`, `list-without-lists`, `multiple-radio-selections`, `grid-overflow`, `table-row-content`), guess a correction (`unknown-document-property`, `reserved-property`, `invalid-type-name`, `invalid-schema`, `unknown-field-type`, `unknown-rule`, `invalid-field-name`, every `invalid-*-value`, `invalid-layout`, `invalid-list-mode`, `not-kebab-case`, `image-attribute-required`, `unsupported-scheme`, `invalid-url`, `invalid-relative-path`, `reference-outside-root`, `reference-not-found`), or convert rejected constructs (`frontmatter`, `raw-html`, `pipe-table`). `invalid-utf8` and `unsupported-encoding` need bytes that are not UTF-8, which an editor's text, sent as JSON, cannot hold; and `reference-check-incomplete` goes away once the document is saved as a `.tmd` file. `typemark_lsp::QUICK_FIXES` lists the codes with a fix.
 
 ## Text handling that is not syntax
 
-A few things the server reads from text are not Typemark syntax. Lines end at LF, CR or CRLF, as the protocol defines them. The editor's text differs from the core's source text only where the core decodes input (a leading U+FEFF is removed and U+0000 becomes U+FFFD, ENC-1 and ENC-2), and positions account for that. Quick fixes keep the text's own line endings and look for blank lines (lines of spaces and tabs, as spec 1.2 defines them) to keep a property block followed by one. Everything about Typemark constructs comes from the core.
+A few things the server reads from text are not Typemark syntax:
+
+- Lines end at LF, CR or CRLF, as the protocol defines them. The server keeps its own line index rather than the core's `LineIndex` because it counts columns in UTF-8, UTF-16 or UTF-32 and converts all of a document's diagnostics in one pass; a unit test checks that the two agree in UTF-16 on every offset and position of every fixture.
+- The editor's text differs from the core's source text only where the core decodes input (a leading U+FEFF is removed and U+0000 becomes U+FFFD, ENC-1 and ENC-2), and positions account for that.
+- Quick fixes keep the text's own line endings and look for blank lines (lines of spaces and tabs, as spec 1.2 defines them) to keep a property block followed by one; validity checks finish a line by appending `x` or `)` at its end.
+
+Everything about Typemark constructs comes from the core.
 
 ## Checks
 

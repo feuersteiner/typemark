@@ -233,6 +233,10 @@ mod tests {
         }
         let long = vec![b'a'; 10_000];
         assert!(read(&mut &long[..]).is_err());
+        // Content longer than 256 MiB is a framing error.
+        let too_long = format!("Content-Length: {}\r\n\r\n", 256 * 1024 * 1024 + 1);
+        let error = read(&mut too_long.as_bytes()).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
         // A large claimed length with a short body ends at the input's end.
         let claimed = b"Content-Length: 200000000\r\n\r\n{}";
         let error = read(&mut &claimed[..]).unwrap_err();

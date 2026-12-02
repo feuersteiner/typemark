@@ -453,6 +453,8 @@ fn run(gated: bool) -> Tally {
 fn every_item_is_valid_in_its_position() {
     let tally = run(true);
     assert!(tally.failures.is_empty(), "{}", tally.report());
+    // The README says more than 40,000 positions.
+    assert!(tally.positions > 40_000, "{}", tally.report());
     // Every kind of item was offered and checked many times.
     for kind in ["name", "value", "type", "rule", "declaration"] {
         assert!(

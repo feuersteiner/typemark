@@ -21,3 +21,25 @@ mod uri;
 
 pub use actions::QUICK_FIXES;
 pub use server::{serve, Exit};
+
+#[cfg(test)]
+mod tests {
+    /// The README says the server depends only on the core and serde_json.
+    #[test]
+    fn depends_only_on_the_core_and_serde_json() {
+        let manifest = include_str!("../Cargo.toml");
+        let dependencies: Vec<&str> = manifest
+            .split("[dependencies]")
+            .nth(1)
+            .unwrap()
+            .split("\n[")
+            .next()
+            .unwrap()
+            .lines()
+            .filter(|l| !l.trim().is_empty() && !l.trim_start().starts_with('#'))
+            .map(|l| l.split('=').next().unwrap().trim())
+            .collect();
+        assert_eq!(dependencies, ["typemark", "serde_json"]);
+        assert!(!manifest.contains("[dev-dependencies]"));
+    }
+}
