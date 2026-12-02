@@ -27,11 +27,20 @@ test("contributes no grammar or other syntax knowledge", () => {
   const configuration = JSON.parse(
     fs.readFileSync(path.join(root, manifest.contributes.languages[0].configuration), "utf8"),
   );
-  assert.deepEqual(Object.keys(configuration).sort(), [
-    "autoClosingPairs",
-    "brackets",
-    "surroundingPairs",
-  ]);
+  assert.deepEqual(configuration, {
+    brackets: [
+      ["[", "]"],
+      ["(", ")"],
+    ],
+    autoClosingPairs: [
+      { open: "[", close: "]" },
+      { open: "(", close: ")" },
+    ],
+    surroundingPairs: [
+      ["[", "]"],
+      ["(", ")"],
+    ],
+  });
 });
 
 test("the server path setting defaults to typemark on PATH", () => {

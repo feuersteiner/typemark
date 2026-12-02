@@ -14,7 +14,7 @@ When the server cannot be started, the extension shows one error message that na
 
 ## Development
 
-From this directory, with Node.js 18 or later:
+From this directory (`npm test` passes a glob to `node --test`, which needs Node.js 21 or later; these were run with Node.js 22):
 
 ```sh
 npm ci
