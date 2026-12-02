@@ -22,6 +22,29 @@ fn summary(diagnostics: &[Value]) -> Vec<(String, i64, Value)> {
         .collect()
 }
 
+/// For each byte offset of the source text of a UTF-8 text (and its end),
+/// the offset in the text. The source text is the text without a leading
+/// U+FEFF and with every U+0000 (1 byte) replaced by U+FFFD (3 bytes)
+/// (ENC-1, ENC-2); an offset inside such a U+FFFD maps to its U+0000.
+fn text_offsets(text: &str) -> Vec<usize> {
+    let body = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+    let shift = text.len() - body.len();
+    let mut out = Vec::with_capacity(text.len() + 1);
+    for (i, c) in body.char_indices() {
+        let width = if c == '\0' { 3 } else { c.len_utf8() };
+        out.extend(std::iter::repeat_n(shift + i, width));
+    }
+    out.push(text.len());
+    out
+}
+
+#[test]
+fn text_offsets_account_for_bom_and_nul() {
+    let map = text_offsets("\u{FEFF}a\0b");
+    // Source "a\u{FFFD}b": a at 0, U+FFFD at 1..4, b at 4, end 5.
+    assert_eq!(map, vec![3, 4, 4, 4, 5, 6]);
+}
+
 #[test]
 fn every_fixture_through_the_server() {
     // The fixture directory is the workspace folder, so it is the root of
@@ -40,21 +63,15 @@ fn every_fixture_through_the_server() {
             continue;
         };
         let source = typemark::parse(&input, &typemark::Options::default()).source;
-        // The only difference a UTF-8 text can have from its source text
-        // that moves offsets is a byte order mark (U+0000 replacement keeps
-        // UTF-16 columns), which the editor's text keeps.
-        let bom = if text.starts_with('\u{FEFF}') { 3 } else { 0 };
-        assert_eq!(
-            text.len() - bom,
-            source.len() - 2 * text.matches('\0').count()
-        );
+        let to_text = text_offsets(&text);
+        assert_eq!(to_text.len(), source.len() + 1);
         let expected: Vec<(String, i64, Value)> = fixture
             .diagnostics()
             .iter()
             .map(|d| {
                 let offset = |key: &str| -> usize {
                     let s: usize = d["range"][key].as_str().unwrap().parse().unwrap();
-                    s + bom
+                    to_text[s]
                 };
                 let severity = if d["severity"] == "error" { 1 } else { 2 };
                 (
