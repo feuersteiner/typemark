@@ -86,7 +86,10 @@ pub(crate) fn read(input: &mut impl BufRead) -> io::Result<Option<Vec<u8>>> {
     // The content is read as it arrives, so a header that claims more than
     // is sent never allocates the claimed size up front.
     let mut content = Vec::with_capacity(length.min(64 * 1024));
-    input.by_ref().take(length as u64).read_to_end(&mut content)?;
+    input
+        .by_ref()
+        .take(length as u64)
+        .read_to_end(&mut content)?;
     if content.len() < length {
         return Err(io::Error::new(
             io::ErrorKind::UnexpectedEof,

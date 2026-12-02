@@ -288,6 +288,57 @@ fn references_are_checked_against_the_workspace_folder() {
     assert_eq!(server.shutdown(), 0);
 }
 
+#[test]
+fn an_unreadable_change_stops_checking_instead_of_diverging() {
+    let mut server = Server::full(&[]);
+    for bad in [
+        json!({ "range": { "start": { "line": -1, "character": 0 }, "end": { "line": 0, "character": 0 } }, "text": "x" }),
+        json!({ "range": range((1, 0), (0, 0)), "text": "x" }),
+        json!({ "range": range((0, 0), (0, 0)) }),
+    ] {
+        let uri = "untitled:sync";
+        assert_eq!(server.open(uri, "text\n")[0]["code"], "missing-title");
+        // A good change followed by a bad one: neither is applied, the
+        // diagnostics are cleared, and the client is told why.
+        server.notify(
+            "textDocument/didChange",
+            json!({
+                "textDocument": { "uri": uri, "version": 2 },
+                "contentChanges": [ { "range": range((0, 0), (0, 0)), "text": "# T\n" }, bad ]
+            }),
+        );
+        assert_eq!(server.diagnostics(uri), Vec::<Value>::new());
+        let log = server.wait_for(|m| m["method"] == "window/logMessage");
+        assert!(
+            log["params"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("out of sync"),
+            "{log}"
+        );
+        // The document is no longer tracked: no completion, and later
+        // changes are ignored until it is opened again.
+        let items = server.result(
+            "textDocument/completion",
+            json!({ "textDocument": { "uri": uri }, "position": { "line": 0, "character": 0 } }),
+        );
+        assert_eq!(items, json!([]));
+        server.notify(
+            "textDocument/didChange",
+            json!({ "textDocument": { "uri": uri, "version": 3 }, "contentChanges": [ { "text": "x" } ] }),
+        );
+    }
+    // Messages are handled in order, so after this response nothing more
+    // from the changes above can arrive.
+    assert_eq!(server.result("shutdown", Value::Null), Value::Null);
+    assert!(server
+        .take_pending()
+        .iter()
+        .all(|m| m["method"] != "textDocument/publishDiagnostics"));
+    server.notify("exit", Value::Null);
+    assert_eq!(server.wait(), 0);
+}
+
 /// A workspace folder reached through a symbolic link still contains the
 /// document opened by its real path, as `typemark check --root` decides.
 #[cfg(unix)]

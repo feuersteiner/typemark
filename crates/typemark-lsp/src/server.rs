@@ -331,6 +331,12 @@ impl Server {
         Ok(())
     }
 
+    /// Applies a notification's changes in order. If any change cannot be
+    /// applied (no text, or a range that cannot be read or ends before it
+    /// starts), the server can no longer know the client's text: it applies
+    /// none of the changes, stops tracking the document, clears its
+    /// diagnostics, and asks for the document to be reopened, rather than
+    /// diverging silently.
     fn did_change(&mut self, params: &Value, out: &mut Vec<Value>) -> Result<(), String> {
         let Some(document_uri) = text_at(params, &["textDocument", "uri"]) else {
             return Err("didChange: missing uri".to_string());
@@ -339,33 +345,47 @@ impl Server {
         let Some(document) = self.documents.get_mut(document_uri) else {
             return Ok(());
         };
-        let Some(changes) = params["contentChanges"].as_array() else {
-            return Err("didChange: missing contentChanges".to_string());
-        };
-        let mut problem = None;
-        for change in changes {
-            let Some(text) = change["text"].as_str() else {
-                problem = Some("didChange: a change has no text".to_string());
-                continue;
+        let changes = params["contentChanges"].as_array();
+        let mut text = document.text.clone();
+        let mut problem = changes
+            .is_none()
+            .then(|| "missing contentChanges".to_string());
+        for change in changes.into_iter().flatten() {
+            let Some(new) = change["text"].as_str() else {
+                problem = Some("a change has no text".to_string());
+                break;
             };
             match change.get("range") {
-                None => document.text = text.to_string(),
-                Some(range) => {
-                    let Some((start, end)) = read_range(range) else {
-                        problem = Some("didChange: invalid range".to_string());
-                        continue;
-                    };
-                    let lines = Lines::new(&document.text, encoding);
-                    let (a, b) = (lines.offset(start), lines.offset(end));
-                    document.text.replace_range(a.min(b)..a.max(b), text);
-                }
+                None => text = new.to_string(),
+                Some(range) => match read_range(range) {
+                    Some((start, end)) if start <= end => {
+                        let lines = Lines::new(&text, encoding);
+                        let (a, b) = (lines.offset(start), lines.offset(end));
+                        text.replace_range(a..b, new);
+                    }
+                    _ => {
+                        problem = Some("a change has an invalid range".to_string());
+                        break;
+                    }
+                },
             }
         }
+        if let Some(problem) = problem {
+            self.documents.remove(document_uri);
+            out.push(protocol::notification(
+                "textDocument/publishDiagnostics",
+                json!({ "uri": document_uri, "diagnostics": [] }),
+            ));
+            return Err(format!(
+                "didChange: {problem}; {document_uri} is out of sync and no longer checked until it is reopened"
+            ));
+        }
+        document.text = text;
         document.version = params["textDocument"]["version"].as_i64();
         document.reparse();
         let message = self.publish(&self.documents[document_uri]);
         out.push(message);
-        problem.map_or(Ok(()), Err)
+        Ok(())
     }
 
     fn did_close(&mut self, params: &Value, out: &mut Vec<Value>) -> Result<(), String> {
