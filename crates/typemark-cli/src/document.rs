@@ -71,9 +71,21 @@ struct Invocation {
     root: Root,
 }
 
+/// What the arguments after the command name ask for.
+enum Request {
+    /// `-h` or `--help`.
+    Help,
+    /// `-V` or `--version`.
+    Version,
+    /// Process a document.
+    Run(Invocation),
+}
+
 fn run(output: Output, args: &[OsString]) -> Result<u8, Failure> {
-    let Some(invocation) = parse_args(args)? else {
-        return crate::print_help();
+    let invocation = match parse_args(args)? {
+        Request::Help => return crate::print_help(),
+        Request::Version => return crate::print_version(),
+        Request::Run(invocation) => invocation,
     };
     let (source, label) = match &invocation.input {
         Input::Stdin => {
@@ -124,9 +136,9 @@ fn checked(source: &[u8], located: &root::Located) -> Parsed {
     typemark::parse(source, &options)
 }
 
-/// Parses the arguments after the command name. `None` means help was asked
-/// for.
-fn parse_args(args: &[OsString]) -> Result<Option<Invocation>, Failure> {
+/// Parses the arguments after the command name. Help and version are
+/// answered as soon as they appear, as at the top level.
+fn parse_args(args: &[OsString]) -> Result<Request, Failure> {
     let mut file: Option<Input> = None;
     let mut root: Option<PathBuf> = None;
     let mut no_file_system = false;
@@ -150,7 +162,8 @@ fn parse_args(args: &[OsString]) -> Result<Option<Invocation>, Failure> {
         }
         match text.as_ref() {
             "--" => options_ended = true,
-            "-h" | "--help" => return Ok(None),
+            "-h" | "--help" => return Ok(Request::Help),
+            "-V" | "--version" => return Ok(Request::Version),
             "--no-file-system" => no_file_system = true,
             "--root" => {
                 let value = rest
@@ -158,10 +171,18 @@ fn parse_args(args: &[OsString]) -> Result<Option<Invocation>, Failure> {
                     .ok_or_else(|| Failure::Usage("'--root' needs a directory".to_string()))?;
                 set_root(&mut root, PathBuf::from(value))?;
             }
-            _ => match arg.to_str().and_then(|a| a.strip_prefix("--root=")) {
-                Some(value) => set_root(&mut root, PathBuf::from(value))?,
-                None => return Err(Failure::Usage(format!("unknown option '{text}'"))),
+            _ if text.starts_with("--root=") => match arg.to_str() {
+                Some(a) => set_root(&mut root, PathBuf::from(&a["--root=".len()..]))?,
+                // Splitting an `OsStr` needs platform code; the separate form
+                // takes any path.
+                None => {
+                    return Err(Failure::Usage(
+                        "'--root=<DIR>' needs a UTF-8 path; write '--root <DIR>' instead"
+                            .to_string(),
+                    ))
+                }
             },
+            _ => return Err(Failure::Usage(format!("unknown option '{text}'"))),
         }
     }
     let input = file.ok_or_else(|| Failure::Usage("missing <FILE>".to_string()))?;
@@ -180,7 +201,7 @@ fn parse_args(args: &[OsString]) -> Result<Option<Invocation>, Failure> {
         (None, true) => Root::None,
         (None, false) => Root::Default,
     };
-    Ok(Some(Invocation { input, root }))
+    Ok(Request::Run(Invocation { input, root }))
 }
 
 fn set_root(root: &mut Option<PathBuf>, value: PathBuf) -> Result<(), Failure> {
