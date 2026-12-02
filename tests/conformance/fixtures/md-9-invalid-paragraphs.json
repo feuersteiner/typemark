@@ -1,0 +1,145 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "58"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "57"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "10",
+              "end": "57"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "10",
+                  "end": "23"
+                },
+                "value": "Indented text"
+              },
+              {
+                "type": "soft-break",
+                "range": {
+                  "start": "23",
+                  "end": "24"
+                }
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "24",
+                  "end": "35"
+                },
+                "value": "@owner: Bob"
+              },
+              {
+                "type": "soft-break",
+                "range": {
+                  "start": "35",
+                  "end": "36"
+                }
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "36",
+                  "end": "46"
+                },
+                "value": "continued "
+              },
+              {
+                "type": "html-inline",
+                "range": {
+                  "start": "46",
+                  "end": "49"
+                },
+                "value": "<b>"
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "49",
+                  "end": "53"
+                },
+                "value": "bold"
+              },
+              {
+                "type": "html-inline",
+                "range": {
+                  "start": "53",
+                  "end": "57"
+                },
+                "value": "</b>"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "misplaced-property",
+      "severity": "error",
+      "message": "Property line outside a property block; properties go directly beneath a heading. Write `\\@` for a literal `@`.",
+      "range": {
+        "start": "24",
+        "end": "35"
+      },
+      "related": []
+    },
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "46",
+        "end": "49"
+      },
+      "related": []
+    },
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "53",
+        "end": "57"
+      },
+      "related": []
+    }
+  ]
+}

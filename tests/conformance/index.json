@@ -37,11 +37,15 @@
         "enc-3-valid-cr",
         "enc-3-valid-crlf",
         "enc-3-valid-mixed",
-        "enc-1-valid-unicode",
+        "enc-3-valid-no-final-line-ending",
         "tbl-1-valid-crlf",
         "sch-5-valid-cr"
       ],
-      "invalid": []
+      "invalid": [
+        "enc-3-invalid-cr-lines",
+        "enc-3-invalid-crlf-lines",
+        "enc-3-invalid-no-final-line-ending"
+      ]
     },
     "ENC-4": {
       "valid": [
@@ -49,7 +53,9 @@
         "enc-4-valid-schema-tabs",
         "enc-4-valid-tabs"
       ],
-      "invalid": []
+      "invalid": [
+        "enc-4-invalid-tab-separators"
+      ]
     },
     "DOC-1": {
       "valid": [
@@ -60,7 +66,8 @@
         "doc-1-invalid-blank-first",
         "doc-1-invalid-empty",
         "doc-1-invalid-no-title",
-        "doc-1-invalid-thematic-first"
+        "doc-1-invalid-thematic-first",
+        "doc-2-invalid-no-title"
       ]
     },
     "DOC-2": {
@@ -68,6 +75,7 @@
         "doc-2-valid-thematic-break"
       ],
       "invalid": [
+        "doc-2-invalid-no-title",
         "doc-2-invalid-toml",
         "doc-2-invalid-yaml"
       ]
@@ -96,7 +104,8 @@
         "md-5-valid-setext"
       ],
       "invalid": [
-        "sec-1-invalid-skip"
+        "sec-1-invalid-skip",
+        "md-4-invalid-atx-heading"
       ]
     },
     "SEC-2": {
@@ -105,7 +114,8 @@
       ],
       "invalid": [
         "sec-2-invalid-empty",
-        "sec-2-invalid-image-only"
+        "sec-2-invalid-image-only",
+        "md-4-invalid-atx-heading"
       ]
     },
     "PROP-1": {
@@ -116,7 +126,14 @@
       ],
       "invalid": [
         "prop-1-invalid-after-paragraph",
-        "prop-1-invalid-continuation"
+        "prop-1-invalid-continuation",
+        "prop-1-invalid-multibyte",
+        "prop-1-invalid-no-final-line-ending",
+        "prop-1-invalid-setext-content",
+        "enc-3-invalid-crlf-lines",
+        "enc-3-invalid-cr-lines",
+        "enc-3-invalid-no-final-line-ending",
+        "md-3-invalid-thematic-break"
       ]
     },
     "PROP-2": {
@@ -125,7 +142,10 @@
         "prop-2-valid-heading-follows"
       ],
       "invalid": [
-        "prop-2-invalid-no-blank"
+        "prop-2-invalid-no-blank",
+        "enc-3-invalid-crlf-lines",
+        "enc-3-invalid-cr-lines",
+        "md-5-invalid-setext-heading"
       ]
     },
     "PROP-3": {
@@ -139,7 +159,12 @@
         "prop-3-invalid-empty-value",
         "prop-3-invalid-no-colon",
         "prop-3-invalid-no-space",
-        "prop-3-invalid-uppercase"
+        "prop-3-invalid-uppercase",
+        "enc-3-invalid-crlf-lines",
+        "enc-3-invalid-cr-lines",
+        "enc-4-invalid-tab-separators",
+        "prop-1-invalid-multibyte",
+        "md-4-invalid-atx-heading"
       ]
     },
     "PROP-4": {
@@ -147,7 +172,8 @@
         "prop-4-valid-distinct"
       ],
       "invalid": [
-        "prop-4-invalid-duplicate"
+        "prop-4-invalid-duplicate",
+        "prop-5-invalid-duplicate-reserved"
       ]
     },
     "PROP-5": {
@@ -155,6 +181,7 @@
         "prop-5-valid-similar-name"
       ],
       "invalid": [
+        "prop-5-invalid-duplicate-reserved",
         "prop-5-invalid-title",
         "prop-5-invalid-version"
       ]
@@ -162,8 +189,7 @@
     "SCH-1": {
       "valid": [
         "sch-1-valid-collection",
-        "sch-1-valid-empty-collection",
-        "fld-4-valid-link"
+        "sch-1-valid-empty-collection"
       ],
       "invalid": [
         "sch-1-invalid-author-type",
@@ -178,14 +204,21 @@
         "enc-4-valid-schema-tabs"
       ],
       "invalid": [
+        "sch-2-invalid-alt-type",
+        "sch-2-invalid-desc-rule",
         "sch-2-invalid-duplicate-field",
         "sch-2-invalid-duplicate-rule",
         "sch-2-invalid-field-name",
+        "sch-2-invalid-kebab-type",
         "sch-2-invalid-syntax",
         "sch-2-invalid-table-schema-rows",
+        "sch-2-invalid-title-rule",
         "sch-2-invalid-two-types",
+        "sch-2-invalid-unique-markdown",
         "sch-2-invalid-unknown-rule",
-        "sch-2-invalid-unknown-type"
+        "sch-2-invalid-unknown-type",
+        "enc-4-invalid-tab-separators",
+        "sch-3-invalid-title-unknown-type"
       ]
     },
     "SCH-3": {
@@ -194,7 +227,8 @@
       ],
       "invalid": [
         "sch-3-invalid-missing-title",
-        "sch-3-invalid-optional-title"
+        "sch-3-invalid-optional-title",
+        "sch-3-invalid-title-unknown-type"
       ]
     },
     "SCH-4": {
@@ -205,7 +239,8 @@
       ],
       "invalid": [
         "sch-4-invalid-desc-type",
-        "sch-4-invalid-missing-desc"
+        "sch-4-invalid-missing-desc",
+        "tbl-1-invalid-row-image-desc"
       ]
     },
     "SCH-5": {
@@ -226,7 +261,9 @@
         "sch-6-valid-depth-five"
       ],
       "invalid": [
-        "sch-6-invalid-depth-six"
+        "sch-6-invalid-depth-six",
+        "sch-6-invalid-items-structural-name",
+        "sch-6-invalid-items-valid-name"
       ]
     },
     "SCH-7": {
@@ -235,6 +272,8 @@
         "tbl-1-valid-table"
       ],
       "invalid": [
+        "sch-7-invalid-items-names-structural",
+        "sch-7-invalid-items-names-table",
         "sch-7-invalid-table-items",
         "sch-7-invalid-table-layout"
       ]
@@ -246,6 +285,7 @@
         "sch-2-valid-optional-rules"
       ],
       "invalid": [
+        "fld-1-invalid-markdown-html-only",
         "fld-1-invalid-markdown-image-only"
       ]
     },
@@ -255,7 +295,8 @@
       ],
       "invalid": [
         "fld-2-invalid-leading-zero",
-        "fld-2-invalid-number"
+        "fld-2-invalid-number",
+        "prop-1-invalid-multibyte"
       ]
     },
     "FLD-3": {
@@ -294,7 +335,7 @@
         "sch-3-valid-title-rules"
       ],
       "invalid": [
-        "rul-1-invalid-type",
+        "rul-1-invalid-title-kebab",
         "rul-1-invalid-value"
       ]
     },
@@ -307,16 +348,16 @@
       "invalid": [
         "rul-2-invalid-decimal-equal",
         "rul-2-invalid-duplicate",
-        "rul-2-invalid-markdown"
+        "rul-1-invalid-title-kebab"
       ]
     },
     "RUL-3": {
       "valid": [
-        "rul-3-valid-image-rules"
+        "rul-3-valid-image-rules",
+        "rul-3-valid-optional-absent"
       ],
       "invalid": [
-        "rul-3-invalid-missing-alt",
-        "rul-3-invalid-type"
+        "rul-3-invalid-missing-alt"
       ]
     },
     "LAY-1": {
@@ -349,9 +390,11 @@
       "invalid": [
         "tbl-1-invalid-missing-cell",
         "tbl-1-invalid-row-collection",
+        "tbl-1-invalid-row-image-desc",
         "tbl-1-invalid-row-paragraph",
         "tbl-1-invalid-row-section",
-        "tbl-1-invalid-row-structural"
+        "tbl-1-invalid-row-structural",
+        "tbl-1-invalid-row-undeclared"
       ]
     },
     "LST-1": {
@@ -393,9 +436,15 @@
       "invalid": [
         "ref-1-invalid-http",
         "ref-1-invalid-image-mailto",
+        "ref-1-invalid-in-field-values",
         "ref-1-invalid-javascript",
         "ref-1-invalid-reference-image",
-        "ref-1-invalid-url"
+        "ref-1-invalid-url",
+        "md-5-invalid-setext-heading",
+        "md-8-invalid-references",
+        "md-11-invalid-lists",
+        "md-13-invalid-emphasis",
+        "md-15-invalid-links"
       ]
     },
     "REF-2": {
@@ -409,7 +458,12 @@
         "ref-2-invalid-empty-image",
         "ref-2-invalid-empty-image-field",
         "ref-2-invalid-encoded-slash",
-        "ref-2-invalid-fragment"
+        "ref-2-invalid-fragment",
+        "md-10-invalid-block-quotes",
+        "md-11-invalid-lists",
+        "md-14-invalid-underline",
+        "md-15-invalid-links",
+        "md-16-invalid-images"
       ]
     },
     "REF-3": {
@@ -433,17 +487,28 @@
         "ref-4-invalid-missing",
         "ref-4-invalid-missing-definition",
         "ref-4-invalid-no-file-system",
-        "ref-4-invalid-no-file-system-with-error"
+        "ref-4-invalid-no-file-system-with-error",
+        "md-16-invalid-images"
       ]
     },
     "MD-1": {
       "valid": [
-        "md-1-valid-escaped-html"
+        "md-1-valid-escaped-html",
+        "md-1-valid-nbsp-in-tag"
       ],
       "invalid": [
         "md-1-invalid-block",
         "md-1-invalid-comment",
-        "md-1-invalid-inline"
+        "md-1-invalid-inline",
+        "md-3-invalid-thematic-break",
+        "md-6-invalid-indented-code",
+        "md-9-invalid-paragraphs",
+        "md-10-invalid-block-quotes",
+        "md-12-invalid-code-spans",
+        "md-13-invalid-emphasis",
+        "md-14-invalid-underline",
+        "md-17-invalid-breaks",
+        "md-18-invalid-text"
       ]
     },
     "MD-2": {
@@ -459,106 +524,154 @@
         "md-3-valid-thematic-breaks",
         "doc-2-valid-thematic-break"
       ],
-      "invalid": []
+      "invalid": [
+        "md-3-invalid-thematic-break"
+      ]
     },
     "MD-4": {
       "valid": [
         "md-4-valid-atx-variants"
       ],
-      "invalid": []
+      "invalid": [
+        "md-4-invalid-atx-heading"
+      ]
     },
     "MD-5": {
       "valid": [
         "md-5-valid-setext",
         "doc-1-valid-setext-title"
       ],
-      "invalid": []
+      "invalid": [
+        "md-5-invalid-setext-heading",
+        "prop-1-invalid-setext-content"
+      ]
     },
     "MD-6": {
       "valid": [
         "md-6-valid-indented-code",
         "enc-4-valid-tabs"
       ],
-      "invalid": []
+      "invalid": [
+        "md-6-invalid-indented-code"
+      ]
     },
     "MD-7": {
       "valid": [
         "md-7-valid-fences",
         "md-7-valid-unclosed-fence"
       ],
-      "invalid": []
+      "invalid": [
+        "md-7-invalid-fences"
+      ]
     },
     "MD-8": {
       "valid": [
+        "md-8-valid-definition-thematic-break",
+        "md-8-valid-first-definition-wins",
+        "md-8-valid-label-length",
         "md-8-valid-references"
       ],
-      "invalid": []
+      "invalid": [
+        "md-8-invalid-references"
+      ]
     },
     "MD-9": {
       "valid": [
         "md-9-valid-paragraphs",
+        "md-9-valid-unicode-trim",
         "enc-3-valid-crlf"
       ],
-      "invalid": []
+      "invalid": [
+        "md-9-invalid-paragraphs"
+      ]
     },
     "MD-10": {
       "valid": [
         "md-10-valid-block-quotes",
+        "md-10-valid-quote-depth-64",
+        "md-10-valid-quote-depth-65",
         "doc-3-valid-quoted-heading"
       ],
-      "invalid": []
+      "invalid": [
+        "md-10-invalid-block-quotes"
+      ]
     },
     "MD-11": {
       "valid": [
+        "md-11-valid-list-depth-64",
+        "md-11-valid-list-depth-65",
         "md-11-valid-lists",
         "md-11-valid-nested-list",
         "lst-2-valid-literal-outside"
       ],
-      "invalid": []
+      "invalid": [
+        "md-11-invalid-lists"
+      ]
     },
     "MD-12": {
       "valid": [
         "md-12-valid-code-spans"
       ],
-      "invalid": []
+      "invalid": [
+        "md-12-invalid-code-spans"
+      ]
     },
     "MD-13": {
       "valid": [
-        "md-13-valid-emphasis"
+        "md-13-valid-emphasis",
+        "md-13-valid-emphasis-height-64",
+        "md-13-valid-emphasis-height-65",
+        "md-13-valid-unicode-flanking"
       ],
-      "invalid": []
+      "invalid": [
+        "md-13-invalid-emphasis"
+      ]
     },
     "MD-14": {
       "valid": [
         "md-14-valid-underline"
       ],
-      "invalid": []
+      "invalid": [
+        "md-14-invalid-underline"
+      ]
     },
     "MD-15": {
       "valid": [
-        "md-15-valid-links"
+        "md-15-valid-links",
+        "md-15-valid-paren-depth-32",
+        "md-15-valid-paren-depth-33"
       ],
-      "invalid": []
+      "invalid": [
+        "md-15-invalid-links"
+      ]
     },
     "MD-16": {
       "valid": [
         "md-16-valid-images"
       ],
-      "invalid": []
+      "invalid": [
+        "md-16-invalid-images"
+      ]
     },
     "MD-17": {
       "valid": [
-        "md-17-valid-breaks"
+        "md-17-valid-breaks",
+        "md-17-valid-entity-spaces"
       ],
-      "invalid": []
+      "invalid": [
+        "md-17-invalid-breaks"
+      ]
     },
     "MD-18": {
       "valid": [
+        "md-18-valid-numeric-references",
         "md-18-valid-text",
         "prop-1-valid-escaped",
         "md-1-valid-escaped-html"
       ],
-      "invalid": []
+      "invalid": [
+        "md-18-invalid-text"
+      ]
     }
   }
 }

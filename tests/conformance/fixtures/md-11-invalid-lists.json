@@ -1,0 +1,231 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "79"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "78"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "list",
+            "range": {
+              "start": "7",
+              "end": "58"
+            },
+            "ordered": false,
+            "start": null,
+            "tight": true,
+            "mode": null,
+            "children": [
+              {
+                "type": "list-item",
+                "range": {
+                  "start": "7",
+                  "end": "58"
+                },
+                "checked": null,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "9",
+                      "end": "35"
+                    },
+                    "children": [
+                      {
+                        "type": "link",
+                        "range": {
+                          "start": "9",
+                          "end": "35"
+                        },
+                        "destination": "http://example.com",
+                        "title": null,
+                        "children": [
+                          {
+                            "type": "text",
+                            "range": {
+                              "start": "10",
+                              "end": "14"
+                            },
+                            "value": "link"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "list",
+                    "range": {
+                      "start": "38",
+                      "end": "58"
+                    },
+                    "ordered": false,
+                    "start": null,
+                    "tight": true,
+                    "mode": null,
+                    "children": [
+                      {
+                        "type": "list-item",
+                        "range": {
+                          "start": "38",
+                          "end": "58"
+                        },
+                        "checked": null,
+                        "children": [
+                          {
+                            "type": "paragraph",
+                            "range": {
+                              "start": "40",
+                              "end": "58"
+                            },
+                            "children": [
+                              {
+                                "type": "text",
+                                "range": {
+                                  "start": "40",
+                                  "end": "47"
+                                },
+                                "value": "nested "
+                              },
+                              {
+                                "type": "image",
+                                "range": {
+                                  "start": "47",
+                                  "end": "58"
+                                },
+                                "src": "/a.png",
+                                "alt": null,
+                                "width": null,
+                                "height": null
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "list",
+            "range": {
+              "start": "60",
+              "end": "78"
+            },
+            "ordered": true,
+            "start": "3",
+            "tight": true,
+            "mode": null,
+            "children": [
+              {
+                "type": "list-item",
+                "range": {
+                  "start": "60",
+                  "end": "78"
+                },
+                "checked": null,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "63",
+                      "end": "78"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "63",
+                          "end": "68"
+                        },
+                        "value": "three"
+                      },
+                      {
+                        "type": "soft-break",
+                        "range": {
+                          "start": "68",
+                          "end": "69"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "69",
+                          "end": "78"
+                        },
+                        "value": "@owner: x"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "unsupported-scheme",
+      "severity": "error",
+      "message": "Unsupported URL scheme.",
+      "range": {
+        "start": "9",
+        "end": "35"
+      },
+      "related": []
+    },
+    {
+      "code": "invalid-relative-path",
+      "severity": "error",
+      "message": "Invalid relative path.",
+      "range": {
+        "start": "47",
+        "end": "58"
+      },
+      "related": []
+    },
+    {
+      "code": "misplaced-property",
+      "severity": "error",
+      "message": "Property line outside a property block; properties go directly beneath a heading. Write `\\@` for a literal `@`.",
+      "range": {
+        "start": "69",
+        "end": "78"
+      },
+      "related": []
+    }
+  ]
+}

@@ -74,9 +74,15 @@ for (const c of readJson(path.join(SPEC, "diagnostics.json")).codes) {
 
 const specText = fs.readFileSync(path.join(SPEC, "typemark.md"), "utf8");
 const decisionIds = new Set();
-for (const m of specText.matchAll(/^\| (P\d+|L\d+|C\d+|I\d+|X\d+|DEP-\d+|UND-\d+) \|.*\| (provisional|decided) \|$/gm)) {
+const STATUSES = ["provisional", "decided"];
+const RULINGS = ["keep", "restrict", "change", "remove"];
+for (const m of specText.matchAll(/^\| (P\d+|L\d+|C\d+|I\d+|X\d+|DEP-\d+|UND-\d+) \|(.*)\|$/gm)) {
+  const cells = m[2].split("|").map((c) => c.trim());
   if (decisionIds.has(m[1])) fail("spec/typemark.md", `decision ${m[1]} appears twice`);
   decisionIds.add(m[1]);
+  if (cells.length !== 5) fail("spec/typemark.md", `decision ${m[1]} must have 6 cells`);
+  if (!RULINGS.includes(cells[1])) fail("spec/typemark.md", `decision ${m[1]}: ruling must be one of ${RULINGS.join(", ")}`);
+  if (!STATUSES.includes(cells[cells.length - 1])) fail("spec/typemark.md", `decision ${m[1]}: status must be one of ${STATUSES.join(", ")}`);
 }
 if (decisionIds.size === 0) fail("spec/typemark.md", "no decisions table found");
 
@@ -102,14 +108,30 @@ for (const r of rules) {
   }
   if (!new RegExp(`^#{2,4} ${r.id}\\. `, "m").test(specText)) fail("spec/typemark.md", `no heading for rule ${r.id}`);
 }
+// The code table of spec section 16 must agree with diagnostics.json and rules.json.
+const tableCodes = new Set();
+for (const m of specText.matchAll(/^\| `([a-z][a-z0-9-]*)` \| (error|warning) \| ([A-Z0-9, -]+) \| .* \|$/gm)) {
+  const [, code, severity, ruleList] = m;
+  tableCodes.add(code);
+  const c = codes.get(code);
+  if (!c) {
+    fail("spec/typemark.md", `code table lists unknown code '${code}'`);
+    continue;
+  }
+  if (c.severity !== severity) fail("spec/typemark.md", `code table gives ${code} severity ${severity}, diagnostics.json ${c.severity}`);
+  const listed = ruleList.split(",").map((x) => x.trim()).sort().join(", ");
+  const owners = rules.filter((r) => r.codes.includes(code)).map((r) => r.id).sort().join(", ");
+  if (listed !== owners) fail("spec/typemark.md", `code table gives ${code} rules ${listed}, rules.json ${owners}`);
+}
 for (const c of codes.keys()) {
+  if (!tableCodes.has(c)) fail("spec/typemark.md", `code '${c}' is missing from the code table`);
   if (!codeUse.has(c)) fail(diagFile, `code '${c}' is not used by any rule`);
   if (!specText.includes("`" + c + "`")) fail("spec/typemark.md", `code '${c}' is not mentioned`);
 }
 for (const d of decisionIds) if (!citedDecisions.has(d)) fail("spec/typemark.md", `decision ${d} is not cited by any rule`);
 
 // ---------------------------------------------------------------- schema
-const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false });
+const ajv = new Ajv2020({ allErrors: false, strict: true, strictTypes: false });
 const validateTree = ajv.compile(readJson(path.join(SPEC, "tree.schema.json")));
 
 // Key order: type, range, then the node's fields in schema order.
@@ -172,7 +194,7 @@ function loadFixture(name) {
         }
         if (expected !== undefined && expected !== fs.readFileSync(htmlFile, "utf8")) fail(where, "HTML differs from the HTML mapping of the tree");
       }
-      info = { result, codes: new Set(result.diagnostics.map((d) => d.code)) };
+      info = { result, src, codes: new Set(result.diagnostics.map((d) => d.code)) };
     }
   }
   loaded.set(name, info);
@@ -254,6 +276,47 @@ function checkTree(where, result, src) {
   visit(doc, null, "document");
 }
 
+// Construct predicates for definitions (spec 18.2): a fixture indexed under a
+// definition must contain the definition's construct.
+function nodesOf(result) {
+  const out = [];
+  const walk = (v) => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") {
+      if (typeof v.type === "string" && v.range) out.push(v);
+      Object.values(v).forEach(walk);
+    }
+  };
+  walk(result.document);
+  return out;
+}
+const sliceOf = (f, n) => f.src.subarray(Number(n.range.start), Number(n.range.end)).toString("utf8");
+const hasNode = (f, pred) => nodesOf(f.result).some((n) => pred(n));
+const CONSTRUCTS = {
+  "carriage-return": (f) => f.src.includes(0x0d),
+  tab: (f) => f.src.includes(0x09),
+  "thematic-break": (f) => hasNode(f, (n) => n.type === "thematic-break"),
+  "atx-heading": (f) => hasNode(f, (n) => n.type === "heading" && sliceOf(f, n).startsWith("#")),
+  "setext-heading": (f) => hasNode(f, (n) => n.type === "heading" && !sliceOf(f, n).startsWith("#")),
+  "indented-code-block": (f) => hasNode(f, (n) => n.type === "code-block" && !/^(```|~~~)/.test(sliceOf(f, n))),
+  "fenced-code-block": (f) => hasNode(f, (n) => n.type === "code-block" && /^(```|~~~)/.test(sliceOf(f, n))),
+  definition: (f) => hasNode(f, (n) => n.type === "definition"),
+  paragraph: (f) => hasNode(f, (n) => n.type === "paragraph"),
+  "block-quote": (f) => hasNode(f, (n) => n.type === "block-quote"),
+  list: (f) => hasNode(f, (n) => n.type === "list"),
+  "code-span": (f) => hasNode(f, (n) => n.type === "code"),
+  "italic-or-bold": (f) => hasNode(f, (n) => n.type === "italic" || n.type === "bold"),
+  underline: (f) => hasNode(f, (n) => n.type === "underline"),
+  link: (f) => hasNode(f, (n) => n.type === "link"),
+  image: (f) => hasNode(f, (n) => n.type === "image"),
+  "line-break": (f) => hasNode(f, (n) => n.type === "soft-break" || n.type === "hard-break"),
+  "escape-or-reference": (f) => hasNode(f, (n) => n.type === "text" && /[\\&]/.test(sliceOf(f, n)) && sliceOf(f, n) !== n.value),
+};
+for (const r of rules) {
+  if (r.kind === "definition" && !CONSTRUCTS[r.construct]) fail(rulesFile, `${r.id}: unknown construct '${r.construct}'`);
+  if (r.kind === "rule" && r.construct !== null) fail(rulesFile, `${r.id}: a rule has construct null`);
+}
+
 let validCount = 0;
 let invalidCount = 0;
 for (const r of rules) {
@@ -263,20 +326,29 @@ for (const r of rules) {
     fail(where, "rule has no index entry");
     continue;
   }
+  // Every ID, rule or definition, needs at least one valid and one invalid fixture.
   if (entry.valid.length === 0) fail(where, "no valid fixture");
-  if (r.kind === "rule" && entry.invalid.length === 0) fail(where, "no invalid fixture");
+  if (entry.invalid.length === 0) fail(where, "no invalid fixture");
+  const construct = r.kind === "definition" ? CONSTRUCTS[r.construct] : null;
   for (const name of entry.valid) {
     indexed.add(name);
     const f = loadFixture(name);
     if (f && f.result.diagnostics.length > 0) fail(where, `valid fixture ${name} has diagnostics`);
+    if (f && construct && !construct(f)) fail(where, `valid fixture ${name} does not contain the construct '${r.construct}'`);
   }
   const errorCodes = r.codes.filter((c) => codes.has(c) && codes.get(c).severity === "error");
   let errorSeen = false;
   for (const name of entry.invalid) {
     indexed.add(name);
     const f = loadFixture(name);
-    if (f && !r.codes.some((c) => f.codes.has(c))) fail(where, `invalid fixture ${name} has no diagnostic of this rule (${r.codes.join(", ")})`);
-    if (f && f.result.diagnostics.some((d) => d.severity === "error" && errorCodes.includes(d.code))) errorSeen = true;
+    if (!f) continue;
+    if (r.kind === "rule") {
+      if (!r.codes.some((c) => f.codes.has(c))) fail(where, `invalid fixture ${name} has no diagnostic of this rule (${r.codes.join(", ")})`);
+      if (f.result.diagnostics.some((d) => d.severity === "error" && errorCodes.includes(d.code))) errorSeen = true;
+    } else {
+      if (!f.result.diagnostics.some((d) => d.severity === "error")) fail(where, `invalid fixture ${name} has no error`);
+      if (construct && !construct(f)) fail(where, `invalid fixture ${name} does not contain the construct '${r.construct}'`);
+    }
   }
   if (errorCodes.length > 0 && entry.invalid.length > 0 && !errorSeen) fail(where, "no invalid fixture has an error of this rule");
 }

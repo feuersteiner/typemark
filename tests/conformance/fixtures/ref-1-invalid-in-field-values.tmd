@@ -1,0 +1,9 @@
+# Doc
+
+## Sites
+@items: site
+@site: title(text) url(link) note(markdown)
+
+### Old
+@url: [Old](http://example.com)
+@note: See [ftp](ftp://example.com) too.

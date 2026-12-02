@@ -1,0 +1,143 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "41"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "40"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "40"
+            },
+            "depth": "2",
+            "title": "Spaced",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "24"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "12",
+                    "end": "18"
+                  },
+                  "value": "Spaced"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "25",
+                  "end": "34"
+                },
+                "name": "Owner",
+                "value": {
+                  "type": "invalid-value",
+                  "range": {
+                    "start": "33",
+                    "end": "34"
+                  },
+                  "raw": "x"
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "36",
+                  "end": "40"
+                },
+                "depth": "4",
+                "title": "",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "36",
+                    "end": "40"
+                  },
+                  "depth": "4",
+                  "children": []
+                },
+                "properties": [],
+                "fields": null,
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "invalid-property",
+      "severity": "error",
+      "message": "Invalid property line; expected `@name: value`.",
+      "range": {
+        "start": "25",
+        "end": "34"
+      },
+      "related": []
+    },
+    {
+      "code": "empty-heading",
+      "severity": "error",
+      "message": "Section heading has no text.",
+      "range": {
+        "start": "36",
+        "end": "40"
+      },
+      "related": []
+    },
+    {
+      "code": "heading-level-skipped",
+      "severity": "error",
+      "message": "Heading level skips a level.",
+      "range": {
+        "start": "36",
+        "end": "40"
+      },
+      "related": []
+    }
+  ]
+}

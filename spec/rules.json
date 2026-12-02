@@ -10,7 +10,8 @@
       "decisions": [
         "P3",
         "UND-6"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "ENC-2",
@@ -21,7 +22,8 @@
       ],
       "decisions": [
         "UND-6"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "ENC-3",
@@ -30,7 +32,8 @@
       "codes": [],
       "decisions": [
         "P1"
-      ]
+      ],
+      "construct": "carriage-return"
     },
     {
       "id": "ENC-4",
@@ -39,7 +42,8 @@
       "codes": [],
       "decisions": [
         "P2"
-      ]
+      ],
+      "construct": "tab"
     },
     {
       "id": "DOC-1",
@@ -53,7 +57,8 @@
         "L11",
         "DEP-5",
         "UND-4"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "DOC-2",
@@ -65,7 +70,8 @@
       "decisions": [
         "X2",
         "DEP-5"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "DOC-3",
@@ -74,7 +80,8 @@
       "codes": [
         "duplicate-title"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "DOC-4",
@@ -83,7 +90,8 @@
       "codes": [
         "unknown-document-property"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "SEC-1",
@@ -95,7 +103,8 @@
       "decisions": [
         "L2",
         "L3"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "SEC-2",
@@ -106,7 +115,8 @@
       ],
       "decisions": [
         "L2"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "PROP-1",
@@ -117,7 +127,8 @@
       ],
       "decisions": [
         "P4"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "PROP-2",
@@ -128,7 +139,8 @@
       ],
       "decisions": [
         "L11"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "PROP-3",
@@ -139,7 +151,8 @@
       ],
       "decisions": [
         "UND-6"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "PROP-4",
@@ -148,7 +161,8 @@
       "codes": [
         "duplicate-property"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "PROP-5",
@@ -157,7 +171,8 @@
       "codes": [
         "reserved-property"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "SCH-1",
@@ -167,7 +182,8 @@
         "invalid-type-name",
         "missing-schema"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "SCH-2",
@@ -179,9 +195,11 @@
         "unknown-rule",
         "duplicate-field",
         "duplicate-rule",
+        "rule-type-mismatch",
         "invalid-field-name"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "SCH-3",
@@ -191,7 +209,8 @@
         "missing-title-field",
         "invalid-title-field"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "SCH-4",
@@ -201,7 +220,8 @@
         "invalid-desc-field",
         "missing-field"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "SCH-5",
@@ -211,7 +231,8 @@
         "undeclared-field",
         "missing-field"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "SCH-6",
@@ -220,7 +241,8 @@
       "codes": [
         "declaration-at-depth-six"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "SCH-7",
@@ -229,7 +251,8 @@
       "codes": [
         "conflicting-declarations"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "FLD-1",
@@ -238,7 +261,8 @@
       "codes": [
         "invalid-markdown-value"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "FLD-2",
@@ -247,7 +271,8 @@
       "codes": [
         "invalid-number-value"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "FLD-3",
@@ -256,7 +281,8 @@
       "codes": [
         "invalid-boolean-value"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "FLD-4",
@@ -265,7 +291,8 @@
       "codes": [
         "invalid-link-value"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "FLD-5",
@@ -274,37 +301,38 @@
       "codes": [
         "invalid-image-value"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "RUL-1",
       "kind": "rule",
       "title": "The kebab rule",
       "codes": [
-        "not-kebab-case",
-        "rule-type-mismatch"
+        "not-kebab-case"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "RUL-2",
       "kind": "rule",
       "title": "The unique rule",
       "codes": [
-        "duplicate-value",
-        "rule-type-mismatch"
+        "duplicate-value"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "RUL-3",
       "kind": "rule",
       "title": "The alt, width and height rules",
       "codes": [
-        "image-attribute-required",
-        "rule-type-mismatch"
+        "image-attribute-required"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "LAY-1",
@@ -313,7 +341,8 @@
       "codes": [
         "invalid-layout"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "LAY-2",
@@ -322,7 +351,8 @@
       "codes": [
         "grid-overflow"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "TBL-1",
@@ -330,12 +360,14 @@
       "title": "Typed tables",
       "codes": [
         "table-row-content",
-        "missing-field"
+        "missing-field",
+        "undeclared-field"
       ],
       "decisions": [
         "X1",
         "DEP-4"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "LST-1",
@@ -350,7 +382,8 @@
         "X3",
         "DEP-2",
         "DEP-3"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "LST-2",
@@ -363,7 +396,8 @@
         "X3",
         "C10",
         "DEP-3"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "LST-3",
@@ -374,7 +408,8 @@
       ],
       "decisions": [
         "DEP-3"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "REF-1",
@@ -389,7 +424,8 @@
         "I13",
         "I16",
         "L9"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "REF-2",
@@ -403,7 +439,8 @@
         "I10",
         "I13",
         "UND-2"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "REF-3",
@@ -412,7 +449,8 @@
       "codes": [
         "reference-outside-root"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "REF-4",
@@ -422,7 +460,8 @@
         "reference-not-found",
         "reference-check-incomplete"
       ],
-      "decisions": []
+      "decisions": [],
+      "construct": null
     },
     {
       "id": "MD-1",
@@ -434,7 +473,8 @@
       "decisions": [
         "L8",
         "I17"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "MD-2",
@@ -446,7 +486,8 @@
       "decisions": [
         "X1",
         "DEP-4"
-      ]
+      ],
+      "construct": null
     },
     {
       "id": "MD-3",
@@ -456,7 +497,8 @@
       "decisions": [
         "L1",
         "DEP-5"
-      ]
+      ],
+      "construct": "thematic-break"
     },
     {
       "id": "MD-4",
@@ -468,7 +510,8 @@
         "UND-4",
         "UND-5",
         "UND-6"
-      ]
+      ],
+      "construct": "atx-heading"
     },
     {
       "id": "MD-5",
@@ -477,7 +520,8 @@
       "codes": [],
       "decisions": [
         "L3"
-      ]
+      ],
+      "construct": "setext-heading"
     },
     {
       "id": "MD-6",
@@ -486,7 +530,8 @@
       "codes": [],
       "decisions": [
         "L4"
-      ]
+      ],
+      "construct": "indented-code-block"
     },
     {
       "id": "MD-7",
@@ -498,7 +543,8 @@
         "L6",
         "L7",
         "UND-1"
-      ]
+      ],
+      "construct": "fenced-code-block"
     },
     {
       "id": "MD-8",
@@ -510,7 +556,8 @@
         "I12",
         "I14",
         "UND-2"
-      ]
+      ],
+      "construct": "definition"
     },
     {
       "id": "MD-9",
@@ -521,7 +568,8 @@
         "L10",
         "L11",
         "UND-4"
-      ]
+      ],
+      "construct": "paragraph"
     },
     {
       "id": "MD-10",
@@ -531,8 +579,10 @@
       "decisions": [
         "C1",
         "C2",
-        "C3"
-      ]
+        "C3",
+        "C9"
+      ],
+      "construct": "block-quote"
     },
     {
       "id": "MD-11",
@@ -550,7 +600,8 @@
         "C11",
         "C12",
         "UND-3"
-      ]
+      ],
+      "construct": "list"
     },
     {
       "id": "MD-12",
@@ -559,7 +610,8 @@
       "codes": [],
       "decisions": [
         "I1"
-      ]
+      ],
+      "construct": "code-span"
     },
     {
       "id": "MD-13",
@@ -573,7 +625,8 @@
         "I5",
         "I6",
         "I7"
-      ]
+      ],
+      "construct": "italic-or-bold"
     },
     {
       "id": "MD-14",
@@ -583,7 +636,8 @@
       "decisions": [
         "I5",
         "DEP-1"
-      ]
+      ],
+      "construct": "underline"
     },
     {
       "id": "MD-15",
@@ -596,7 +650,8 @@
         "I10",
         "I11",
         "I16"
-      ]
+      ],
+      "construct": "link"
     },
     {
       "id": "MD-16",
@@ -607,7 +662,8 @@
         "I13",
         "I14",
         "I15"
-      ]
+      ],
+      "construct": "image"
     },
     {
       "id": "MD-17",
@@ -618,7 +674,8 @@
         "I18",
         "I19",
         "I20"
-      ]
+      ],
+      "construct": "line-break"
     },
     {
       "id": "MD-18",
@@ -633,7 +690,8 @@
         "X5",
         "X6",
         "X7"
-      ]
+      ],
+      "construct": "escape-or-reference"
     }
   ]
 }

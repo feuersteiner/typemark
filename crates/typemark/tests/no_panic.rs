@@ -163,7 +163,10 @@ fn mutate(rng: &mut Rng, input: &[u8], other: &[u8]) -> Vec<u8> {
 #[test]
 fn prefixes_of_every_fixture() {
     for input in fixture_inputs() {
-        for end in 0..=input.len() {
+        // Every prefix of ordinary fixtures; for the few large ones a stride
+        // keeps the total cost from growing with the square of their size.
+        let stride = (input.len() / 2000).max(1);
+        for end in (0..=input.len()).step_by(stride).chain([input.len()]) {
             parse_both(&input[..end]);
         }
     }
