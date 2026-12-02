@@ -1,0 +1,64 @@
+{
+  "name": "typemark",
+  "displayName": "Typemark",
+  "description": "Diagnostics, completion and quick fixes for Typemark (.tmd) documents, from the typemark language server",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "typemark",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/feuersteiner/typemark",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "activationEvents": [
+    "onLanguage:typemark"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "typemark",
+        "aliases": [
+          "Typemark"
+        ],
+        "extensions": [
+          ".tmd"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "configuration": {
+      "title": "Typemark",
+      "properties": {
+        "typemark.server.path": {
+          "type": "string",
+          "default": "typemark",
+          "scope": "machine-overridable",
+          "description": "The typemark command that runs the language server as `typemark lsp`. A bare name is looked up on PATH."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "check": "tsc -p . --noEmit",
+    "test": "npm run build && node --test \"out/test/*.test.js\""
+  },
+  "dependencies": {
+    "vscode-languageclient": "9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "@types/vscode": "1.82.0",
+    "typescript": "5.9.3",
+    "vscode-jsonrpc": "8.2.0"
+  }
+}

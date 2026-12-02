@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/typemark", "crates/typemark-cli"]
+members = ["crates/typemark", "crates/typemark-cli", "crates/typemark-lsp"]
 exclude = ["crates/typemark/fuzz"]
 
 [workspace.package]

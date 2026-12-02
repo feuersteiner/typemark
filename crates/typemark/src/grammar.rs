@@ -19,7 +19,7 @@ pub(crate) fn property_name(s: &str) -> bool {
 }
 
 /// The length of the `property-name` at the start of `b`, or 0.
-fn property_name_len(b: &[u8]) -> usize {
+pub(crate) fn property_name_len(b: &[u8]) -> usize {
     if !b.first().is_some_and(|&c| is_lc_alpha(c)) {
         return 0;
     }
@@ -175,61 +175,47 @@ pub(crate) struct DeclSyntax {
 
 /// `schema = field-decl *( 1*WSP field-decl )`, returning the declarations
 /// when the whole value matches.
+///
+/// The value is read once, by [`crate::query::schema_outline`], the reader
+/// editor tools use too; it matches when that reading covers the whole value
+/// with nothing the production forbids: no whitespace before the first
+/// declaration or after the last, every declaration named and closed with at
+/// least one identifier, and no whitespace right after `(` or before `)`.
 pub(crate) fn schema(s: &str) -> Option<Vec<DeclSyntax>> {
     let b = s.as_bytes();
-    let mut decls = Vec::new();
-    let mut i = 0;
-    loop {
-        let start = i;
-        let n = property_name_len(&b[i..]);
-        if n == 0 {
-            return None;
-        }
-        let name = s[i..i + n].to_string();
-        i += n;
-        let optional = b.get(i) == Some(&b'?');
-        if optional {
-            i += 1;
-        }
-        if b.get(i) != Some(&b'(') {
-            return None;
-        }
-        i += 1;
-        let mut idents = Vec::new();
-        loop {
-            let n = property_name_len(&b[i..]);
-            if n == 0 {
+    if b.first().is_some_and(|&c| is_space_or_tab(c))
+        || b.last().is_some_and(|&c| is_space_or_tab(c))
+    {
+        return None;
+    }
+    let outline = crate::query::schema_outline(s);
+    if outline.end != s.len() || outline.declarations.is_empty() {
+        return None;
+    }
+    outline
+        .declarations
+        .iter()
+        .map(|d| {
+            let open = d.open?;
+            let close = d.close?;
+            let first = d.identifiers.first()?;
+            let last = d.identifiers.last()?;
+            if d.name.start == d.name.end || first.start != open + 1 || last.end != close {
                 return None;
             }
-            idents.push((s[i..i + n].to_string(), i, i + n));
-            i += n;
-            match b.get(i) {
-                Some(b')') => {
-                    i += 1;
-                    break;
-                }
-                Some(&c) if is_space_or_tab(c) => {
-                    i += b[i..].iter().take_while(|&&c| is_space_or_tab(c)).count();
-                }
-                _ => return None,
-            }
-        }
-        decls.push(DeclSyntax {
-            start,
-            end: i,
-            name,
-            optional,
-            idents,
-        });
-        if i == b.len() {
-            return Some(decls);
-        }
-        let sp = b[i..].iter().take_while(|&&c| is_space_or_tab(c)).count();
-        if sp == 0 || i + sp == b.len() {
-            return None;
-        }
-        i += sp;
-    }
+            Some(DeclSyntax {
+                start: d.range.start,
+                end: d.range.end,
+                name: s[d.name.start..d.name.end].to_string(),
+                optional: d.optional.is_some(),
+                idents: d
+                    .identifiers
+                    .iter()
+                    .map(|r| (s[r.start..r.end].to_string(), r.start, r.end))
+                    .collect(),
+            })
+        })
+        .collect()
 }
 
 fn dimension_len(b: &[u8]) -> usize {
@@ -558,6 +544,115 @@ pub(crate) fn relative_path(s: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A direct reading of `schema = field-decl *( 1*WSP field-decl )` and
+    /// `field-decl = field-name [ "?" ] "(" identifier *( 1*WSP identifier ) ")"`,
+    /// written separately from [`schema`] to check it.
+    fn reference_schema(s: &str) -> Option<Vec<(String, bool, Vec<String>)>> {
+        let b = s.as_bytes();
+        let mut decls = Vec::new();
+        let mut i = 0;
+        loop {
+            let n = property_name_len(&b[i..]);
+            if n == 0 {
+                return None;
+            }
+            let name = s[i..i + n].to_string();
+            i += n;
+            let optional = b.get(i) == Some(&b'?');
+            i += usize::from(optional);
+            if b.get(i) != Some(&b'(') {
+                return None;
+            }
+            i += 1;
+            let mut idents = Vec::new();
+            loop {
+                let n = property_name_len(&b[i..]);
+                if n == 0 {
+                    return None;
+                }
+                idents.push(s[i..i + n].to_string());
+                i += n;
+                match b.get(i) {
+                    Some(b')') => {
+                        i += 1;
+                        break;
+                    }
+                    Some(&c) if is_space_or_tab(c) => {
+                        i += b[i..].iter().take_while(|&&c| is_space_or_tab(c)).count();
+                    }
+                    _ => return None,
+                }
+            }
+            decls.push((name, optional, idents));
+            if i == b.len() {
+                return Some(decls);
+            }
+            let sp = b[i..].iter().take_while(|&&c| is_space_or_tab(c)).count();
+            if sp == 0 || i + sp == b.len() {
+                return None;
+            }
+            i += sp;
+        }
+    }
+
+    fn agrees(s: &str) {
+        let read = schema(s).map(|decls| {
+            decls
+                .into_iter()
+                .map(|d| {
+                    assert_eq!(&s[d.start..d.end].len(), &(d.end - d.start));
+                    let idents = d.idents.into_iter().map(|(i, _, _)| i).collect();
+                    (d.name, d.optional, idents)
+                })
+                .collect::<Vec<_>>()
+        });
+        assert_eq!(read, reference_schema(s), "{s:?}");
+    }
+
+    /// The schema matcher, which reads through the editor outline, agrees
+    /// with a direct reading of the grammar on every schema value of the
+    /// conformance fixtures and on every string of up to five tokens
+    /// built from the pieces of a schema, malformed ones included.
+    #[test]
+    fn schema_agrees_with_the_grammar() {
+        let dir = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../tests/conformance/fixtures"
+        );
+        let mut values = 0;
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|e| e != "tmd") {
+                continue;
+            }
+            let text = String::from_utf8_lossy(&std::fs::read(path).unwrap()).into_owned();
+            for line in text.lines().filter(|l| l.starts_with('@')) {
+                if let Some((_, value)) = line.split_once(':') {
+                    agrees(value);
+                    agrees(value.trim_matches([' ', '\t']));
+                    values += 1;
+                }
+            }
+        }
+        assert!(values > 0);
+        let tokens = [
+            "title", "x", "X", "1", "-", "?", "(", ")", " ", "\t", "  ", "text", "kebab", ",",
+        ];
+        let mut strings = vec![String::new()];
+        for _ in 0..5 {
+            let mut next = Vec::new();
+            for s in &strings {
+                for t in tokens {
+                    next.push(format!("{s}{t}"));
+                }
+            }
+            for s in &next {
+                agrees(s);
+            }
+            strings = next;
+        }
+    }
 
     /// Runs `spec/grammar-tests.json` against the productions implemented here.
     #[test]

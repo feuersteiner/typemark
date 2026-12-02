@@ -98,6 +98,15 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "typemark",
+ "typemark-lsp",
+]
+
+[[package]]
+name = "typemark-lsp"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "typemark",
 ]
 
 [[package]]
