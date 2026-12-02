@@ -134,12 +134,10 @@ fn parse_args(args: &[OsString]) -> Result<Option<Invocation>, Failure> {
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
         let text = arg.to_string_lossy();
-        let positional = if options_ended || text == "-" || !text.starts_with('-') {
-            Some(if !options_ended && text == "-" {
-                Input::Stdin
-            } else {
-                Input::File(PathBuf::from(arg))
-            })
+        let positional = if options_ended || !text.starts_with('-') {
+            Some(Input::File(PathBuf::from(arg)))
+        } else if text == "-" {
+            Some(Input::Stdin)
         } else {
             None
         };
