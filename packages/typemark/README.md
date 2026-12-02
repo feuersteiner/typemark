@@ -66,7 +66,13 @@ npx typemark json --no-file-system notes.tmd
 npx typemark html --root docs docs/guide/notes.tmd > notes.html
 ```
 
-Two differences: `typemark lsp` is not available here and exits 2, because the language server is part of the Rust command, and an operating system error is described in Node.js's words where they differ from the C library's (for example `Illegal operation on a directory (os error 21)` instead of `Is a directory (os error 21)`).
+`-h`, `--help`, `-V` and `--version` work where they work in the Rust command: alone, or anywhere after a command, read from left to right so that an earlier error wins.
+
+The differences:
+
+- `typemark lsp` is not available, because the language server is part of the Rust command. Its arguments are read as the Rust command reads them: `--version` prints the version, an unknown option or argument is the same usage error, and `--help` prints this package's lsp help, which says that the server is not available. Where the Rust command would start the server, this one exits 2 with a message saying so.
+- Node.js reads command-line arguments as UTF-8. A `--root=<DIR>` value that is not UTF-8 gives the Rust command's usage error, but another path that is not UTF-8 cannot be opened.
+- An operating system error is described in Node.js's words where they differ from the C library's (for example `Illegal operation on a directory (os error 21)` instead of `Is a directory (os error 21)`).
 
 ## Building from source
 
