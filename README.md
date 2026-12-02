@@ -4,7 +4,7 @@
 
 Markdown with native properties, typed sections, and layout declarations.
 
-The specification is in [spec/typemark.md](spec/typemark.md), with its grammar, JSON tree schema, and diagnostic codes alongside it in [spec/](spec/). Conformance fixtures are in [tests/conformance](tests/conformance/README.md).
+The specification is in [spec/typemark.md](spec/typemark.md), with its grammar, JSON tree schema, and diagnostic codes alongside it in [spec/](spec/). Conformance fixtures are in [tests/conformance](tests/conformance/README.md). The `typemark` command (`check`, `json`, `html`) is in [crates/typemark-cli](crates/typemark-cli/README.md).
 
 ```md
 # Project plan
