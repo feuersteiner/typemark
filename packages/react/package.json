@@ -1,0 +1,51 @@
+{
+  "name": "@typemark/react",
+  "version": "0.1.0",
+  "description": "Render a Typemark document tree as React components, with an override per component",
+  "keywords": [
+    "typemark",
+    "markdown",
+    "react",
+    "renderer"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/feuersteiner/typemark.git",
+    "directory": "packages/react"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist/*.js",
+    "dist/*.d.ts"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "node scripts/build.mjs && tsc -p tsconfig.test.json && node --test \"build/test/*.test.js\""
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "typemark": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/jsdom": "27.0.0",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "jsdom": "27.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typemark": "file:../typemark",
+    "typescript": "6.0.3"
+  }
+}
