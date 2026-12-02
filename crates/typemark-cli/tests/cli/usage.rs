@@ -153,7 +153,12 @@ fn help_exits_0() {
 
 #[test]
 fn version_exits_0() {
-    let version = format!("typemark {}\n", env!("CARGO_PKG_VERSION")).into_bytes();
+    let version = format!(
+        "typemark {} (spec {})\n",
+        env!("CARGO_PKG_VERSION"),
+        typemark::SPEC_VERSION
+    )
+    .into_bytes();
     for flag in ["--version", "-V"] {
         for case in flag_positions(flag) {
             let result = run(&case);

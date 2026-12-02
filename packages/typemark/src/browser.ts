@@ -4,13 +4,13 @@
 // import has finished. There is no file system here: `parseFile` and
 // `htmlFile` throw.
 
-import { isValid, RootError, type FileOptions, type Source } from "./common.js";
+import { isValid, RootError, SPEC_VERSION, type FileOptions, type Source } from "./common.js";
 import { htmlWith, parseWith } from "./run.js";
 import type { Typemark } from "./tree.js";
 import { Core } from "./wasm.js";
 
 export type * from "./tree.js";
-export { isValid, RootError };
+export { isValid, RootError, SPEC_VERSION };
 export type { FileOptions, Source };
 
 const core = new Core();

@@ -10,6 +10,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { before, test } from "node:test";
 
+import { SPEC_VERSION } from "typemark";
+
 import {
   binPath,
   conformanceDir,
@@ -298,7 +300,7 @@ test("--help and --version print what the Rust binary prints, except for lsp", a
       assert.equal(rust.status, 0, `${shown}: ${rust.stderr}`);
       assert.equal(bin.stderr.length, 0, shown);
       assert.deepEqual(bin.stdout, rust.stdout, `${shown}: the package and the Rust command have the same version`);
-      assert.equal(bin.stdout.toString(), `typemark ${manifest.version}\n`, shown);
+      assert.equal(bin.stdout.toString(), `typemark ${manifest.version} (spec ${SPEC_VERSION})\n`, shown);
       compared++;
     }
   }

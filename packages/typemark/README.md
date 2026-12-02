@@ -25,6 +25,8 @@ Every function is synchronous. The WebAssembly module is loaded once, when the p
 
 A `Typemark` object is exactly the JSON output of spec section 15: `{ document, diagnostics }`, where every node has a `type` and a `range`, and every number, including offsets, is a string. `JSON.stringify(typemark, null, 2) + "\n"` gives the core's JSON output byte for byte. Bytes are passed to the core unchanged, so a byte order mark or invalid UTF-8 is reported as the spec says; a string is encoded as UTF-8.
 
+`SPEC_VERSION` is the version of the specification that the shipped core implements, such as `"1.0.0-draft"` (spec section 1.4). It is versioned separately from the package; `npx typemark --version` prints both, as the Rust command does.
+
 `parseFile` and `htmlFile` throw the Node.js error (such as `ENOENT`) when the file cannot be read, and a `RootError` when the root cannot be read, is not a directory, or does not contain the file.
 
 ## Types

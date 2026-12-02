@@ -9,6 +9,8 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import path from "node:path";
 import { test } from "node:test";
 
+import { SPEC_VERSION } from "typemark";
+
 import { fixtures, packageDir, repoDir } from "./support.js";
 
 /** Runs npm (the npm that runs the tests, or the one on PATH) and returns its standard output. */
@@ -78,4 +80,9 @@ test("the package has the version of the WebAssembly crate it ships", () => {
   const manifest = JSON.parse(readFileSync(path.join(packageDir, "package.json"), "utf8")) as { version: string };
   const cargo = readFileSync(path.join(repoDir, "crates", "typemark-wasm", "Cargo.toml"), "utf8");
   assert.equal(/^version = "([^"]+)"$/m.exec(cargo)?.[1], manifest.version);
+});
+
+test("the package states the specification version that spec/typemark.md states", () => {
+  const spec = readFileSync(path.join(repoDir, "spec", "typemark.md"), "utf8");
+  assert.equal(/^\*\*Version (\S+?)\.\*\*/m.exec(spec)?.[1], SPEC_VERSION);
 });

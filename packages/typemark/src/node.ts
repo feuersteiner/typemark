@@ -2,13 +2,13 @@
 // WebAssembly core is loaded when the package is imported, and it checks
 // references through synchronous file system calls while it parses.
 
-import { isValid, RootError, type FileOptions, type Source } from "./common.js";
+import { isValid, RootError, SPEC_VERSION, type FileOptions, type Source } from "./common.js";
 import { core, readFile } from "./node-core.js";
 import { htmlWith, parseWith, tree } from "./run.js";
 import type { Typemark } from "./tree.js";
 
 export type * from "./tree.js";
-export { isValid, RootError };
+export { isValid, RootError, SPEC_VERSION };
 export type { FileOptions, Source };
 
 /**
