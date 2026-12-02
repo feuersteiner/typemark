@@ -19,9 +19,10 @@ export const load: LoadHook = async (url, context, nextLoad) => {
   const filename = fileURLToPath(url);
   const source = await readFile(filename, "utf8");
   // Client components are compiled in development mode, in which Svelte
-  // reports hydration mismatches in detail. Svelte 5.59's development mode
-  // for the server fails on components rendered as another component's
-  // children, so server components are compiled as for production.
+  // reports hydration mismatches in detail. Server components are compiled
+  // as for production: with Svelte 5.59, server rendering in development
+  // mode throws a TypeError in its element tracking (push_element) for
+  // these components.
   const { js, warnings } = compile(source, { filename, generate, dev: generate === "client" });
   if (warnings.length > 0) throw new Error(`${filename}: ${warnings.map((w) => w.message).join("\n")}`);
   return { format: "module", source: js.code, shortCircuit: true };
