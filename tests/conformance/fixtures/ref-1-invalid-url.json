@@ -1,0 +1,82 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "31"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "30"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "30"
+            },
+            "children": [
+              {
+                "type": "link",
+                "range": {
+                  "start": "7",
+                  "end": "30"
+                },
+                "destination": "https:///path",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "8",
+                      "end": "14"
+                    },
+                    "value": "Broken"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "invalid-url",
+      "severity": "error",
+      "message": "Malformed URL.",
+      "range": {
+        "start": "7",
+        "end": "30"
+      },
+      "related": []
+    }
+  ]
+}

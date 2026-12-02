@@ -1,0 +1,438 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "184"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "183"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "183"
+            },
+            "depth": "2",
+            "title": "Tasks",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Tasks"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "76"
+                },
+                "name": "table",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "24",
+                    "end": "76"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "24",
+                        "end": "35"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "36",
+                        "end": "51"
+                      },
+                      "name": "desc",
+                      "optional": true,
+                      "fieldType": "markdown",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "52",
+                        "end": "63"
+                      },
+                      "name": "owner",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "64",
+                        "end": "76"
+                      },
+                      "name": "due",
+                      "optional": true,
+                      "fieldType": "number",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "paragraph",
+                "range": {
+                  "start": "78",
+                  "end": "94"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "78",
+                      "end": "94"
+                    },
+                    "value": "Open work items."
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "96",
+                  "end": "152"
+                },
+                "depth": "3",
+                "title": "Write proposal",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "96",
+                    "end": "114"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "100",
+                        "end": "114"
+                      },
+                      "value": "Write proposal"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "115",
+                      "end": "128"
+                    },
+                    "name": "owner",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "123",
+                        "end": "128"
+                      },
+                      "value": "Alice"
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "129",
+                      "end": "136"
+                    },
+                    "name": "due",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "135",
+                        "end": "136"
+                      },
+                      "value": "3"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "96",
+                      "end": "114"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "100",
+                        "end": "114"
+                      },
+                      "value": "Write proposal"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "138",
+                      "end": "152"
+                    },
+                    "name": "desc",
+                    "value": {
+                      "type": "markdown-value",
+                      "range": {
+                        "start": "138",
+                        "end": "152"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "138",
+                            "end": "144"
+                          },
+                          "value": "First "
+                        },
+                        {
+                          "type": "italic",
+                          "range": {
+                            "start": "144",
+                            "end": "151"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "range": {
+                                "start": "145",
+                                "end": "150"
+                              },
+                              "value": "draft"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "151",
+                            "end": "152"
+                          },
+                          "value": "."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "115",
+                      "end": "128"
+                    },
+                    "name": "owner",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "123",
+                        "end": "128"
+                      },
+                      "value": "Alice"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "129",
+                      "end": "136"
+                    },
+                    "name": "due",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "135",
+                        "end": "136"
+                      },
+                      "value": "3"
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "138",
+                      "end": "152"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "138",
+                          "end": "144"
+                        },
+                        "value": "First "
+                      },
+                      {
+                        "type": "italic",
+                        "range": {
+                          "start": "144",
+                          "end": "151"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "range": {
+                              "start": "145",
+                              "end": "150"
+                            },
+                            "value": "draft"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "151",
+                          "end": "152"
+                        },
+                        "value": "."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "154",
+                  "end": "183"
+                },
+                "depth": "3",
+                "title": "Review budget",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "154",
+                    "end": "171"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "158",
+                        "end": "171"
+                      },
+                      "value": "Review budget"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "172",
+                      "end": "183"
+                    },
+                    "name": "owner",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "180",
+                        "end": "183"
+                      },
+                      "value": "Bob"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "154",
+                      "end": "171"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "158",
+                        "end": "171"
+                      },
+                      "value": "Review budget"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "172",
+                      "end": "183"
+                    },
+                    "name": "owner",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "180",
+                        "end": "183"
+                      },
+                      "value": "Bob"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

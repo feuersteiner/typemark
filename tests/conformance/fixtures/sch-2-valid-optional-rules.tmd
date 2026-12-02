@@ -1,0 +1,11 @@
+# Doc
+
+## Cards
+@items: card
+@card: title(text)  note?(markdown) rank?(number unique)
+
+### One
+@rank: 1
+
+### Two
+@note: A *short* note.

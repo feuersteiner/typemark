@@ -1,0 +1,64 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "23"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "22"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "thematic-break",
+            "range": {
+              "start": "7",
+              "end": "10"
+            }
+          },
+          {
+            "type": "thematic-break",
+            "range": {
+              "start": "12",
+              "end": "15"
+            }
+          },
+          {
+            "type": "thematic-break",
+            "range": {
+              "start": "17",
+              "end": "22"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

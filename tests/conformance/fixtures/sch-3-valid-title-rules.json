@@ -1,0 +1,216 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "83"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "82"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "82"
+            },
+            "depth": "2",
+            "title": "Tags",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "14"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "14"
+                  },
+                  "value": "Tags"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "15",
+                  "end": "26"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "23",
+                    "end": "26"
+                  },
+                  "value": "tag"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "27",
+                  "end": "57"
+                },
+                "name": "tag",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "33",
+                    "end": "57"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "33",
+                        "end": "57"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": [
+                        "kebab",
+                        "unique"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "59",
+                  "end": "68"
+                },
+                "depth": "3",
+                "title": "alpha",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "59",
+                    "end": "68"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "63",
+                        "end": "68"
+                      },
+                      "value": "alpha"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "59",
+                      "end": "68"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "63",
+                        "end": "68"
+                      },
+                      "value": "alpha"
+                    }
+                  }
+                ],
+                "children": []
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "70",
+                  "end": "82"
+                },
+                "depth": "3",
+                "title": "beta-two",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "70",
+                    "end": "82"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "74",
+                        "end": "82"
+                      },
+                      "value": "beta-two"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "70",
+                      "end": "82"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "74",
+                        "end": "82"
+                      },
+                      "value": "beta-two"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

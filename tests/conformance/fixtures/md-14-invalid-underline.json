@@ -1,0 +1,160 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "46"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "45"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "45"
+            },
+            "children": [
+              {
+                "type": "underline",
+                "range": {
+                  "start": "7",
+                  "end": "28"
+                },
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "9",
+                      "end": "15"
+                    },
+                    "value": "under "
+                  },
+                  {
+                    "type": "link",
+                    "range": {
+                      "start": "15",
+                      "end": "26"
+                    },
+                    "destination": "/abs",
+                    "title": null,
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "16",
+                          "end": "19"
+                        },
+                        "value": "bad"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "28",
+                  "end": "33"
+                },
+                "value": " and "
+              },
+              {
+                "type": "underline",
+                "range": {
+                  "start": "33",
+                  "end": "45"
+                },
+                "children": [
+                  {
+                    "type": "html-inline",
+                    "range": {
+                      "start": "35",
+                      "end": "38"
+                    },
+                    "value": "<u>"
+                  },
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "38",
+                      "end": "39"
+                    },
+                    "value": "x"
+                  },
+                  {
+                    "type": "html-inline",
+                    "range": {
+                      "start": "39",
+                      "end": "43"
+                    },
+                    "value": "</u>"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "invalid-relative-path",
+      "severity": "error",
+      "message": "Invalid relative path.",
+      "range": {
+        "start": "15",
+        "end": "26"
+      },
+      "related": []
+    },
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "35",
+        "end": "38"
+      },
+      "related": []
+    },
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "39",
+        "end": "43"
+      },
+      "related": []
+    }
+  ]
+}

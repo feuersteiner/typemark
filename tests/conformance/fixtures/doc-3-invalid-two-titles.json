@@ -1,0 +1,88 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "13"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "5"
+        },
+        "depth": "1",
+        "title": "One",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "One"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": []
+      },
+      {
+        "type": "section",
+        "range": {
+          "start": "7",
+          "end": "12"
+        },
+        "depth": "1",
+        "title": "Two",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "7",
+            "end": "12"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "9",
+                "end": "12"
+              },
+              "value": "Two"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": []
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "duplicate-title",
+      "severity": "error",
+      "message": "A document has exactly one level-one heading.",
+      "range": {
+        "start": "7",
+        "end": "12"
+      },
+      "related": [
+        {
+          "start": "0",
+          "end": "5"
+        }
+      ]
+    }
+  ]
+}

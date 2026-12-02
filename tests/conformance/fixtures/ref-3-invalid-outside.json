@@ -1,0 +1,82 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "30"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "29"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "29"
+            },
+            "children": [
+              {
+                "type": "link",
+                "range": {
+                  "start": "7",
+                  "end": "29"
+                },
+                "destination": "../index.json",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "8",
+                      "end": "13"
+                    },
+                    "value": "Index"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "reference-outside-root",
+      "severity": "error",
+      "message": "Relative reference leaves the root directory.",
+      "range": {
+        "start": "7",
+        "end": "29"
+      },
+      "related": []
+    }
+  ]
+}

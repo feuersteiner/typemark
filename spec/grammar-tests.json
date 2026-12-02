@@ -1,0 +1,28 @@
+{
+  "description": "Examples for productions of spec/grammar.abnf. Each string in 'match' must match the whole production; each string in 'reject' must not.",
+  "tests": [
+    { "rule": "line-ending", "match": ["\n", "\r\n", "\r"], "reject": ["", "\n\r", " "] },
+    { "rule": "blank-line", "match": ["", "   ", "\t \t"], "reject": ["a", " a"] },
+    { "rule": "atx-heading-line", "match": ["# Title", "###### Six", "   ## Indented", "##", "## Closed ##"], "reject": ["#Title", "####### Seven", "    # Code", "Title"] },
+    { "rule": "property-line", "match": ["@author: Alice", "@owner:   Bob Smith  ", "@a-1: x", "@note: a\tb", "@author:\tAlice", "@author: \t Alice"], "reject": ["@Author: Alice", "@author:Alice", "@author:", "@author: ", "author: Alice", "@1a: x", "@author : Alice"] },
+    { "rule": "property-prefix", "match": ["@owner:", "@a:"], "reject": ["@Owner:", "@owner", "@ owner:"] },
+    { "rule": "type-name", "match": ["card", "task-item", "x1"], "reject": ["Card", "1card", "-card", ""] },
+    { "rule": "schema", "match": ["title(text)", "title(text) thumb(image) desc(markdown) slug(text kebab unique)", "title(text)  note?(markdown)", "title(text) size(number text)", "title(text)\tnote?(text\tunique)"], "reject": ["title(text), slug(text)", "title( text)", "title(text )", "title()", "title", "title(text) slug", "title?text", " title(text)", "title(text) "] },
+    { "rule": "field-type", "match": ["text", "markdown", "number", "boolean", "link", "image"], "reject": ["Text", "date", "string"] },
+    { "rule": "rule-name", "match": ["kebab", "unique", "alt", "width", "height"], "reject": ["Kebab", "lowercase", "required"] },
+    { "rule": "layout-value", "match": ["row", "column", "grid(2, 1)", "grid(10, 12)"], "reject": ["Row", "grid", "grid(2,1)", "grid(0, 1)", "grid(2, 01)", "grid( 2, 1)", "table", "list"] },
+    { "rule": "list-mode", "match": ["check", "radio"], "reject": ["bullets", "numbered", "Check"] },
+    { "rule": "number", "match": ["0", "-0", "12", "-12.50", "0.5", "1.00"], "reject": ["01", "1.", ".5", "+1", "1e3", "12 USD", "1,000", "-"] },
+    { "rule": "boolean", "match": ["true", "false"], "reject": ["True", "yes", "1", ""] },
+    { "rule": "dimension", "match": ["1", "640", "1080"], "reject": ["0", "064", "-1", "1.5"] },
+    { "rule": "kebab-case", "match": ["a", "weather-app", "page-2", "2024-report"], "reject": ["Weather", "weather_app", "weather--app", "-a", "a-", ""] },
+    { "rule": "image-dimensions", "match": ["", " width(640)", " height(480)", " width(640) height(480)"], "reject": [" height(480) width(640)", " width(0)", "width(640)", " width(640)  height(480)", " width (640)"] },
+    { "rule": "task-marker", "match": ["[ ] ", "[x] ", "[X]\t", "[x]   "], "reject": ["[ ]", "[]  ", "[y] ", "[  ] ", "( ) "] },
+    { "rule": "frontmatter-fence", "match": ["---", "+++", "---  "], "reject": ["----", "--", " ---", "***"] },
+    { "rule": "delimiter-row", "match": ["| --- | --- |", "|---|", "---|---", ":--|--:", "| :-: |", "--|", "|-"], "reject": ["---", "| a | b |", "|", "| --- | a |", "==|=="] },
+    { "rule": "scheme-prefix", "match": ["https:", "mailto:", "a+b.c-d:"], "reject": ["1a:", ":", "https"] },
+    { "rule": "https-uri", "match": ["https://example.com", "https://example.com/a/b?x=1#y", "https://user@example.com:8080/", "https://[::1]/", "https://192.168.0.1/x", "HTTPS://EXAMPLE.COM"], "reject": ["https:///path", "https://", "http://example.com", "https://exa mple.com", "https://example.com/a b"] },
+    { "rule": "mailto-uri", "match": ["mailto:me@example.com", "mailto:a.b+c@mail.example.org", "mailto:me@example.com?subject=Hi"], "reject": ["mailto:", "mailto:example.com", "mailto:me@", "mailto:@example.com"] },
+    { "rule": "relative-path", "match": ["images/photo.png", "./docs/guide.pdf", "../index.json", "docs/", "images/site%20plan.png", "docs/a:b"], "reject": ["", "a:b/c","/docs/guide.pdf", "//host/path", "docs//guide.pdf", "docs/guide.pdf#page=2", "docs/guide.pdf?x=1", "a b.png", "café.png", "1a:b"] }
+  ]
+}

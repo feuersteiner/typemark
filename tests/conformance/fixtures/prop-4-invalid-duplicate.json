@@ -1,0 +1,122 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "39"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "38"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "38"
+            },
+            "depth": "2",
+            "title": "Team",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "14"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "14"
+                  },
+                  "value": "Team"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "15",
+                  "end": "26"
+                },
+                "name": "owner",
+                "value": {
+                  "type": "text-value",
+                  "range": {
+                    "start": "23",
+                    "end": "26"
+                  },
+                  "value": "Bob"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "27",
+                  "end": "38"
+                },
+                "name": "owner",
+                "value": {
+                  "type": "text-value",
+                  "range": {
+                    "start": "35",
+                    "end": "38"
+                  },
+                  "value": "Ann"
+                }
+              }
+            ],
+            "fields": null,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "duplicate-property",
+      "severity": "error",
+      "message": "Duplicate property.",
+      "range": {
+        "start": "27",
+        "end": "38"
+      },
+      "related": [
+        {
+          "start": "15",
+          "end": "26"
+        }
+      ]
+    }
+  ]
+}

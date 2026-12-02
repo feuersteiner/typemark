@@ -1,0 +1,11 @@
+# Doc
+
+## Sites
+@items: site
+@site: title(text) url(link)
+
+### Home
+@url: [Home](https://example.com)
+
+### Mail
+@url: <me@example.com>

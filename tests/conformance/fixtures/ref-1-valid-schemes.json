@@ -1,0 +1,215 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "198"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "197"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "156"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "7",
+                  "end": "11"
+                },
+                "value": "See "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "11",
+                  "end": "50"
+                },
+                "destination": "https://example.com/a?b=c#d",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "12",
+                      "end": "20"
+                    },
+                    "value": "the site"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "50",
+                  "end": "52"
+                },
+                "value": ", "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "52",
+                  "end": "81"
+                },
+                "destination": "mailto:me@example.com",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "53",
+                      "end": "57"
+                    },
+                    "value": "mail"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "81",
+                  "end": "83"
+                },
+                "value": ", "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "83",
+                  "end": "99"
+                },
+                "destination": "mailto:me@example.com",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "84",
+                      "end": "98"
+                    },
+                    "value": "me@example.com"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "99",
+                  "end": "101"
+                },
+                "value": ", "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "101",
+                  "end": "122"
+                },
+                "destination": "https://example.org",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "102",
+                      "end": "121"
+                    },
+                    "value": "https://example.org"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "122",
+                  "end": "128"
+                },
+                "value": ", and "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "128",
+                  "end": "155"
+                },
+                "destination": "docs/guide.pdf",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "129",
+                      "end": "138"
+                    },
+                    "value": "the guide"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "155",
+                  "end": "156"
+                },
+                "value": "."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "158",
+              "end": "197"
+            },
+            "children": [
+              {
+                "type": "image",
+                "range": {
+                  "start": "158",
+                  "end": "197"
+                },
+                "src": "https://example.com/logo.png",
+                "alt": "Remote",
+                "width": null,
+                "height": null
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

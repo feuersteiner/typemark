@@ -1,0 +1,113 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "28"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "27"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "27"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "7",
+                  "end": "12"
+                },
+                "value": "Text "
+              },
+              {
+                "type": "html-inline",
+                "range": {
+                  "start": "12",
+                  "end": "18"
+                },
+                "value": "<span>"
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "18",
+                  "end": "19"
+                },
+                "value": "x"
+              },
+              {
+                "type": "html-inline",
+                "range": {
+                  "start": "19",
+                  "end": "26"
+                },
+                "value": "</span>"
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "26",
+                  "end": "27"
+                },
+                "value": "."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "12",
+        "end": "18"
+      },
+      "related": []
+    },
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "19",
+        "end": "26"
+      },
+      "related": []
+    }
+  ]
+}

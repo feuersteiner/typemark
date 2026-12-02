@@ -1,0 +1,182 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "135"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "134"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "55"
+            },
+            "children": [
+              {
+                "type": "link",
+                "range": {
+                  "start": "7",
+                  "end": "17"
+                },
+                "destination": "docs/guide.pdf",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "8",
+                      "end": "13"
+                    },
+                    "value": "Guide"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "17",
+                  "end": "19"
+                },
+                "value": ", "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "19",
+                  "end": "28"
+                },
+                "destination": "docs/guide.pdf",
+                "title": "The guide",
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "20",
+                      "end": "25"
+                    },
+                    "value": "guide"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "28",
+                  "end": "30"
+                },
+                "value": ", "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "30",
+                  "end": "37"
+                },
+                "destination": "docs/guide.pdf",
+                "title": "The guide",
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "31",
+                      "end": "36"
+                    },
+                    "value": "guide"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "37",
+                  "end": "43"
+                },
+                "value": ", and "
+              },
+              {
+                "type": "image",
+                "range": {
+                  "start": "43",
+                  "end": "54"
+                },
+                "src": "images/photo.png",
+                "alt": "photo",
+                "width": null,
+                "height": null
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "54",
+                  "end": "55"
+                },
+                "value": "."
+              }
+            ]
+          },
+          {
+            "type": "definition",
+            "range": {
+              "start": "57",
+              "end": "92"
+            },
+            "label": "guide",
+            "destination": "docs/guide.pdf",
+            "title": "The guide"
+          },
+          {
+            "type": "definition",
+            "range": {
+              "start": "93",
+              "end": "112"
+            },
+            "label": "g",
+            "destination": "docs/guide.pdf",
+            "title": null
+          },
+          {
+            "type": "definition",
+            "range": {
+              "start": "113",
+              "end": "134"
+            },
+            "label": "p",
+            "destination": "images/photo.png",
+            "title": null
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

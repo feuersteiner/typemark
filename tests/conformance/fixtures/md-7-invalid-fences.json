@@ -1,0 +1,89 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "70"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "69"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "code-block",
+            "range": {
+              "start": "7",
+              "end": "35"
+            },
+            "info": "rust",
+            "value": "@owner: x\n<div>\n"
+          },
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "36",
+              "end": "45"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "36",
+                  "end": "45"
+                },
+                "value": "@owner: y"
+              }
+            ]
+          },
+          {
+            "type": "code-block",
+            "range": {
+              "start": "47",
+              "end": "69"
+            },
+            "info": null,
+            "value": "unclosed [a](/abs)\n"
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "misplaced-property",
+      "severity": "error",
+      "message": "Property line outside a property block; properties go directly beneath a heading. Write `\\@` for a literal `@`.",
+      "range": {
+        "start": "36",
+        "end": "45"
+      },
+      "related": []
+    }
+  ]
+}

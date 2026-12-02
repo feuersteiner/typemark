@@ -1,0 +1,155 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "142"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "141"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "141"
+            },
+            "children": [
+              {
+                "type": "link",
+                "range": {
+                  "start": "7",
+                  "end": "42"
+                },
+                "destination": "https://example.com",
+                "title": "Site",
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "8",
+                      "end": "13"
+                    },
+                    "value": "Title"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "42",
+                  "end": "43"
+                },
+                "value": " "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "43",
+                  "end": "68"
+                },
+                "destination": "docs/guide.pdf",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "44",
+                      "end": "49"
+                    },
+                    "value": "Angle"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "68",
+                  "end": "69"
+                },
+                "value": " "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "69",
+                  "end": "117"
+                },
+                "destination": "https://example.com",
+                "title": null,
+                "children": [
+                  {
+                    "type": "image",
+                    "range": {
+                      "start": "70",
+                      "end": "95"
+                    },
+                    "src": "images/photo.png",
+                    "alt": "Logo",
+                    "width": null,
+                    "height": null
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "117",
+                  "end": "118"
+                },
+                "value": " "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "118",
+                  "end": "141"
+                },
+                "destination": "https://example.com/x",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "119",
+                      "end": "140"
+                    },
+                    "value": "https://example.com/x"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

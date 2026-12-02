@@ -1,0 +1,182 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "64"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "63"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "list",
+            "range": {
+              "start": "7",
+              "end": "63"
+            },
+            "ordered": false,
+            "start": null,
+            "tight": false,
+            "mode": null,
+            "children": [
+              {
+                "type": "list-item",
+                "range": {
+                  "start": "7",
+                  "end": "57"
+                },
+                "checked": null,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "9",
+                      "end": "12"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "9",
+                          "end": "12"
+                        },
+                        "value": "one"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "list",
+                    "range": {
+                      "start": "15",
+                      "end": "37"
+                    },
+                    "ordered": false,
+                    "start": null,
+                    "tight": true,
+                    "mode": null,
+                    "children": [
+                      {
+                        "type": "list-item",
+                        "range": {
+                          "start": "15",
+                          "end": "37"
+                        },
+                        "checked": null,
+                        "children": [
+                          {
+                            "type": "paragraph",
+                            "range": {
+                              "start": "17",
+                              "end": "37"
+                            },
+                            "children": [
+                              {
+                                "type": "text",
+                                "range": {
+                                  "start": "17",
+                                  "end": "23"
+                                },
+                                "value": "nested"
+                              },
+                              {
+                                "type": "soft-break",
+                                "range": {
+                                  "start": "23",
+                                  "end": "24"
+                                }
+                              },
+                              {
+                                "type": "text",
+                                "range": {
+                                  "start": "28",
+                                  "end": "37"
+                                },
+                                "value": "continued"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "41",
+                      "end": "57"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "41",
+                          "end": "57"
+                        },
+                        "value": "second paragraph"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "list-item",
+                "range": {
+                  "start": "58",
+                  "end": "63"
+                },
+                "checked": null,
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "60",
+                      "end": "63"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "60",
+                          "end": "63"
+                        },
+                        "value": "two"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

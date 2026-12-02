@@ -1,0 +1,9 @@
+# Doc
+
+## Pages
+@items: page
+@page: title(text) slug(text)
+
+### Home
+@slug: home
+@items: slug

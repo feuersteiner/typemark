@@ -1,0 +1,9 @@
+# Doc
+
+## Board
+@layout: row
+
+### Tasks
+@table: title(text)
+
+### Notes

@@ -1,0 +1,127 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "64"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "63"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "63"
+            },
+            "children": [
+              {
+                "type": "link",
+                "range": {
+                  "start": "7",
+                  "end": "32"
+                },
+                "destination": "http://example.com",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "8",
+                      "end": "11"
+                    },
+                    "value": "Old"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "32",
+                  "end": "37"
+                },
+                "value": " and "
+              },
+              {
+                "type": "link",
+                "range": {
+                  "start": "37",
+                  "end": "62"
+                },
+                "destination": "docs/missing.pdf",
+                "title": null,
+                "children": [
+                  {
+                    "type": "text",
+                    "range": {
+                      "start": "38",
+                      "end": "43"
+                    },
+                    "value": "guide"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "62",
+                  "end": "63"
+                },
+                "value": "."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "reference-check-incomplete",
+      "severity": "warning",
+      "message": "Relative references were not checked because no file system is available.",
+      "range": {
+        "start": "0",
+        "end": "0"
+      },
+      "related": []
+    },
+    {
+      "code": "unsupported-scheme",
+      "severity": "error",
+      "message": "Unsupported URL scheme.",
+      "range": {
+        "start": "7",
+        "end": "32"
+      },
+      "related": []
+    }
+  ]
+}

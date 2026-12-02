@@ -1,0 +1,108 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "48"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "47"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "47"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "7",
+                  "end": "11"
+                },
+                "value": "Use "
+              },
+              {
+                "type": "code",
+                "range": {
+                  "start": "11",
+                  "end": "17"
+                },
+                "value": "code"
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "17",
+                  "end": "19"
+                },
+                "value": ", "
+              },
+              {
+                "type": "code",
+                "range": {
+                  "start": "19",
+                  "end": "30"
+                },
+                "value": "a ` b"
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "30",
+                  "end": "36"
+                },
+                "value": ", and "
+              },
+              {
+                "type": "code",
+                "range": {
+                  "start": "36",
+                  "end": "46"
+                },
+                "value": "spaced"
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "46",
+                  "end": "47"
+                },
+                "value": "."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

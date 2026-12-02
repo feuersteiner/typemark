@@ -1,0 +1,489 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Typemark JSON output",
+  "description": "The single JSON serialization of a Typemark document: its tree and its diagnostics. See spec/typemark.md section 15. Key order and byte-level serialization are defined there; this schema defines shape and value syntax.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["document", "diagnostics"],
+  "properties": {
+    "document": { "$ref": "#/$defs/document" },
+    "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } }
+  },
+  "$defs": {
+    "offset": {
+      "description": "A UTF-8 byte offset into the source text, as a decimal string.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$"
+    },
+    "range": {
+      "description": "Half-open byte range [start, end) into the source text.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "$ref": "#/$defs/offset" },
+        "end": { "$ref": "#/$defs/offset" }
+      }
+    },
+    "depth": { "enum": ["1", "2", "3", "4", "5", "6"] },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "dimension": { "type": ["string", "null"], "pattern": "^[1-9][0-9]*$" },
+
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "severity", "message", "range", "related"],
+      "properties": {
+        "code": { "$ref": "#/$defs/name" },
+        "severity": { "enum": ["error", "warning"] },
+        "message": { "type": "string", "minLength": 1 },
+        "range": { "$ref": "#/$defs/range" },
+        "related": { "type": "array", "items": { "$ref": "#/$defs/range" } }
+      }
+    },
+
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "children"],
+      "properties": {
+        "type": { "const": "document" },
+        "range": { "$ref": "#/$defs/range" },
+        "children": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "$ref": "#/$defs/section" },
+              { "$ref": "#/$defs/frontmatter" },
+              { "$ref": "#/$defs/block" }
+            ]
+          }
+        }
+      }
+    },
+    "frontmatter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "value"],
+      "properties": {
+        "type": { "const": "frontmatter" },
+        "range": { "$ref": "#/$defs/range" },
+        "value": { "type": "string" }
+      }
+    },
+    "section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "depth", "title", "heading", "properties", "fields", "children"],
+      "properties": {
+        "type": { "const": "section" },
+        "range": { "$ref": "#/$defs/range" },
+        "depth": { "$ref": "#/$defs/depth" },
+        "title": { "type": "string" },
+        "heading": { "$ref": "#/$defs/heading" },
+        "properties": { "type": "array", "items": { "$ref": "#/$defs/property" } },
+        "fields": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "array", "items": { "$ref": "#/$defs/field" } }
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": { "oneOf": [{ "$ref": "#/$defs/section" }, { "$ref": "#/$defs/block" }] }
+        }
+      }
+    },
+    "property": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "name", "value"],
+      "properties": {
+        "type": { "const": "property" },
+        "range": { "$ref": "#/$defs/range" },
+        "name": { "type": "string" },
+        "value": {
+          "oneOf": [
+            { "$ref": "#/$defs/text-value" },
+            { "$ref": "#/$defs/markdown-value" },
+            { "$ref": "#/$defs/number-value" },
+            { "$ref": "#/$defs/boolean-value" },
+            { "$ref": "#/$defs/link" },
+            { "$ref": "#/$defs/image" },
+            { "$ref": "#/$defs/type-name" },
+            { "$ref": "#/$defs/schema" },
+            { "$ref": "#/$defs/layout" },
+            { "$ref": "#/$defs/list-mode" },
+            { "$ref": "#/$defs/invalid-value" }
+          ]
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "name", "value"],
+      "properties": {
+        "type": { "const": "field" },
+        "range": { "$ref": "#/$defs/range" },
+        "name": { "$ref": "#/$defs/name" },
+        "value": {
+          "oneOf": [
+            { "$ref": "#/$defs/text-value" },
+            { "$ref": "#/$defs/markdown-value" },
+            { "$ref": "#/$defs/number-value" },
+            { "$ref": "#/$defs/boolean-value" },
+            { "$ref": "#/$defs/link" },
+            { "$ref": "#/$defs/image" },
+            { "$ref": "#/$defs/invalid-value" }
+          ]
+        }
+      }
+    },
+
+    "text-value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "value"],
+      "properties": {
+        "type": { "const": "text-value" },
+        "range": { "$ref": "#/$defs/range" },
+        "value": { "type": "string" }
+      }
+    },
+    "markdown-value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "children"],
+      "properties": {
+        "type": { "const": "markdown-value" },
+        "range": { "$ref": "#/$defs/range" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/inline" } }
+      }
+    },
+    "number-value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "value"],
+      "properties": {
+        "type": { "const": "number-value" },
+        "range": { "$ref": "#/$defs/range" },
+        "value": { "type": "string", "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$" }
+      }
+    },
+    "boolean-value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "value"],
+      "properties": {
+        "type": { "const": "boolean-value" },
+        "range": { "$ref": "#/$defs/range" },
+        "value": { "type": "boolean" }
+      }
+    },
+    "type-name": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "value"],
+      "properties": {
+        "type": { "const": "type-name" },
+        "range": { "$ref": "#/$defs/range" },
+        "value": { "$ref": "#/$defs/name" }
+      }
+    },
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "fields"],
+      "properties": {
+        "type": { "const": "schema" },
+        "range": { "$ref": "#/$defs/range" },
+        "fields": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/field-declaration" } }
+      }
+    },
+    "field-declaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "name", "optional", "fieldType", "rules"],
+      "properties": {
+        "type": { "const": "field-declaration" },
+        "range": { "$ref": "#/$defs/range" },
+        "name": { "$ref": "#/$defs/name" },
+        "optional": { "type": "boolean" },
+        "fieldType": { "enum": ["text", "markdown", "number", "boolean", "link", "image"] },
+        "rules": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["kebab", "unique", "alt", "width", "height"] }
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "mode", "columns", "rows"],
+      "properties": {
+        "type": { "const": "layout" },
+        "range": { "$ref": "#/$defs/range" },
+        "mode": { "enum": ["row", "column", "grid"] },
+        "columns": { "$ref": "#/$defs/dimension" },
+        "rows": { "$ref": "#/$defs/dimension" }
+      },
+      "if": { "properties": { "mode": { "const": "grid" } } },
+      "then": { "properties": { "columns": { "type": "string" }, "rows": { "type": "string" } } },
+      "else": { "properties": { "columns": { "type": "null" }, "rows": { "type": "null" } } }
+    },
+    "list-mode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "value"],
+      "properties": {
+        "type": { "const": "list-mode" },
+        "range": { "$ref": "#/$defs/range" },
+        "value": { "enum": ["check", "radio"] }
+      }
+    },
+    "invalid-value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "raw"],
+      "properties": {
+        "type": { "const": "invalid-value" },
+        "range": { "$ref": "#/$defs/range" },
+        "raw": { "type": "string" }
+      }
+    },
+
+    "block": {
+      "oneOf": [
+        { "$ref": "#/$defs/paragraph" },
+        { "$ref": "#/$defs/heading" },
+        { "$ref": "#/$defs/thematic-break" },
+        { "$ref": "#/$defs/block-quote" },
+        { "$ref": "#/$defs/list" },
+        { "$ref": "#/$defs/code-block" },
+        { "$ref": "#/$defs/html-block" },
+        { "$ref": "#/$defs/definition" }
+      ]
+    },
+    "paragraph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "children"],
+      "properties": {
+        "type": { "const": "paragraph" },
+        "range": { "$ref": "#/$defs/range" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/inline" } }
+      }
+    },
+    "heading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "depth", "children"],
+      "properties": {
+        "type": { "const": "heading" },
+        "range": { "$ref": "#/$defs/range" },
+        "depth": { "$ref": "#/$defs/depth" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/inline" } }
+      }
+    },
+    "thematic-break": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range"],
+      "properties": {
+        "type": { "const": "thematic-break" },
+        "range": { "$ref": "#/$defs/range" }
+      }
+    },
+    "block-quote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "children"],
+      "properties": {
+        "type": { "const": "block-quote" },
+        "range": { "$ref": "#/$defs/range" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/block" } }
+      }
+    },
+    "list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "ordered", "start", "tight", "mode", "children"],
+      "properties": {
+        "type": { "const": "list" },
+        "range": { "$ref": "#/$defs/range" },
+        "ordered": { "type": "boolean" },
+        "start": { "type": ["string", "null"], "pattern": "^(0|[1-9][0-9]*)$" },
+        "tight": { "type": "boolean" },
+        "mode": { "enum": [null, "check", "radio"] },
+        "children": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/list-item" } }
+      },
+      "if": { "properties": { "ordered": { "const": true } } },
+      "then": { "properties": { "start": { "type": "string" } } },
+      "else": { "properties": { "start": { "type": "null" } } }
+    },
+    "list-item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "checked", "children"],
+      "properties": {
+        "type": { "const": "list-item" },
+        "range": { "$ref": "#/$defs/range" },
+        "checked": { "type": ["boolean", "null"] },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/block" } }
+      }
+    },
+    "code-block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "info", "value"],
+      "properties": {
+        "type": { "const": "code-block" },
+        "range": { "$ref": "#/$defs/range" },
+        "info": { "type": ["string", "null"], "minLength": 1 },
+        "value": { "type": "string" }
+      }
+    },
+    "html-block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "value"],
+      "properties": {
+        "type": { "const": "html-block" },
+        "range": { "$ref": "#/$defs/range" },
+        "value": { "type": "string" }
+      }
+    },
+    "definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "label", "destination", "title"],
+      "properties": {
+        "type": { "const": "definition" },
+        "range": { "$ref": "#/$defs/range" },
+        "label": { "type": "string", "minLength": 1 },
+        "destination": { "type": "string" },
+        "title": { "type": ["string", "null"], "minLength": 1 }
+      }
+    },
+
+    "inline": {
+      "oneOf": [
+        { "$ref": "#/$defs/text" },
+        { "$ref": "#/$defs/soft-break" },
+        { "$ref": "#/$defs/hard-break" },
+        { "$ref": "#/$defs/code" },
+        { "$ref": "#/$defs/italic" },
+        { "$ref": "#/$defs/bold" },
+        { "$ref": "#/$defs/underline" },
+        { "$ref": "#/$defs/link" },
+        { "$ref": "#/$defs/image" },
+        { "$ref": "#/$defs/html-inline" }
+      ]
+    },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "value"],
+      "properties": {
+        "type": { "const": "text" },
+        "range": { "$ref": "#/$defs/range" },
+        "value": { "type": "string", "minLength": 1 }
+      }
+    },
+    "soft-break": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range"],
+      "properties": {
+        "type": { "const": "soft-break" },
+        "range": { "$ref": "#/$defs/range" }
+      }
+    },
+    "hard-break": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range"],
+      "properties": {
+        "type": { "const": "hard-break" },
+        "range": { "$ref": "#/$defs/range" }
+      }
+    },
+    "code": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "value"],
+      "properties": {
+        "type": { "const": "code" },
+        "range": { "$ref": "#/$defs/range" },
+        "value": { "type": "string" }
+      }
+    },
+    "italic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "children"],
+      "properties": {
+        "type": { "const": "italic" },
+        "range": { "$ref": "#/$defs/range" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/inline" } }
+      }
+    },
+    "bold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "children"],
+      "properties": {
+        "type": { "const": "bold" },
+        "range": { "$ref": "#/$defs/range" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/inline" } }
+      }
+    },
+    "underline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "children"],
+      "properties": {
+        "type": { "const": "underline" },
+        "range": { "$ref": "#/$defs/range" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/inline" } }
+      }
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "destination", "title", "children"],
+      "properties": {
+        "type": { "const": "link" },
+        "range": { "$ref": "#/$defs/range" },
+        "destination": { "type": "string" },
+        "title": { "type": ["string", "null"], "minLength": 1 },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/inline" } }
+      }
+    },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "src", "alt", "width", "height"],
+      "properties": {
+        "type": { "const": "image" },
+        "range": { "$ref": "#/$defs/range" },
+        "src": { "type": "string" },
+        "alt": { "type": ["string", "null"], "minLength": 1 },
+        "width": { "$ref": "#/$defs/dimension" },
+        "height": { "$ref": "#/$defs/dimension" }
+      }
+    },
+    "html-inline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "range", "value"],
+      "properties": {
+        "type": { "const": "html-inline" },
+        "range": { "$ref": "#/$defs/range" },
+        "value": { "type": "string" }
+      }
+    }
+  }
+}

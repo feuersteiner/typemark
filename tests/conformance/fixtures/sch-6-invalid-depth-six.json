@@ -1,0 +1,241 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "92"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "91"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "91"
+            },
+            "depth": "2",
+            "title": "Two",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "13"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "13"
+                  },
+                  "value": "Two"
+                }
+              ]
+            },
+            "properties": [],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "15",
+                  "end": "91"
+                },
+                "depth": "3",
+                "title": "Three",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "15",
+                    "end": "24"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "19",
+                        "end": "24"
+                      },
+                      "value": "Three"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": null,
+                "children": [
+                  {
+                    "type": "section",
+                    "range": {
+                      "start": "26",
+                      "end": "91"
+                    },
+                    "depth": "4",
+                    "title": "Four",
+                    "heading": {
+                      "type": "heading",
+                      "range": {
+                        "start": "26",
+                        "end": "35"
+                      },
+                      "depth": "4",
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "31",
+                            "end": "35"
+                          },
+                          "value": "Four"
+                        }
+                      ]
+                    },
+                    "properties": [],
+                    "fields": null,
+                    "children": [
+                      {
+                        "type": "section",
+                        "range": {
+                          "start": "37",
+                          "end": "91"
+                        },
+                        "depth": "5",
+                        "title": "Five",
+                        "heading": {
+                          "type": "heading",
+                          "range": {
+                            "start": "37",
+                            "end": "47"
+                          },
+                          "depth": "5",
+                          "children": [
+                            {
+                              "type": "text",
+                              "range": {
+                                "start": "43",
+                                "end": "47"
+                              },
+                              "value": "Five"
+                            }
+                          ]
+                        },
+                        "properties": [],
+                        "fields": null,
+                        "children": [
+                          {
+                            "type": "section",
+                            "range": {
+                              "start": "49",
+                              "end": "91"
+                            },
+                            "depth": "6",
+                            "title": "Six",
+                            "heading": {
+                              "type": "heading",
+                              "range": {
+                                "start": "49",
+                                "end": "59"
+                              },
+                              "depth": "6",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "range": {
+                                    "start": "56",
+                                    "end": "59"
+                                  },
+                                  "value": "Six"
+                                }
+                              ]
+                            },
+                            "properties": [
+                              {
+                                "type": "property",
+                                "range": {
+                                  "start": "60",
+                                  "end": "72"
+                                },
+                                "name": "items",
+                                "value": {
+                                  "type": "text-value",
+                                  "range": {
+                                    "start": "68",
+                                    "end": "72"
+                                  },
+                                  "value": "card"
+                                }
+                              },
+                              {
+                                "type": "property",
+                                "range": {
+                                  "start": "73",
+                                  "end": "91"
+                                },
+                                "name": "card",
+                                "value": {
+                                  "type": "text-value",
+                                  "range": {
+                                    "start": "80",
+                                    "end": "91"
+                                  },
+                                  "value": "title(text)"
+                                }
+                              }
+                            ],
+                            "fields": null,
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "declaration-at-depth-six",
+      "severity": "error",
+      "message": "Level-six sections cannot declare collections or tables.",
+      "range": {
+        "start": "60",
+        "end": "72"
+      },
+      "related": []
+    }
+  ]
+}

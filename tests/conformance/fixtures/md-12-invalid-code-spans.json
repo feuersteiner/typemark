@@ -1,0 +1,145 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "63"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "62"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "62"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "7",
+                  "end": "11"
+                },
+                "value": "Use "
+              },
+              {
+                "type": "code",
+                "range": {
+                  "start": "11",
+                  "end": "19"
+                },
+                "value": "<span>"
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "19",
+                  "end": "24"
+                },
+                "value": " and "
+              },
+              {
+                "type": "html-inline",
+                "range": {
+                  "start": "24",
+                  "end": "30"
+                },
+                "value": "<span>"
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "30",
+                  "end": "34"
+                },
+                "value": "real"
+              },
+              {
+                "type": "html-inline",
+                "range": {
+                  "start": "34",
+                  "end": "41"
+                },
+                "value": "</span>"
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "41",
+                  "end": "46"
+                },
+                "value": " and "
+              },
+              {
+                "type": "code",
+                "range": {
+                  "start": "46",
+                  "end": "61"
+                },
+                "value": "`[a](/x)`"
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "61",
+                  "end": "62"
+                },
+                "value": "."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "24",
+        "end": "30"
+      },
+      "related": []
+    },
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "34",
+        "end": "41"
+      },
+      "related": []
+    }
+  ]
+}

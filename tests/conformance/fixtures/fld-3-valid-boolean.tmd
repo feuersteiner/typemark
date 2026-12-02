@@ -1,0 +1,11 @@
+# Doc
+
+## Tasks
+@items: task
+@task: title(text) done(boolean)
+
+### Write
+@done: true
+
+### Review
+@done: false

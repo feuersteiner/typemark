@@ -1,0 +1,71 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "18"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "17"
+        },
+        "depth": "2",
+        "title": "Section",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "10"
+          },
+          "depth": "2",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "3",
+                "end": "10"
+              },
+              "value": "Section"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "12",
+              "end": "17"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "12",
+                  "end": "17"
+                },
+                "value": "Text."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "missing-title",
+      "severity": "error",
+      "message": "The document has no level-one heading.",
+      "range": {
+        "start": "0",
+        "end": "0"
+      },
+      "related": []
+    }
+  ]
+}

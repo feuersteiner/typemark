@@ -1,0 +1,460 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "200"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "199"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "199"
+            },
+            "depth": "2",
+            "title": "Pages",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Pages"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "28"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "24",
+                    "end": "28"
+                  },
+                  "value": "page"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "29",
+                  "end": "87"
+                },
+                "name": "page",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "36",
+                    "end": "87"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "36",
+                        "end": "47"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "48",
+                        "end": "68"
+                      },
+                      "name": "rank",
+                      "optional": true,
+                      "fieldType": "number",
+                      "rules": [
+                        "unique"
+                      ]
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "69",
+                        "end": "87"
+                      },
+                      "name": "site",
+                      "optional": true,
+                      "fieldType": "link",
+                      "rules": [
+                        "unique"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "89",
+                  "end": "137"
+                },
+                "depth": "3",
+                "title": "A",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "89",
+                    "end": "94"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "93",
+                        "end": "94"
+                      },
+                      "value": "A"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "95",
+                      "end": "103"
+                    },
+                    "name": "rank",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "102",
+                        "end": "103"
+                      },
+                      "value": "1"
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "104",
+                      "end": "137"
+                    },
+                    "name": "site",
+                    "value": {
+                      "type": "link",
+                      "range": {
+                        "start": "111",
+                        "end": "137"
+                      },
+                      "destination": "https://example.com/a",
+                      "title": null,
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "112",
+                            "end": "113"
+                          },
+                          "value": "A"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "89",
+                      "end": "94"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "93",
+                        "end": "94"
+                      },
+                      "value": "A"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "95",
+                      "end": "103"
+                    },
+                    "name": "rank",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "102",
+                        "end": "103"
+                      },
+                      "value": "1"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "104",
+                      "end": "137"
+                    },
+                    "name": "site",
+                    "value": {
+                      "type": "link",
+                      "range": {
+                        "start": "111",
+                        "end": "137"
+                      },
+                      "destination": "https://example.com/a",
+                      "title": null,
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "112",
+                            "end": "113"
+                          },
+                          "value": "A"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "children": []
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "139",
+                  "end": "192"
+                },
+                "depth": "3",
+                "title": "B",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "139",
+                    "end": "144"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "143",
+                        "end": "144"
+                      },
+                      "value": "B"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "145",
+                      "end": "153"
+                    },
+                    "name": "rank",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "152",
+                        "end": "153"
+                      },
+                      "value": "2"
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "154",
+                      "end": "192"
+                    },
+                    "name": "site",
+                    "value": {
+                      "type": "link",
+                      "range": {
+                        "start": "161",
+                        "end": "192"
+                      },
+                      "destination": "https://example.com/b",
+                      "title": null,
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "162",
+                            "end": "168"
+                          },
+                          "value": "Also A"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "139",
+                      "end": "144"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "143",
+                        "end": "144"
+                      },
+                      "value": "B"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "145",
+                      "end": "153"
+                    },
+                    "name": "rank",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "152",
+                        "end": "153"
+                      },
+                      "value": "2"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "154",
+                      "end": "192"
+                    },
+                    "name": "site",
+                    "value": {
+                      "type": "link",
+                      "range": {
+                        "start": "161",
+                        "end": "192"
+                      },
+                      "destination": "https://example.com/b",
+                      "title": null,
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "162",
+                            "end": "168"
+                          },
+                          "value": "Also A"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "children": []
+              },
+              {
+                "type": "section",
+                "range": {
+                  "start": "194",
+                  "end": "199"
+                },
+                "depth": "3",
+                "title": "C",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "194",
+                    "end": "199"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "198",
+                        "end": "199"
+                      },
+                      "value": "C"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "194",
+                      "end": "199"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "198",
+                        "end": "199"
+                      },
+                      "value": "C"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

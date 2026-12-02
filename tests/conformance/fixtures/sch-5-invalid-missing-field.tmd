@@ -1,0 +1,7 @@
+# Doc
+
+## People
+@items: person
+@person: title(text) role(text)
+
+### Ann

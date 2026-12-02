@@ -1,0 +1,380 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "186"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "185"
+        },
+        "depth": "1",
+        "title": "Dokumentation ☕",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "19"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "19"
+              },
+              "value": "Dokumentation ☕"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "21",
+              "end": "185"
+            },
+            "depth": "2",
+            "title": "Pläne",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "21",
+                "end": "30"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "24",
+                    "end": "30"
+                  },
+                  "value": "Pläne"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "31",
+                  "end": "43"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "39",
+                    "end": "43"
+                  },
+                  "value": "plan"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "44",
+                  "end": "104"
+                },
+                "name": "plan",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "51",
+                    "end": "104"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "51",
+                        "end": "62"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "63",
+                        "end": "73"
+                      },
+                      "name": "code",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "74",
+                        "end": "91"
+                      },
+                      "name": "summary",
+                      "optional": false,
+                      "fieldType": "markdown",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "92",
+                        "end": "104"
+                      },
+                      "name": "cost",
+                      "optional": false,
+                      "fieldType": "number",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "106",
+                  "end": "185"
+                },
+                "depth": "3",
+                "title": "Café 🎉",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "106",
+                    "end": "120"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "110",
+                        "end": "120"
+                      },
+                      "value": "Café 🎉"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "121",
+                      "end": "141"
+                    },
+                    "name": "code",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "128",
+                        "end": "141"
+                      },
+                      "value": "naïve ☕ \\*"
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "142",
+                      "end": "173"
+                    },
+                    "name": "summary",
+                    "value": {
+                      "type": "markdown-value",
+                      "range": {
+                        "start": "152",
+                        "end": "173"
+                      },
+                      "children": [
+                        {
+                          "type": "italic",
+                          "range": {
+                            "start": "152",
+                            "end": "163"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "range": {
+                                "start": "153",
+                                "end": "162"
+                              },
+                              "value": "Ünïcode"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "163",
+                            "end": "164"
+                          },
+                          "value": " "
+                        },
+                        {
+                          "type": "code",
+                          "range": {
+                            "start": "164",
+                            "end": "168"
+                          },
+                          "value": "ß"
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "168",
+                            "end": "173"
+                          },
+                          "value": " 🎉"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "174",
+                      "end": "185"
+                    },
+                    "name": "cost",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "181",
+                        "end": "185"
+                      },
+                      "value": "12.5"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "106",
+                      "end": "120"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "110",
+                        "end": "120"
+                      },
+                      "value": "Café 🎉"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "121",
+                      "end": "141"
+                    },
+                    "name": "code",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "128",
+                        "end": "141"
+                      },
+                      "value": "naïve ☕ \\*"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "142",
+                      "end": "173"
+                    },
+                    "name": "summary",
+                    "value": {
+                      "type": "markdown-value",
+                      "range": {
+                        "start": "152",
+                        "end": "173"
+                      },
+                      "children": [
+                        {
+                          "type": "italic",
+                          "range": {
+                            "start": "152",
+                            "end": "163"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "range": {
+                                "start": "153",
+                                "end": "162"
+                              },
+                              "value": "Ünïcode"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "163",
+                            "end": "164"
+                          },
+                          "value": " "
+                        },
+                        {
+                          "type": "code",
+                          "range": {
+                            "start": "164",
+                            "end": "168"
+                          },
+                          "value": "ß"
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "168",
+                            "end": "173"
+                          },
+                          "value": " 🎉"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "174",
+                      "end": "185"
+                    },
+                    "name": "cost",
+                    "value": {
+                      "type": "number-value",
+                      "range": {
+                        "start": "181",
+                        "end": "185"
+                      },
+                      "value": "12.5"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

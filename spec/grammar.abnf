@@ -1,0 +1,148 @@
+; Typemark 1.0 grammar (draft)
+;
+; Notation: ABNF as defined by RFC 5234, extended by RFC 7405 so that %s"..."
+; is a case-sensitive string. A quoted string without %s is case-insensitive,
+; as in RFC 5234. The core rules ALPHA, DIGIT, HEXDIG, SP, HTAB, WSP, CR, LF,
+; CRLF, VCHAR and friends are those of RFC 5234 Appendix B.
+;
+; Scope. Markdown block and inline structure is CommonMark 0.31.2 (spec section
+; 9) and is defined there by an algorithm, not by a context-free grammar. This
+; file defines everything else that Typemark reads: the line structure of the
+; source text, property lines, every structural and field value, task markers,
+; the frontmatter and pipe-table shapes that Typemark rejects, and the URL and
+; path syntax of references. Each production is matched against a whole string
+; (a whole line, or a whole trimmed property value) unless its comment says it
+; is a prefix. Productions marked "prose" embed CommonMark syntax and are
+; matched by the CommonMark algorithm.
+;
+; Rule IDs in comments (for example PROP-3) refer to spec/typemark.md.
+
+; ---------------------------------------------------------------------------
+; Source text (ENC-1, ENC-3)
+; The source text is a sequence of Unicode scalar values after decoding and
+; NUL replacement. Byte order mark handling happens before decoding (ENC-2).
+
+source-text     = *( line line-ending ) [ line ]
+line            = *line-char
+line-ending     = CRLF / LF / CR
+                  ; CR immediately followed by LF is always one CRLF ending
+line-char       = %x01-09 / %x0B-0C / %x0E-D7FF / %xE000-10FFFF
+blank-line      = *WSP
+
+; ---------------------------------------------------------------------------
+; Headings and line classification used by Typemark rules
+
+atx-heading-line = 0*3SP 1*6"#" [ WSP *line-char ]
+                  ; a line that starts an ATX heading (PROP-2)
+
+; ---------------------------------------------------------------------------
+; Properties (PROP-1, PROP-3, ENC-4)
+
+property-line   = "@" property-name ":" 1*WSP property-value *WSP
+property-name   = lc-alpha *( lc-alpha / DIGIT / "-" )
+property-value  = value-char *( *WSP value-char )
+value-char      = %x01-08 / %x0B-0C / %x0E-1F / %x21-D7FF / %xE000-10FFFF
+                  ; any line character except SP and HTAB
+property-prefix = "@" property-name ":"
+                  ; prefix: a line whose start matches this is property-shaped
+lc-alpha        = %x61-7A
+
+; ---------------------------------------------------------------------------
+; Structural values (SCH-1, SCH-2, LAY-1, LST-1)
+
+type-name       = property-name
+schema          = field-decl *( 1*WSP field-decl )
+field-decl      = field-name [ "?" ] "(" identifier *( 1*WSP identifier ) ")"
+                  ; the first identifier is the field type, the rest are rules
+field-name      = property-name
+identifier      = property-name
+field-type      = %s"text" / %s"markdown" / %s"number" / %s"boolean"
+                / %s"link" / %s"image"
+rule-name       = %s"kebab" / %s"unique" / %s"alt" / %s"width" / %s"height"
+layout-value    = %s"row" / %s"column" / %s"grid(" dimension ", " dimension ")"
+list-mode       = %s"check" / %s"radio"
+
+; ---------------------------------------------------------------------------
+; Field values (FLD-2, FLD-3, FLD-5, RUL-1)
+
+number          = [ "-" ] ( "0" / %x31-39 *DIGIT ) [ "." 1*DIGIT ]
+boolean         = %s"true" / %s"false"
+dimension       = %x31-39 *DIGIT
+kebab-case      = 1*( lc-alpha / DIGIT ) *( "-" 1*( lc-alpha / DIGIT ) )
+image-field-value = commonmark-image image-dimensions
+commonmark-image  = <prose: one CommonMark 0.31.2 image, spec section 9>
+image-dimensions  = [ SP %s"width(" dimension ")" ] [ SP %s"height(" dimension ")" ]
+
+; ---------------------------------------------------------------------------
+; Lists (LST-2)
+
+task-marker     = "[" ( SP / "x" ) "]" 1*WSP
+                  ; prefix of a list item's first paragraph; "x" matches x or X
+
+; ---------------------------------------------------------------------------
+; Rejected shapes (DOC-2, MD-2)
+
+frontmatter-fence = ( "---" / "+++" ) *WSP
+delimiter-row   = *WSP piped-row *WSP
+piped-row       = "|" *WSP delimiter-cell *( *WSP "|" *WSP delimiter-cell ) [ *WSP "|" ]
+                / delimiter-cell 1*( *WSP "|" *WSP delimiter-cell ) [ *WSP "|" ]
+                / delimiter-cell *WSP "|"
+delimiter-cell  = [ ":" ] 1*"-" [ ":" ]
+
+; ---------------------------------------------------------------------------
+; References (REF-1, REF-2)
+; A destination is classified by scheme-prefix: if it starts with one, its
+; scheme decides the production; otherwise it must be a relative-path.
+
+scheme-prefix   = ALPHA *( ALPHA / DIGIT / "+" / "-" / "." ) ":"
+                  ; prefix
+
+https-uri       = "https://" authority path-abempty [ "?" query ] [ "#" fragment ]
+authority       = [ userinfo "@" ] host [ ":" port ]
+userinfo        = *( unreserved / pct-encoded / sub-delims / ":" )
+host            = IP-literal / IPv4address / reg-name
+reg-name        = 1*( unreserved / pct-encoded / sub-delims )
+                  ; unlike RFC 3986, the host must not be empty
+port            = *DIGIT
+IP-literal      = "[" ( IPv6address / IPvFuture ) "]"
+IPvFuture       = "v" 1*HEXDIG "." 1*( unreserved / sub-delims / ":" )
+IPv6address     =                            6( h16 ":" ) ls32
+                /                       "::" 5( h16 ":" ) ls32
+                / [               h16 ] "::" 4( h16 ":" ) ls32
+                / [ *1( h16 ":" ) h16 ] "::" 3( h16 ":" ) ls32
+                / [ *2( h16 ":" ) h16 ] "::" 2( h16 ":" ) ls32
+                / [ *3( h16 ":" ) h16 ] "::"    h16 ":"   ls32
+                / [ *4( h16 ":" ) h16 ] "::"              ls32
+                / [ *5( h16 ":" ) h16 ] "::"              h16
+                / [ *6( h16 ":" ) h16 ] "::"
+h16             = 1*4HEXDIG
+ls32            = ( h16 ":" h16 ) / IPv4address
+IPv4address     = dec-octet "." dec-octet "." dec-octet "." dec-octet
+dec-octet       = DIGIT / %x31-39 DIGIT / "1" 2DIGIT / "2" %x30-34 DIGIT
+                / "25" %x30-35
+path-abempty    = *( "/" segment )
+segment         = *pchar
+segment-nz      = 1*pchar
+segment-nz-nc   = 1*( unreserved / pct-encoded / sub-delims / "@" )
+pchar           = unreserved / pct-encoded / sub-delims / ":" / "@"
+query           = *( pchar / "/" / "?" )
+fragment        = *( pchar / "/" / "?" )
+pct-encoded     = "%" HEXDIG HEXDIG
+unreserved      = ALPHA / DIGIT / "-" / "." / "_" / "~"
+sub-delims      = "!" / "$" / "&" / "'" / "(" / ")" / "*" / "+" / "," / ";" / "="
+
+; A subset of RFC 6068.
+mailto-uri      = "mailto:" addr-spec *( "," addr-spec ) [ "?" hfield *( "&" hfield ) ]
+addr-spec       = local-part "@" domain
+local-part      = 1*local-char *( "." 1*local-char )
+local-char      = ALPHA / DIGIT / pct-encoded / "!" / "$" / "'" / "*" / "+" / "-"
+                / "=" / "^" / "_" / "`" / "{" / "|" / "}" / "~"
+domain          = domain-label *( "." domain-label )
+domain-label    = 1*( ALPHA / DIGIT / "-" / pct-encoded )
+hfield          = *qchar "=" *qchar
+qchar           = unreserved / pct-encoded / "!" / "$" / "'" / "(" / ")" / "*"
+                / "+" / "," / ";" / ":" / "@"
+
+; No leading slash, no empty segment except an optional trailing slash, no
+; query, no fragment. Percent-decoding rules are in REF-2.
+relative-path   = segment-nz-nc *( "/" segment-nz ) [ "/" ]

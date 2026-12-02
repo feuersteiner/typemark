@@ -1,0 +1,333 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "190"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "189"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "189"
+            },
+            "depth": "2",
+            "title": "Cards",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Cards"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "28"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "24",
+                    "end": "28"
+                  },
+                  "value": "card"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "29",
+                  "end": "62"
+                },
+                "name": "card",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "36",
+                    "end": "62"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "36",
+                        "end": "47"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "48",
+                        "end": "62"
+                      },
+                      "name": "desc",
+                      "optional": false,
+                      "fieldType": "markdown",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "64",
+                  "end": "189"
+                },
+                "depth": "3",
+                "title": "One",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "64",
+                    "end": "71"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "68",
+                        "end": "71"
+                      },
+                      "value": "One"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "64",
+                      "end": "71"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "68",
+                        "end": "71"
+                      },
+                      "value": "One"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "140",
+                      "end": "169"
+                    },
+                    "name": "desc",
+                    "value": {
+                      "type": "markdown-value",
+                      "range": {
+                        "start": "140",
+                        "end": "169"
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "140",
+                            "end": "144"
+                          },
+                          "value": "The "
+                        },
+                        {
+                          "type": "bold",
+                          "range": {
+                            "start": "144",
+                            "end": "153"
+                          },
+                          "children": [
+                            {
+                              "type": "text",
+                              "range": {
+                                "start": "146",
+                                "end": "151"
+                              },
+                              "value": "first"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "153",
+                            "end": "169"
+                          },
+                          "value": " text paragraph."
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "73",
+                      "end": "99"
+                    },
+                    "children": [
+                      {
+                        "type": "image",
+                        "range": {
+                          "start": "73",
+                          "end": "99"
+                        },
+                        "src": "images/photo.png",
+                        "alt": "Photo",
+                        "width": null,
+                        "height": null
+                      }
+                    ]
+                  },
+                  {
+                    "type": "block-quote",
+                    "range": {
+                      "start": "101",
+                      "end": "138"
+                    },
+                    "children": [
+                      {
+                        "type": "paragraph",
+                        "range": {
+                          "start": "103",
+                          "end": "138"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "range": {
+                              "start": "103",
+                              "end": "138"
+                            },
+                            "value": "Quoted text is not the description."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "140",
+                      "end": "169"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "140",
+                          "end": "144"
+                        },
+                        "value": "The "
+                      },
+                      {
+                        "type": "bold",
+                        "range": {
+                          "start": "144",
+                          "end": "153"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "range": {
+                              "start": "146",
+                              "end": "151"
+                            },
+                            "value": "first"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "153",
+                          "end": "169"
+                        },
+                        "value": " text paragraph."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "range": {
+                      "start": "171",
+                      "end": "189"
+                    },
+                    "children": [
+                      {
+                        "type": "text",
+                        "range": {
+                          "start": "171",
+                          "end": "189"
+                        },
+                        "value": "A later paragraph."
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

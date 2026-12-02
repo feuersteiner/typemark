@@ -1,0 +1,188 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "73"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "72"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "72"
+            },
+            "depth": "2",
+            "title": "People",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "16"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "16"
+                  },
+                  "value": "People"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "17",
+                  "end": "31"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "25",
+                    "end": "31"
+                  },
+                  "value": "person"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "32",
+                  "end": "63"
+                },
+                "name": "person",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "41",
+                    "end": "63"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "41",
+                        "end": "52"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "53",
+                        "end": "63"
+                      },
+                      "name": "role",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "65",
+                  "end": "72"
+                },
+                "depth": "3",
+                "title": "Ann",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "65",
+                    "end": "72"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "69",
+                        "end": "72"
+                      },
+                      "value": "Ann"
+                    }
+                  ]
+                },
+                "properties": [],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "65",
+                      "end": "72"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "69",
+                        "end": "72"
+                      },
+                      "value": "Ann"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "missing-field",
+      "severity": "error",
+      "message": "Required field `role` is missing.",
+      "range": {
+        "start": "65",
+        "end": "72"
+      },
+      "related": []
+    }
+  ]
+}

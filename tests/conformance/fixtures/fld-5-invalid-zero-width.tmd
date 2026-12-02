@@ -1,0 +1,8 @@
+# Doc
+
+## Team
+@items: member
+@member: title(text) photo(image)
+
+### Ann
+@photo: ![Ann](images/photo.png) width(0)

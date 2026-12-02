@@ -1,0 +1,11 @@
+# Doc
+
+## Team
+@items: member
+@member: title(text) photo(image)
+
+### Ann
+@photo: ![Ann smiling](images/photo.png) width(640) height(480)
+
+### Bob
+@photo: ![](images/photo.png) height(200)

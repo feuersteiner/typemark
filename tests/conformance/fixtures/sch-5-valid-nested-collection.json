@@ -1,0 +1,367 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "149"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "148"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "148"
+            },
+            "depth": "2",
+            "title": "Teams",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Teams"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "28"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "24",
+                    "end": "28"
+                  },
+                  "value": "team"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "29",
+                  "end": "58"
+                },
+                "name": "team",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "36",
+                    "end": "58"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "36",
+                        "end": "47"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "48",
+                        "end": "58"
+                      },
+                      "name": "lead",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "60",
+                  "end": "148"
+                },
+                "depth": "3",
+                "title": "Core",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "60",
+                    "end": "68"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "64",
+                        "end": "68"
+                      },
+                      "value": "Core"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "69",
+                      "end": "79"
+                    },
+                    "name": "lead",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "76",
+                        "end": "79"
+                      },
+                      "value": "Ann"
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "80",
+                      "end": "94"
+                    },
+                    "name": "items",
+                    "value": {
+                      "type": "type-name",
+                      "range": {
+                        "start": "88",
+                        "end": "94"
+                      },
+                      "value": "member"
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "95",
+                      "end": "115"
+                    },
+                    "name": "member",
+                    "value": {
+                      "type": "schema",
+                      "range": {
+                        "start": "104",
+                        "end": "115"
+                      },
+                      "fields": [
+                        {
+                          "type": "field-declaration",
+                          "range": {
+                            "start": "104",
+                            "end": "115"
+                          },
+                          "name": "title",
+                          "optional": false,
+                          "fieldType": "text",
+                          "rules": []
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "116",
+                      "end": "128"
+                    },
+                    "name": "layout",
+                    "value": {
+                      "type": "layout",
+                      "range": {
+                        "start": "125",
+                        "end": "128"
+                      },
+                      "mode": "row",
+                      "columns": null,
+                      "rows": null
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "60",
+                      "end": "68"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "64",
+                        "end": "68"
+                      },
+                      "value": "Core"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "69",
+                      "end": "79"
+                    },
+                    "name": "lead",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "76",
+                        "end": "79"
+                      },
+                      "value": "Ann"
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "section",
+                    "range": {
+                      "start": "130",
+                      "end": "138"
+                    },
+                    "depth": "4",
+                    "title": "Ann",
+                    "heading": {
+                      "type": "heading",
+                      "range": {
+                        "start": "130",
+                        "end": "138"
+                      },
+                      "depth": "4",
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "135",
+                            "end": "138"
+                          },
+                          "value": "Ann"
+                        }
+                      ]
+                    },
+                    "properties": [],
+                    "fields": [
+                      {
+                        "type": "field",
+                        "range": {
+                          "start": "130",
+                          "end": "138"
+                        },
+                        "name": "title",
+                        "value": {
+                          "type": "text-value",
+                          "range": {
+                            "start": "135",
+                            "end": "138"
+                          },
+                          "value": "Ann"
+                        }
+                      }
+                    ],
+                    "children": []
+                  },
+                  {
+                    "type": "section",
+                    "range": {
+                      "start": "140",
+                      "end": "148"
+                    },
+                    "depth": "4",
+                    "title": "Bob",
+                    "heading": {
+                      "type": "heading",
+                      "range": {
+                        "start": "140",
+                        "end": "148"
+                      },
+                      "depth": "4",
+                      "children": [
+                        {
+                          "type": "text",
+                          "range": {
+                            "start": "145",
+                            "end": "148"
+                          },
+                          "value": "Bob"
+                        }
+                      ]
+                    },
+                    "properties": [],
+                    "fields": [
+                      {
+                        "type": "field",
+                        "range": {
+                          "start": "140",
+                          "end": "148"
+                        },
+                        "name": "title",
+                        "value": {
+                          "type": "text-value",
+                          "range": {
+                            "start": "145",
+                            "end": "148"
+                          },
+                          "value": "Bob"
+                        }
+                      }
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

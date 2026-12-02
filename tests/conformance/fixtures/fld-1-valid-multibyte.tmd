@@ -1,0 +1,10 @@
+# Dokumentation ☕
+
+## Pläne
+@items: plan
+@plan: title(text) code(text) summary(markdown) cost(number)
+
+### Café 🎉
+@code: naïve ☕ \*
+@summary: *Ünïcode* `ß` 🎉
+@cost: 12.5

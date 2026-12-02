@@ -1,0 +1,11 @@
+# Doc
+
+## Pages
+@items: page
+@page: title(text) rank(number unique)
+
+### A
+@rank: 1
+
+### B
+@rank: 1.00

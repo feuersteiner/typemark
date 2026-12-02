@@ -1,0 +1,64 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "33"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "32"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "definition",
+            "range": {
+              "start": "7",
+              "end": "32"
+            },
+            "label": "ref",
+            "destination": "images/missing.png",
+            "title": null
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "reference-not-found",
+      "severity": "error",
+      "message": "Referenced file does not exist.",
+      "range": {
+        "start": "7",
+        "end": "32"
+      },
+      "related": []
+    }
+  ]
+}

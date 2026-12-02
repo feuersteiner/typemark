@@ -1,0 +1,101 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "41"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "40"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "40"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "7",
+                  "end": "16"
+                },
+                "value": "| a | b |"
+              },
+              {
+                "type": "soft-break",
+                "range": {
+                  "start": "16",
+                  "end": "17"
+                }
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "17",
+                  "end": "30"
+                },
+                "value": "| --- | --- |"
+              },
+              {
+                "type": "soft-break",
+                "range": {
+                  "start": "30",
+                  "end": "31"
+                }
+              },
+              {
+                "type": "text",
+                "range": {
+                  "start": "31",
+                  "end": "40"
+                },
+                "value": "| 1 | 2 |"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "pipe-table",
+      "severity": "error",
+      "message": "Pipe tables are not supported; use an `@table` section.",
+      "range": {
+        "start": "7",
+        "end": "40"
+      },
+      "related": []
+    }
+  ]
+}

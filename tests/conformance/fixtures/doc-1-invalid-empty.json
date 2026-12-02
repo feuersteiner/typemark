@@ -1,0 +1,22 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "0"
+    },
+    "children": []
+  },
+  "diagnostics": [
+    {
+      "code": "missing-title",
+      "severity": "error",
+      "message": "The document has no level-one heading.",
+      "range": {
+        "start": "0",
+        "end": "0"
+      },
+      "related": []
+    }
+  ]
+}

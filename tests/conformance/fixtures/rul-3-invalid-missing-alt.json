@@ -1,0 +1,229 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "107"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "106"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "106"
+            },
+            "depth": "2",
+            "title": "Team",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "14"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "14"
+                  },
+                  "value": "Team"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "15",
+                  "end": "29"
+                },
+                "name": "items",
+                "value": {
+                  "type": "type-name",
+                  "range": {
+                    "start": "23",
+                    "end": "29"
+                  },
+                  "value": "member"
+                }
+              },
+              {
+                "type": "property",
+                "range": {
+                  "start": "30",
+                  "end": "67"
+                },
+                "name": "member",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "39",
+                    "end": "67"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "39",
+                        "end": "50"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "51",
+                        "end": "67"
+                      },
+                      "name": "photo",
+                      "optional": false,
+                      "fieldType": "image",
+                      "rules": [
+                        "alt"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "69",
+                  "end": "106"
+                },
+                "depth": "3",
+                "title": "Ann",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "69",
+                    "end": "76"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "73",
+                        "end": "76"
+                      },
+                      "value": "Ann"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "77",
+                      "end": "106"
+                    },
+                    "name": "photo",
+                    "value": {
+                      "type": "image",
+                      "range": {
+                        "start": "85",
+                        "end": "106"
+                      },
+                      "src": "images/photo.png",
+                      "alt": null,
+                      "width": null,
+                      "height": null
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "69",
+                      "end": "76"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "73",
+                        "end": "76"
+                      },
+                      "value": "Ann"
+                    }
+                  },
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "77",
+                      "end": "106"
+                    },
+                    "name": "photo",
+                    "value": {
+                      "type": "image",
+                      "range": {
+                        "start": "85",
+                        "end": "106"
+                      },
+                      "src": "images/photo.png",
+                      "alt": null,
+                      "width": null,
+                      "height": null
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "image-attribute-required",
+      "severity": "error",
+      "message": "Image is missing required `alt`.",
+      "range": {
+        "start": "85",
+        "end": "106"
+      },
+      "related": []
+    }
+  ]
+}

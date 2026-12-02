@@ -1,0 +1,60 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "11"
+    },
+    "children": [
+      {
+        "type": "thematic-break",
+        "range": {
+          "start": "0",
+          "end": "3"
+        }
+      },
+      {
+        "type": "section",
+        "range": {
+          "start": "5",
+          "end": "10"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "5",
+            "end": "10"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "7",
+                "end": "10"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": []
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "content-before-title",
+      "severity": "error",
+      "message": "Content appears before the document title; the first line must start the level-one heading.",
+      "range": {
+        "start": "0",
+        "end": "5"
+      },
+      "related": []
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "39"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "38"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "38"
+            },
+            "depth": "2",
+            "title": "Steps",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Steps"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "31"
+                },
+                "name": "list",
+                "value": {
+                  "type": "invalid-value",
+                  "range": {
+                    "start": "23",
+                    "end": "31"
+                  },
+                  "raw": "numbered"
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "list",
+                "range": {
+                  "start": "33",
+                  "end": "38"
+                },
+                "ordered": false,
+                "start": null,
+                "tight": true,
+                "mode": null,
+                "children": [
+                  {
+                    "type": "list-item",
+                    "range": {
+                      "start": "33",
+                      "end": "38"
+                    },
+                    "checked": null,
+                    "children": [
+                      {
+                        "type": "paragraph",
+                        "range": {
+                          "start": "35",
+                          "end": "38"
+                        },
+                        "children": [
+                          {
+                            "type": "text",
+                            "range": {
+                              "start": "35",
+                              "end": "38"
+                            },
+                            "value": "One"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "invalid-list-mode",
+      "severity": "error",
+      "message": "Invalid list mode; expected `check` or `radio`.",
+      "range": {
+        "start": "23",
+        "end": "31"
+      },
+      "related": []
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+# Doc
+
+## People
+@items: person
+@person: title(text)
+
+### Ann
+@color: red
