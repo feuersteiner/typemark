@@ -131,7 +131,7 @@ for (const c of codes.keys()) {
 for (const d of decisionIds) if (!citedDecisions.has(d)) fail("spec/typemark.md", `decision ${d} is not cited by any rule`);
 
 // ---------------------------------------------------------------- schema
-const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false });
+const ajv = new Ajv2020({ allErrors: false, strict: true, strictTypes: false });
 const validateTree = ajv.compile(readJson(path.join(SPEC, "tree.schema.json")));
 
 // Key order: type, range, then the node's fields in schema order.
