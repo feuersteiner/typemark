@@ -65,7 +65,7 @@ A U+FEFF anywhere else is an ordinary character.
 
 A **line ending** is LF, CR, or CRLF; a CR immediately followed by LF is always one CRLF line ending. A file may mix them. The source text is split into **lines** at line endings; a line does not include its line ending. A line ending at the very end of the source text does not start an extra empty line, and an empty source text has no lines.
 
-Ranges count line endings as written, so a CRLF is two bytes. In every string value of the tree that can span lines (code block content and frontmatter), each line ending is represented as one LF.
+Ranges count line endings as written, so a CRLF is two bytes. In every string value of the tree that can span lines (code block and HTML block content, frontmatter, `html-inline` values, link and definition titles, and definition labels; see 15.3), each line ending is represented as one LF.
 
 ### ENC-4. Tabs
 
@@ -108,7 +108,7 @@ Paragraphs and headings have inline content as CommonMark defines it. Two Typema
 
 ### DOC-1. The title starts the document
 
-[L11, DEP-5, UND-4]
+[L1, L3, L11, DEP-5, UND-4]
 
 The **title** is the first top-level section of depth 1 (SEC-1). A document MUST have a title; otherwise there is a `missing-title` diagnostic with range 0–0, and no `content-before-title`.
 
@@ -118,13 +118,15 @@ So blank lines, paragraphs, definitions, a lone `---`, or any other block before
 
 ### DOC-2. No frontmatter
 
-[X2, DEP-5]
+[L1, X2, DEP-5]
 
 If the first line matches `frontmatter-fence`, and a later line also matches `frontmatter-fence` and starts with the same three characters, then the lines from the first line through the first such later line are **frontmatter**. The frontmatter becomes a `frontmatter` node, the first child of the document, whose value is the lines between the two fences, each followed by LF. It produces a `frontmatter` diagnostic with the node's range. Block parsing starts on the line after the closing fence.
 
 If no closing line exists, there is no frontmatter: the first line is ordinary Markdown, so a lone `---` is a thematic break and DOC-1 reports `content-before-title`. Thematic breaks after the title are ordinary (MD-3).
 
 ### DOC-3. One title
+
+[C3]
 
 Every top-level section of depth 1 after the title produces a `duplicate-title` diagnostic whose range is its heading and whose related range is the title's heading. It stays a top-level section, and headings after it nest under it.
 
@@ -136,7 +138,7 @@ Every top-level section of depth 1 has the **document role** (section 6.1). In t
 
 ### SEC-1. Sections and heading levels
 
-[L2, L3]
+[L2, L3, C3]
 
 Every top-level heading starts a **section** whose depth is the heading's level: the number of `#` characters for an ATX heading, 1 for a setext heading underlined with `=`, and 2 for one underlined with `-`.
 
@@ -161,7 +163,7 @@ A section's `title` is the title text of its heading. It MUST NOT be empty; othe
 
 ### PROP-1. Property block placement
 
-[P4]
+[P4, L3, L4]
 
 Properties belong to the section whose heading their property block follows (3.1), in source order. They never apply to paragraphs, lists, or child sections, and child sections never inherit them.
 
@@ -169,7 +171,7 @@ Every other line of the source text whose start matches `property-prefix` produc
 
 ### PROP-2. Blank line after a property block
 
-[L11]
+[L2, L11]
 
 If a line follows a property block, that line MUST be blank or match `atx-heading-line`. Otherwise it produces a `blank-line-required` diagnostic whose range is the whole line, and parsing continues as though a blank line preceded it: because no block is open after a property block, the line starts new blocks normally.
 
@@ -177,7 +179,7 @@ A heading without properties may be followed directly by a paragraph, as in Comm
 
 ### PROP-3. Property line syntax
 
-[UND-6]
+[P2, UND-6]
 
 A property line MUST match `property-line`. Then its **name** is the text between `@` and `:`, and its **value** is the text after the colon and the whitespace (spaces and tabs) that follows it, with trailing whitespace removed. The value's range covers exactly those characters. The property node's range is the whole line from `@` to the end of the line, excluding the line ending but including trailing whitespace.
 
@@ -239,6 +241,8 @@ Type names never import fields: `@items: card` and `@items: task` work the same 
 
 ### SCH-2. Schema syntax
 
+[P2]
+
 A schema value MUST match `schema`. Otherwise there is an `invalid-schema` diagnostic whose range is the value, and no other schema check runs.
 
 Each `field-decl` becomes a `field-declaration` node: its `name`, whether it is `optional` (written with `?`), its `fieldType` (the first identifier inside the parentheses), and its `rules` (the remaining identifiers, in order). Its range covers the declaration. Then, for each declaration in order:
@@ -247,7 +251,7 @@ Each `field-decl` becomes a `field-declaration` node: its `name`, whether it is 
 - For each rule identifier: if it is not a `rule-name`, `unknown-rule`; otherwise, if it already appeared in this declaration, `duplicate-rule`; otherwise, if the field type is known and the rule does not apply to it (section 9), `rule-type-mismatch`. The range is the rule identifier.
 - The first applicable of: if the name is `items`, `layout`, `table`, `list`, or `version`, `invalid-field-name`; if an earlier declaration has the same name, `duplicate-field`; the checks of SCH-3 and SCH-4. The range is the declaration.
 
-The type check, the rule checks, and the name check are independent: one declaration can produce a diagnostic from each. So `title(date)` produces both `unknown-field-type` and `invalid-title-field`, while `title(text alt)` produces only `rule-type-mismatch`, because the title check looks only at `?` and the field type. `size(number text)`, which declares two base types, reports `text` as an unknown rule. Declaration order is field order and table column order. A schema with any diagnostic from SCH-2, SCH-3, or SCH-4 is invalid.
+The type check, the rule checks, and the name check are independent: one declaration can produce a diagnostic from each. So `title(date)` produces both `unknown-field-type` and `invalid-title-field`, while `title(text alt)` produces only `rule-type-mismatch`, because the title check looks only at `?` and the field type. `size(number text)`, which declares two base types, reports `text` as an unknown rule. Declaration order is field order and table column order. A schema is invalid when its value has any diagnostic from SCH-2, or from the declaration checks of SCH-3 and SCH-4 (`missing-title-field`, `invalid-title-field`, `invalid-desc-field`). Diagnostics on items, such as `missing-field`, do not make the schema invalid.
 
 ### SCH-3. The title field
 
@@ -256,6 +260,8 @@ Every schema MUST declare a field named `title`; otherwise there is a `missing-t
 An item's title field takes its value from the item's title text (SEC-2). The field's range is the heading; its value is a `text-value` whose range runs from the start of the heading's first inline node to the end of its last one. An item with an empty heading has no title field and no `missing-field` diagnostic for it; SEC-2 reports the heading.
 
 ### SCH-4. The desc field
+
+[I13]
 
 A field named `desc` MUST have the field type `markdown`, with or without `?`; otherwise its declaration produces an `invalid-desc-field` diagnostic. Rules on `desc` do not affect this check. No rule applies to `markdown`, so any known rule on `desc` is a `rule-type-mismatch` under SCH-2, and `desc?(markdown unique)` produces only that diagnostic.
 
@@ -297,11 +303,15 @@ A `markdown` value is *V* parsed as inline content (3.2). It MUST yield text; ot
 
 ### FLD-4. link values
 
-*V* parsed as inline content MUST consist of exactly one `link` node (an inline link, a reference link, or an autolink) whose children yield text, with nothing before or after it. Otherwise `invalid-link-value`. The value is that `link` node with its own range. A bare URL is text, not a link.
+[I12, I16]
+
+*V* parsed as inline content MUST consist of exactly one `link` node (an inline link, a reference link [I12], or an autolink [I16]) whose children yield text, with nothing before or after it. Otherwise `invalid-link-value`. The value is that `link` node with its own range. A bare URL is text, not a link.
 
 ### FLD-5. image values
 
-*V* is parsed as inline content. It MUST consist of one `image` node that starts at the start of *V*, optionally followed by exactly one `text` node whose source characters equal its value and match a non-empty `image-dimensions`. Otherwise `invalid-image-value`. The value is that `image` node with its range widened to *VR*, its `width` and `height` set from the dimensions (decimal strings, or `null` when absent), and its `alt` as MD-16 defines it. A CommonMark image title in the value is parsed and discarded, as in MD-16.
+[I13, I14, I15]
+
+*V* is parsed as inline content. It MUST consist of one `image` node that starts at the start of *V*, optionally followed by exactly one `text` node whose source characters equal its value and match a non-empty `image-dimensions`. Otherwise `invalid-image-value`. The value is that `image` node with its range widened to *VR*, its `width` and `height` set from the dimensions (decimal strings, or `null` when absent), and its `alt` as MD-16 defines it. A CommonMark image title in the value is parsed and discarded, as in MD-16 [I14].
 
 Write an image value as `![alt](src) width(640) height(480)`, with width before height when both are present. `src` is always present; `alt`, `width`, and `height` are optional unless a rule requires them (RUL-3).
 
@@ -338,6 +348,8 @@ For a field with `unique`, the supplied valid values of the direct child section
 Each value whose key equals the key of an earlier sibling's value produces a `duplicate-value` diagnostic whose range is that value and whose related range is the first value with that key. Absent optional values never collide. Separate, parent, and nested collections are compared independently. `unique` does not apply to `markdown`.
 
 ### RUL-3. The alt, width and height rules
+
+[I15]
 
 When an item or row supplies a valid image value for a field with the rule `alt`, `width`, or `height`, that value's `alt`, `width`, or `height` respectively MUST NOT be `null`. Otherwise there is an `image-attribute-required` diagnostic whose range is the value; its message names the rule. An optional field that is not supplied produces nothing, and a required one that is not supplied produces only `missing-field` (SCH-5). These rules apply only to `image`.
 
@@ -381,7 +393,7 @@ A section with a valid list mode **owns** every list in its body blocks, includi
 
 ### LST-2. Task states
 
-[X3, C10, DEP-3]
+[C6, C10, X3, DEP-3]
 
 In a list owned by a `check` or `radio` section, every item MUST be a **task item**: its first child is a paragraph whose content begins with a prefix matching `task-marker` that is followed, on the same line, by at least one character that is not whitespace. So `- [ ]` and `- [ ] ` followed by text only on the next line are not task items, and neither is an empty item [C10]. The paragraph's content here is the paragraph's text as CommonMark collects it before inline parsing: its lines without container markers and leading whitespace. An item that is not a task item produces a `missing-task-state` diagnostic whose range is the list item.
 
@@ -397,15 +409,15 @@ In a `radio` section, each list is one sibling group, and a nested list is a sep
 
 ## 13. References
 
-The following destinations are checked: inline link destinations, autolink destinations (with `mailto:` prepended for email autolinks, as CommonMark does), inline image sources, link reference definition destinations, and the same constructs inside `link`, `image`, and `markdown` field values. A destination is checked as CommonMark decodes it: backslash escapes and character references decoded, angle brackets removed, and no percent-encoding added.
+The following destinations are checked: inline link destinations, autolink destinations (with `mailto:` prepended for email autolinks, as CommonMark does) [I16], inline image sources, link reference definition destinations [L9], and the same constructs inside `link`, `image`, and `markdown` field values. A destination is checked as CommonMark decodes it: backslash escapes and character references decoded, angle brackets removed, and no percent-encoding added.
 
-A reference link or reference image is not checked itself, because its definition is. The one exception is a reference image whose destination has a scheme other than `https`: it produces `unsupported-scheme` at the image. Every diagnostic in this section has the range of the link, image, or definition node. The contents of `text-value`s, `invalid-value`s, code spans, and code blocks are never checked.
+A reference link or reference image [I12, I14] is not checked itself, because its definition is. The one exception is a reference image whose destination has a scheme other than `https`: it produces `unsupported-scheme` at the image. Every diagnostic in this section has the range of the link, image, or definition node. The contents of `text-value`s, `invalid-value`s, code spans, and code blocks are never checked.
 
 Each destination goes through REF-1, REF-2, REF-3, and REF-4 in that order and stops at the first one that produces a diagnostic, so a destination has at most one diagnostic from this section. A destination with a scheme stops after REF-1 whether or not it is valid. So `/missing.pdf` is only `invalid-relative-path`, and `../missing.pdf` that leaves the root is only `reference-outside-root`.
 
 ### REF-1. Destination schemes
 
-[I8, I13, I16, L9]
+[I8, I12, I13, I14, I16, L9]
 
 A destination that starts with a prefix matching `scheme-prefix` is classified by its scheme, compared without case:
 
@@ -417,7 +429,7 @@ Remote destinations are checked for syntax only; nothing is fetched.
 
 ### REF-2. Relative paths
 
-[I8, I10, I13, UND-2]
+[I8, I10, I13, L9, UND-2]
 
 A destination without a scheme MUST match `relative-path`. So absolute paths, network paths such as `//host/path`, empty destinations, queries, fragments, empty segments, spaces, and non-ASCII characters are rejected; write `%20` for a space. Each path segment is then percent-decoded; the decoded bytes MUST be valid UTF-8 and MUST NOT contain `/`, `\`, or U+0000. A violation of either requirement produces an `invalid-relative-path` diagnostic. So `images/site%20plan.png` names `images/site plan.png`, and a definition `[foo]: /url` is an error [UND-2].
 
@@ -497,7 +509,7 @@ Paragraphs and blank lines are CommonMark §4.8 and §4.9, including up to three
 
 ### MD-10. Block quotes
 
-[C1, C2, C3] Definition.
+[C1, C2, C3, C9] Definition.
 
 Block quotes are CommonMark §5.1, including lazy continuation and any nested blocks. Headings inside a block quote are `heading` nodes, not sections.
 
@@ -552,7 +564,7 @@ Images are CommonMark §6.4. An `image` has exactly four properties: `src`, its 
 
 [I18, I19, I20] Definition.
 
-A backslash or two or more spaces at the end of a line inside a paragraph make a `hard-break`; any other line ending inside a paragraph is a `soft-break` (CommonMark §6.7 and §6.8). Only U+0020 characters written literally in the source immediately before the line ending count: they are removed from the preceding text and belong to the break, and two or more of them make a hard break. A space produced by a character reference, such as `&#32;`, is ordinary text: it stays in the `text` value and never makes a break hard [I19, I20].
+A backslash or two or more spaces at the end of a line inside a paragraph or a multi-line setext heading make a `hard-break`; any other line ending inside a paragraph or heading is a `soft-break` (CommonMark §6.7 and §6.8). Only U+0020 characters written literally in the source immediately before the line ending count: they are removed from the preceding text and belong to the break, and two or more of them make a hard break. A space produced by a character reference, such as `&#32;`, is ordinary text: it stays in the `text` value and never makes a break hard [I19, I20].
 
 ### MD-18. Text, escapes and character references
 
