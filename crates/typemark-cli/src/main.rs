@@ -125,9 +125,15 @@ fn print_help() -> Result<u8, Failure> {
     Ok(VALID)
 }
 
-/// Writes the version to standard output.
+/// Writes the version to standard output, with the version of the
+/// specification that the core implements.
 fn print_version() -> Result<u8, Failure> {
-    write_stdout(format!("typemark {}\n", env!("CARGO_PKG_VERSION")).as_bytes())?;
+    let version = format!(
+        "typemark {} (spec {})\n",
+        env!("CARGO_PKG_VERSION"),
+        typemark::SPEC_VERSION
+    );
+    write_stdout(version.as_bytes())?;
     Ok(VALID)
 }
 

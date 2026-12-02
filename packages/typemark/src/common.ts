@@ -5,6 +5,13 @@
 
 import type { Typemark } from "./tree.js";
 
+/**
+ * The version of the Typemark specification that the shipped core
+ * implements, as `spec/typemark.md` states it (section 1.4). It is versioned
+ * separately from this package; `typemark --version` prints both.
+ */
+export const SPEC_VERSION = "1.0.0-draft";
+
 /** A source document: text, or the bytes of a file. */
 export type Source = string | Uint8Array;
 

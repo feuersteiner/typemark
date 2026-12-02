@@ -42,6 +42,11 @@ pub use lines::{LineIndex, Position};
 pub use query::*;
 pub use tree::*;
 
+/// The version of the Typemark specification that this crate implements, as
+/// `spec/typemark.md` states it (section 1.4). It is versioned separately
+/// from this crate and the tools built on it.
+pub const SPEC_VERSION: &str = "1.0.0-draft";
+
 /// Access to the files under the root directory, for REF-4.
 ///
 /// Paths are given as segments relative to the root, already percent-decoded

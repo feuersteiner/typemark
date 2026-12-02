@@ -14,7 +14,7 @@
 
 import { readFileSync, readSync } from "node:fs";
 
-import { RootError, TypemarkError } from "./common.js";
+import { RootError, SPEC_VERSION, TypemarkError } from "./common.js";
 import { describe, locate } from "./files.js";
 import { core } from "./node-core.js";
 import type { Files } from "./wasm.js";
@@ -118,7 +118,7 @@ async function printHelp(): Promise<number> {
 }
 
 async function printVersion(): Promise<number> {
-  await write(process.stdout, `typemark ${version()}\n`);
+  await write(process.stdout, `typemark ${version()} (spec ${SPEC_VERSION})\n`);
   return VALID;
 }
 

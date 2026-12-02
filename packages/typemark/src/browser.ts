@@ -7,6 +7,7 @@
 import {
   isValid,
   RootError,
+  SPEC_VERSION,
   TypemarkError,
   type FileOptions,
   type FileUrl,
@@ -18,7 +19,7 @@ import type { Typemark } from "./tree.js";
 import { Core } from "./wasm.js";
 
 export type * from "./tree.js";
-export { isValid, RootError, TypemarkError };
+export { isValid, RootError, SPEC_VERSION, TypemarkError };
 export type { FileOptions, FileUrl, Source, TypemarkErrorReason };
 
 const url = new URL("./typemark.wasm", import.meta.url);

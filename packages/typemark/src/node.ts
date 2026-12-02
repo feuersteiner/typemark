@@ -5,6 +5,7 @@
 import {
   isValid,
   RootError,
+  SPEC_VERSION,
   TypemarkError,
   type FileOptions,
   type FileUrl,
@@ -16,7 +17,7 @@ import { bytes, htmlOf, treeOf } from "./run.js";
 import type { Typemark } from "./tree.js";
 
 export type * from "./tree.js";
-export { isValid, RootError, TypemarkError };
+export { isValid, RootError, SPEC_VERSION, TypemarkError };
 export type { FileOptions, FileUrl, Source, TypemarkErrorReason };
 
 /**

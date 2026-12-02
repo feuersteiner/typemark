@@ -1,0 +1,79 @@
+# A bounded fuzzing run of the core's two targets, seeded with the
+# conformance fixtures, as crates/typemark/README.md documents it but for two
+# minutes per target instead of ten. It is a workflow of its own, so it runs
+# only when the core or its fixtures change (and weekly), and a nightly
+# toolchain problem cannot hold up pull requests that do not touch the core.
+# A crash it finds is a real bug in the core and fails the run, with the
+# crashing input uploaded as an artifact.
+
+name: Fuzz
+
+on:
+  pull_request:
+    paths:
+      - crates/typemark/**
+      - tests/conformance/fixtures/**
+      - .github/workflows/fuzz.yml
+  push:
+    branches: [main]
+    paths:
+      - crates/typemark/**
+      - tests/conformance/fixtures/**
+      - .github/workflows/fuzz.yml
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fuzz:
+    name: Fuzz ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [parse, references]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: nightly
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: crates/typemark/fuzz
+      # Skipped by cargo when the cached ~/.cargo/bin already has it.
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --version 0.13.2 --locked
+      - name: Seed the corpus with the fixtures
+        working-directory: crates/typemark
+        run: |
+          mkdir -p fuzz/corpus/seed fuzz/corpus/parse fuzz/corpus/references
+          cp ../../tests/conformance/fixtures/*.tmd fuzz/corpus/seed/
+      - name: Fuzz for two minutes
+        working-directory: crates/typemark
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo +nightly fuzz run -O "$TARGET" "fuzz/corpus/$TARGET" fuzz/corpus/seed -- -dict=fuzz/typemark.dict -max_total_time=120
+      - name: Upload the crashing input
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-artifacts-${{ matrix.target }}
+          path: crates/typemark/fuzz/artifacts
+          if-no-files-found: ignore

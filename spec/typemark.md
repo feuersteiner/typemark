@@ -39,6 +39,18 @@ Productions of `spec/grammar.abnf` are written in `monospace`, for example `prop
 
 A conforming implementation takes a source file as bytes, the file's path, and a root directory (REF-3). It produces the JSON output of section 15 with the diagnostics of section 16 and, when there are no errors, the HTML of section 17. For every conformance fixture, its JSON output and HTML output MUST equal the fixture's expected files byte for byte.
 
+### 1.4 Versions
+
+This specification has a version of its own, stated at the top of this document after **Version**, independent of the versions of the tools that implement it. A version is `MAJOR.MINOR.PATCH`, three decimal numbers without leading zeros, optionally followed by `-` and a pre-release label of letters, digits, `.` and `-`, such as `1.0.0-draft`. The normative files of 1.1, including the conformance fixtures, have the version of this document.
+
+Compared with the version before it:
+
+- **MAJOR** increases when a document that was valid becomes invalid or gets a different JSON output or HTML, or when a node type, member, diagnostic code, or rule ID is removed or changes meaning.
+- **MINOR** increases when every document that was valid stays valid with the same JSON output and HTML, but other outputs change: for example a construct that was an error becomes valid, or an invalid document gets a new or different diagnostic.
+- **PATCH** increases when the output of no document changes: corrected wording or examples, or new fixtures for behaviour that was already specified.
+
+A version with a pre-release label comes before the same version without one, and may still change in any way. A published version is tagged `spec-vVERSION` in the repository, and its fixtures are the ones at that tag. An implementation states the version of this specification that it implements (1.3).
+
 ## 2. Source text
 
 ### ENC-1. Source text is UTF-8

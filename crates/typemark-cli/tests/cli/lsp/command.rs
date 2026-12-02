@@ -38,7 +38,12 @@ fn help_exits_0_wherever_it_appears() {
 
 #[test]
 fn version_exits_0_wherever_it_appears() {
-    let version = format!("typemark {}\n", env!("CARGO_PKG_VERSION")).into_bytes();
+    let version = format!(
+        "typemark {} (spec {})\n",
+        env!("CARGO_PKG_VERSION"),
+        typemark::SPEC_VERSION
+    )
+    .into_bytes();
     for args in [
         &["lsp", "--version"][..],
         &["lsp", "-V"],

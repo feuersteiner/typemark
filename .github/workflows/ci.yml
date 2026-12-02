@@ -1,0 +1,286 @@
+# Every check each layer documents, on Linux, macOS and Windows, for every
+# pull request (whatever its base branch) and every push to main. The release
+# workflow calls it on the tagged commit before it builds or publishes
+# anything. It reads the repository and nothing else: no secrets, a read-only
+# token, and no credentials left in the checkout.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      release:
+        description: Called by the release workflow, which uses no caches.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      # The fixtures are -text in .gitattributes, so no setting converts
+      # them; this keeps every other file byte for byte as committed too.
+      - name: Check out files as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !inputs.release }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Clippy for wasm32
+        run: cargo clippy -p typemark-wasm --target wasm32-unknown-unknown --locked -- -D warnings
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Build the core for wasm32
+        run: cargo build -p typemark --target wasm32-unknown-unknown --locked
+      - name: Build the WebAssembly module
+        run: cargo build -p typemark-wasm --profile wasm --target wasm32-unknown-unknown --locked
+      - name: Build the release binary
+        run: cargo build --release -p typemark-cli --locked
+      - name: Run every fixture through the release binary
+        env:
+          EXE: ${{ runner.os == 'Windows' && '.exe' || '' }}
+        run: node .github/scripts/run-fixtures.mjs --bin "target/release/typemark$EXE"
+
+  msrv:
+    name: Rust 1.82 (the declared rust-version)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: "1.82"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !inputs.release }}
+      - name: Check every crate and test
+        run: cargo check --workspace --all-targets --locked
+
+  spec:
+    name: Spec check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out files as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: ${{ !inputs.release && 'npm' || '' }}
+          cache-dependency-path: spec/check/package-lock.json
+          package-manager-cache: false
+      - run: npm ci --prefix spec/check
+      - run: npm run check --prefix spec/check
+
+  # The three npm jobs are the heaviest: packages/typemark's tests take about
+  # 2 minutes and several GB of memory, and each converter's cold-render tests
+  # spawn some 2,500 Node.js processes (about 6 minutes for React and 8 for
+  # Svelte on an Apple M-series machine; expect more on hosted runners,
+  # Windows above all).
+  npm-typemark:
+    name: npm typemark (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - name: Check out files as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !inputs.release }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: ${{ !inputs.release && 'npm' || '' }}
+          cache-dependency-path: packages/*/package-lock.json
+          package-manager-cache: false
+      # The package's cargo builds are --offline; this fetches the crates the
+      # Rust binary of its differential tests needs.
+      - name: Fetch the locked crates
+        run: cargo fetch --locked
+      # packages/typemark builds crates/typemark-wasm, and its tests build
+      # the typemark command to compare it with npx typemark.
+      - name: Install, build, check and test
+        working-directory: packages/typemark
+        run: |
+          npm ci
+          npm run build
+          npm run check
+          npm test
+      # What the release does with the package, before any tag: pack it
+      # (prepack refuses a stale dist/), install the tarball into a new
+      # project, and run every fixture through npx typemark. On Linux only,
+      # as each npx start takes about a second; the package's own tests above
+      # run the bin over every fixture on every system, and npx on one.
+      - name: Install the packed package and run every fixture through npx typemark
+        if: runner.os == 'Linux'
+        run: |
+          version=$(node -p 'require("./packages/typemark/package.json").version')
+          mkdir -p "$RUNNER_TEMP/pack" "$RUNNER_TEMP/project"
+          (cd packages/typemark && npm pack --pack-destination "$RUNNER_TEMP/pack")
+          cd "$RUNNER_TEMP/project"
+          npm init --yes > /dev/null
+          npm install --no-audit --no-fund "$RUNNER_TEMP/pack/typemark-$version.tgz"
+          cd "$GITHUB_WORKSPACE"
+          node .github/scripts/run-fixtures.mjs --npx "$RUNNER_TEMP/project" --expect-version "$version"
+
+  converters:
+    name: npm @typemark/${{ matrix.package }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        package: [react, svelte]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - name: Check out files as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !inputs.release }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: ${{ !inputs.release && 'npm' || '' }}
+          cache-dependency-path: packages/*/package-lock.json
+          package-manager-cache: false
+      # The package's cargo builds are --offline; this fetches the crates the
+      # Rust binary of its differential tests needs.
+      - name: Fetch the locked crates
+        run: cargo fetch --locked
+      # The converters take their tree types from the built packages/typemark.
+      - name: Build packages/typemark
+        working-directory: packages/typemark
+        run: |
+          npm ci
+          npm run build
+      # Build before check: svelte-check reads the built dist/.
+      - name: Install, build, check, test and pack
+        working-directory: packages/${{ matrix.package }}
+        run: |
+          npm ci
+          npm run build
+          npm run check
+          npm test
+          npm pack --dry-run
+
+  vscode:
+    name: VS Code extension (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - name: Check out files as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !inputs.release }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: ${{ !inputs.release && 'npm' || '' }}
+          cache-dependency-path: editors/vscode/package-lock.json
+          package-manager-cache: false
+      - name: Build the server binary the tests start
+        run: cargo build -p typemark-cli --locked
+      - name: Check, build and test
+        working-directory: editors/vscode
+        run: |
+          npm ci
+          npm run check
+          npm run build
+          npm test
+
+  package:
+    name: Packaging dry run
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11-15
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ !inputs.release }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: The published manifests share one version
+        run: node .github/scripts/check-versions.mjs
+      # Packs and builds each crate as crates.io would receive it, resolving
+      # the crates of this workspace from the packages it makes.
+      - name: Package the crates
+        run: cargo package -p typemark -p typemark-lsp -p typemark-cli --locked
