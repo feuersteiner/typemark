@@ -5,14 +5,62 @@
 //
 //   node scripts/check-dist.mjs [PACKAGE_DIR]
 //
-// Checked: dist/typemark.wasm, and dist/NAME.js and dist/NAME.d.ts for every
-// src/NAME.ts, each at least as new as its sources. The module's sources are
-// the Rust crates it is built from and the workspace's Cargo files, when the
-// package sits in the repository.
+// What each built file is built from (see `sources`):
+// - dist/NAME.js and dist/NAME.d.ts: src/NAME.ts, tsconfig.json and
+//   scripts/build.mjs;
+// - dist/typemark.wasm: everything below src/ of crates/typemark and
+//   crates/typemark-wasm, their Cargo.toml and build.rs, the workspace's
+//   Cargo.toml (which holds the `wasm` profile) and Cargo.lock, the
+//   toolchain files rust-toolchain and rust-toolchain.toml, .cargo/config
+//   and .cargo/config.toml, and scripts/build.mjs.
+// Files in that list that do not exist are skipped.
 
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+/** Every file below a directory, or none if it does not exist. */
+function files(/** @type {string} */ dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name));
+}
+
+/**
+ * Each built file of the package with the files it is built from.
+ * @param {string} packageDir
+ * @returns {Map<string, string[]>} built file (relative to the package) -> source paths
+ */
+export function sources(packageDir) {
+  const repo = path.resolve(packageDir, "..", "..");
+  const build = path.join(packageDir, "scripts", "build.mjs");
+  const tsconfig = path.join(packageDir, "tsconfig.json");
+  /** @type {Map<string, string[]>} */
+  const out = new Map();
+  const src = path.join(packageDir, "src");
+  for (const name of existsSync(src) ? readdirSync(src).filter((f) => f.endsWith(".ts")) : []) {
+    const module = name.slice(0, -".ts".length);
+    const inputs = [path.join(src, name), tsconfig, build];
+    out.set(`dist/${module}.js`, inputs);
+    out.set(`dist/${module}.d.ts`, inputs);
+  }
+  const crates = ["crates/typemark", "crates/typemark-wasm"].flatMap((crate) => [
+    ...files(path.join(repo, crate, "src")),
+    path.join(repo, crate, "Cargo.toml"),
+    path.join(repo, crate, "build.rs"),
+  ]);
+  const workspace = [
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain",
+    "rust-toolchain.toml",
+    ".cargo/config",
+    ".cargo/config.toml",
+  ].map((f) => path.join(repo, f));
+  out.set("dist/typemark.wasm", [...crates, ...workspace, build]);
+  return out;
+}
 
 /**
  * The problems with a package's dist/, as messages; empty when there are none.
@@ -22,41 +70,17 @@ import { fileURLToPath } from "node:url";
 export function distProblems(packageDir) {
   /** @type {string[]} */
   const problems = [];
-  const mtime = (/** @type {string} */ file) => statSync(file).mtimeMs;
-  /** @param {string} built @param {string[]} sources */
-  const check = (built, sources) => {
+  for (const [built, inputs] of sources(packageDir)) {
     const file = path.join(packageDir, built);
     if (!existsSync(file)) {
       problems.push(`${built} is missing`);
-      return;
+      continue;
     }
-    const newest = sources.find((source) => mtime(source) > mtime(file));
-    if (newest !== undefined) {
-      problems.push(`${built} is older than ${path.relative(packageDir, newest)}`);
-    }
-  };
-  const src = path.join(packageDir, "src");
-  for (const name of readdirSync(src).filter((f) => f.endsWith(".ts"))) {
-    const module = name.slice(0, -".ts".length);
-    check(`dist/${module}.js`, [path.join(src, name)]);
-    check(`dist/${module}.d.ts`, [path.join(src, name)]);
+    const time = statSync(file).mtimeMs;
+    const newer = inputs.find((input) => existsSync(input) && statSync(input).mtimeMs > time);
+    if (newer !== undefined) problems.push(`${built} is older than ${path.relative(packageDir, newer)}`);
   }
-  const repo = path.resolve(packageDir, "..", "..");
-  const wasmSources = ["crates/typemark", "crates/typemark-wasm"]
-    .map((crate) => path.join(repo, crate))
-    .filter((dir) => existsSync(dir))
-    .flatMap((dir) => files(dir).filter((f) => f.endsWith(".rs") || f.endsWith("Cargo.toml")))
-    .filter((f) => !f.includes(`${path.sep}tests${path.sep}`) && !f.includes(`${path.sep}fuzz${path.sep}`));
-  const lock = path.join(repo, "Cargo.lock");
-  check("dist/typemark.wasm", existsSync(lock) ? [...wasmSources, lock] : wasmSources);
   return problems;
-}
-
-/** Every file below a directory. */
-function files(/** @type {string} */ dir) {
-  return readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.join(entry.parentPath, entry.name));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

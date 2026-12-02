@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 
 import { fixtures, packageDir, repoDir } from "./support.js";
 
@@ -105,6 +106,57 @@ test("packing fails when dist/ is missing or stale", () => {
   const stale = check(fake);
   assert.equal(stale.status, 1);
   assert.match(stale.stderr, /dist\/a\.js is older than src\/a\.ts/);
+});
+
+test("every file the build reads makes dist/ stale when it is newer", async () => {
+  const guard = (await import(
+    pathToFileURL(path.join(packageDir, "scripts", "check-dist.mjs")).href
+  )) as typeof import("../scripts/check-dist.mjs");
+  // A repository with every kind of file the build reads.
+  const repo = path.join(packageDir, "build", "tmp", "fake-repo");
+  rmSync(repo, { recursive: true, force: true });
+  const pkg = path.join(repo, "packages", "pkg");
+  const inputs = [
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain",
+    "rust-toolchain.toml",
+    ".cargo/config",
+    ".cargo/config.toml",
+    "crates/typemark/Cargo.toml",
+    "crates/typemark/build.rs",
+    "crates/typemark/src/lib.rs",
+    "crates/typemark/src/tables/entities.rs",
+    "crates/typemark-wasm/Cargo.toml",
+    "crates/typemark-wasm/build.rs",
+    "crates/typemark-wasm/src/lib.rs",
+    "packages/pkg/src/a.ts",
+    "packages/pkg/tsconfig.json",
+    "packages/pkg/scripts/build.mjs",
+  ];
+  const past = new Date(Date.now() - 3_600_000);
+  for (const input of inputs) {
+    mkdirSync(path.dirname(path.join(repo, input)), { recursive: true });
+    writeFileSync(path.join(repo, input), "");
+    utimesSync(path.join(repo, input), past, past);
+  }
+  mkdirSync(path.join(pkg, "dist"));
+  for (const built of ["a.js", "a.d.ts", "typemark.wasm"]) writeFileSync(path.join(pkg, "dist", built), "");
+  assert.deepEqual(guard.distProblems(pkg), [], "a fresh build");
+  const listed = new Set([...guard.sources(pkg).values()].flat());
+  for (const input of inputs) {
+    const file = path.join(repo, input);
+    assert.ok(listed.has(file), `${input} is a source of dist/`);
+    const later = new Date(Date.now() + 60_000);
+    utimesSync(file, later, later);
+    const problems = guard.distProblems(pkg);
+    assert.ok(
+      problems.some((p) => p.endsWith(`older than ${path.relative(pkg, file)}`)),
+      `touching ${input} makes dist/ stale: ${JSON.stringify(problems)}`,
+    );
+    utimesSync(file, past, past);
+  }
+  assert.deepEqual(guard.distProblems(pkg), []);
 });
 
 test("the licence is the repository's", () => {
