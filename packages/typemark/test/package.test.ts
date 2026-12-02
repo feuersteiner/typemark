@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -68,6 +68,43 @@ test("the packed package installs, imports and runs as npx typemark", () => {
 
   const json = npm(["exec", "--offline", "--", "typemark", "json", "--no-file-system", fixture.input], consumer);
   assert.equal(json, fixture.expectedJson.toString("utf8"));
+});
+
+test("packing fails when dist/ is missing or stale", () => {
+  const script = path.join(packageDir, "scripts", "check-dist.mjs");
+  const check = (dir?: string) =>
+    spawnSync(process.execPath, dir === undefined ? [script] : [script, dir], { cwd: packageDir, encoding: "utf8" });
+  assert.equal(check().status, 0, `the built package is ready: ${check().stderr}`);
+
+  // A package with a source file and no dist/: refused, by the script and
+  // by npm pack through prepack.
+  const fake = path.join(packageDir, "build", "tmp", "unbuilt", "package");
+  rmSync(path.dirname(fake), { recursive: true, force: true });
+  mkdirSync(path.join(fake, "src"), { recursive: true });
+  writeFileSync(path.join(fake, "src", "a.ts"), "export {};\n");
+  writeFileSync(
+    path.join(fake, "package.json"),
+    JSON.stringify({ name: "unbuilt", version: "0.0.0", scripts: { prepack: `node ${JSON.stringify(script)} .` } }),
+  );
+  const missing = check(fake);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /dist\/a\.js is missing/);
+  assert.match(missing.stderr, /dist\/typemark\.wasm is missing/);
+  const cli = process.env["npm_execpath"];
+  const packed = cli
+    ? spawnSync(process.execPath, [cli, "pack", "--dry-run"], { cwd: fake, encoding: "utf8" })
+    : spawnSync("npm", ["pack", "--dry-run"], { cwd: fake, encoding: "utf8", shell: process.platform === "win32" });
+  assert.notEqual(packed.status, 0, "npm pack runs the guard");
+
+  // Built, then a source changed afterwards: stale.
+  mkdirSync(path.join(fake, "dist"));
+  for (const built of ["a.js", "a.d.ts", "typemark.wasm"]) writeFileSync(path.join(fake, "dist", built), "");
+  assert.equal(check(fake).status, 0);
+  const later = new Date(Date.now() + 60_000);
+  utimesSync(path.join(fake, "src", "a.ts"), later, later);
+  const stale = check(fake);
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /dist\/a\.js is older than src\/a\.ts/);
 });
 
 test("the licence is the repository's", () => {
