@@ -2,6 +2,11 @@
 
 How the Typemark tools and the specification are versioned, what to set up once, how to cut a release, and how to check it afterwards. The release itself is [`.github/workflows/release.yml`](.github/workflows/release.yml); only pushing a version tag starts it.
 
+## Blockers before the first release
+
+- **npm will probably refuse the name `typemark`.** The registry has no package `typemark`, but it has `type-mark` (2.0.0), and npm refuses new names that differ from an existing one only in punctuation. Ask npm support for the name or rename the package before tagging (details in One-time setup, item 1). If the first release is tagged anyway, the npm publishing job fails after the GitHub release and the crates are already out.
+- **The ownership of the npm scope `@typemark` is unverified.** `@typemark/react` and `@typemark/svelte` can only be published by the owner of an npm organization named `typemark` (item 2).
+
 ## Versions
 
 There are two independent versions.
@@ -96,6 +101,7 @@ Pull-request CI already packages the crates, packs the npm packages and installs
 node .github/scripts/check-versions.mjs                      # the published manifests share one version
 cargo package -p typemark -p typemark-lsp -p typemark-cli --locked   # each crate as crates.io would receive and build it
 
+cargo fetch --locked                                         # the npm package's builds are --offline
 cargo build --release -p typemark-cli --locked
 node .github/scripts/run-fixtures.mjs --bin target/release/typemark
 
