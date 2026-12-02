@@ -18,6 +18,14 @@ typemark html notes.tmd > out.html  # the HTML (spec section 17), valid document
 
 Output is written as bytes, without line-ending translation on any platform, so `json` and `html` output equal the conformance fixtures' `.json` and `.html` files byte for byte. Errors of the command itself go to standard error as `typemark: error: MESSAGE`.
 
+## Language server
+
+```text
+typemark lsp [--stdio]
+```
+
+`typemark lsp` runs the language server of [`typemark-lsp`](../typemark-lsp) on standard input and output, for editors such as the client in [`editors/vscode`](../../editors/vscode). `--stdio` names the only transport and may be omitted; editors' language clients pass it. Its exit status follows the protocol: 0 after the client's `shutdown` and `exit`, 1 when the client exits or closes the input without `shutdown`, and 2 for a usage error, an I/O error, or input without `Content-Length` framing. See the crate's README for its capabilities.
+
 ## Exit status
 
 | Status | Meaning |
@@ -63,5 +71,5 @@ A regular expression that reads a line: `^(.*):([0-9]+):([0-9]+): (error|warning
 From the repository root:
 
 ```sh
-cargo test -p typemark-cli   # every conformance fixture through the built binary, plus usage and I/O errors
+cargo test -p typemark-cli   # every conformance fixture through the built binary, usage and I/O errors, and the language server over the protocol
 ```
