@@ -151,32 +151,49 @@ export function rejectedDestinations(typemark: Typemark): ReadonlySet<string> {
 }
 
 /**
- * Whether a destination has a scheme that REF-1 allows: `https` for links
- * and images, `mailto` for links only, compared without case, or no scheme
- * (a relative path, REF-2). A scheme is what `scheme-prefix` in
- * spec/grammar.abnf matches: a letter, then letters, digits, `+`, `-` or
- * `.`, then `:`. This checks nothing else: whether a destination is valid is
- * the core's verdict, which reaches the renderers through the diagnostics.
- * It keeps a tree that the core did not produce, with no diagnostics, from
- * turning a destination such as `javascript:` into a link.
+ * Whether a link's `href` or an image's `src` may be written for a
+ * destination. Whether a destination is valid is the core's verdict, which
+ * reaches the renderers through the diagnostics; this is an allow-list for
+ * trees the core did not produce, so that no destination can run script,
+ * however leniently a browser parses URLs. A destination is kept only when:
+ *
+ * - it is not empty, and every character is printable ASCII (U+0021 to
+ *   U+007E) other than `"`, `<`, `>` and `\`: so no space, control
+ *   character, DEL or non-ASCII character anywhere, which browsers would
+ *   strip or remove from a scheme (the destinations of spec/grammar.abnf
+ *   use none of them);
+ * - and it starts with a scheme that REF-1 allows, compared without case:
+ *   `https` for links and images, `mailto` for links only; or it has no
+ *   scheme and does not start with `/` (a relative path, as REF-2 requires;
+ *   so no `//host`).
+ *
+ * A scheme is what `scheme-prefix` in spec/grammar.abnf matches: a letter,
+ * then letters, digits, `+`, `-` or `.`, then `:`.
  */
-export function allowedScheme(destination: string, kind: "link" | "image"): boolean {
-  const isLetter = (c: string) => (c >= "a" && c <= "z") || (c >= "A" && c <= "Z");
-  if (destination.length === 0 || !isLetter(destination[0] ?? "")) return true;
-  let end = 1;
-  while (end < destination.length) {
-    const c = destination[end] ?? "";
-    if (!(isLetter(c) || (c >= "0" && c <= "9") || c === "+" || c === "-" || c === ".")) break;
-    end += 1;
+export function allowedDestination(destination: string, kind: "link" | "image"): boolean {
+  if (destination.length === 0) return false;
+  for (const c of destination) {
+    const code = c.codePointAt(0) ?? 0;
+    if (code < 0x21 || code > 0x7e || c === '"' || c === "<" || c === ">" || c === "\\") return false;
   }
-  if (destination[end] !== ":") return true;
+  const isLetter = (c: string) => (c >= "a" && c <= "z") || (c >= "A" && c <= "Z");
+  let end = 0;
+  if (isLetter(destination[0] ?? "")) {
+    end = 1;
+    while (end < destination.length) {
+      const c = destination[end] ?? "";
+      if (!(isLetter(c) || (c >= "0" && c <= "9") || c === "+" || c === "-" || c === ".")) break;
+      end += 1;
+    }
+  }
+  if (end === 0 || destination[end] !== ":") return !destination.startsWith("/");
   const scheme = destination.slice(0, end).toLowerCase();
   return scheme === "https" || (scheme === "mailto" && kind === "link");
 }
 
-/** Whether a link's `href` or an image's `src` is left out: the core rejected it, or its scheme is not one REF-1 allows. */
+/** Whether a link's `href` or an image's `src` is left out: the core rejected it, or allowedDestination does not keep it. */
 export function isRejected(rejected: ReadonlySet<string>, destination: string, kind: "link" | "image"): boolean {
-  return rejected.has(destination) || !allowedScheme(destination, kind);
+  return rejected.has(destination) || !allowedDestination(destination, kind);
 }
 
 /** What one override is assumed to add to the nesting: a component, and the default component it may render. */

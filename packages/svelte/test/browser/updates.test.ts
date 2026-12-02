@@ -14,7 +14,7 @@ import Host from "../components/Host.svelte";
 import Wrap from "../components/Wrap.svelte";
 import { canonicalChildren, compareNodes } from "../html-compare.ts";
 import { fixtures, validFixtures } from "../support.ts";
-import { checkDestinations, hostileTree } from "../trust-tree.ts";
+import { checkDestinations, destinationTree } from "../destination-tree.ts";
 import { fillDocument } from "../../dist/dom.js";
 import { serverRender } from "./support.ts";
 
@@ -99,7 +99,7 @@ test("written straight into the DOM, every valid fixture is its expected HTML", 
 });
 
 test("hydrating a document deeper than the client's limit replaces the server's nodes with the same DOM", () => {
-  const typemark = hostileTree(CLIENT_DEPTH_LIMIT);
+  const typemark = destinationTree(CLIENT_DEPTH_LIMIT);
   const html = serverRender({ deep: typemark }).deep ?? "";
   const target = window.document.createElement("div");
   target.innerHTML = html;
@@ -112,9 +112,9 @@ test("hydrating a document deeper than the client's limit replaces the server's 
   void unmount(component);
 });
 
-test("a document deeper than the client's limit without overrides is written straight into the DOM, keeping only allowed destinations", () => {
-  const shallow = hostileTree();
-  const deep = hostileTree(CLIENT_DEPTH_LIMIT);
+test("on the client, through the components and written straight into the DOM, links and images keep only the allowed destinations, with their exact value", () => {
+  const shallow = destinationTree();
+  const deep = destinationTree(CLIENT_DEPTH_LIMIT);
   assert.ok(renderDepth(shallow.document, new Set()) <= CLIENT_DEPTH_LIMIT);
   assert.ok(renderDepth(deep.document, new Set()) > CLIENT_DEPTH_LIMIT);
   for (const typemark of [shallow, deep]) {

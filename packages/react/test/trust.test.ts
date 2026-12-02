@@ -1,68 +1,62 @@
 // Whether a destination is valid is the core's verdict, which reaches the
 // renderer through the diagnostics. A tree that the core did not produce
-// can have none, so the renderer also keeps every link and image whose
-// destination has a scheme that REF-1 does not allow (links: https and
-// mailto; images: https; or no scheme, a relative path) from becoming a
-// live `href` or `src`.
+// can have none, so the renderer also keeps a link's `href` or an image's
+// `src` only when allowedDestination allows it. Every destination of
+// test/destinations.ts is rendered as a link and as an image, on the server
+// and on the client, and the attribute must be there, with exactly that
+// value, or not be there at all.
 
+import { window } from "./dom-globals.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createElement } from "react";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Inline, Typemark as Tree } from "typemark";
-import { Typemark } from "@typemark/react";
+import { allowedDestination, Typemark } from "@typemark/react";
 import { documentOf } from "./deepest.js";
-import { canonical, elements } from "./html-compare.js";
+import { DESTINATIONS } from "./destinations.js";
+import { canonical, canonicalChildren, elements, type Canonical } from "./html-compare.js";
 
 const range = { start: "0", end: "0" };
-const links: [string, boolean][] = [
-  ["https://example.com/", true],
-  ["HTTPS://example.com/", true],
-  ["mailto:someone@example.com", true],
-  ["docs/a.tmd", true],
-  ["./a:b.tmd", true],
-  ["#top", true],
-  ["javascript:alert(1)", false],
-  ["JavaScript:alert(1)", false],
-  ["data:text/html,<b>x</b>", false],
-  ["vbscript:msgbox", false],
-  ["http://example.com/", false],
-  ["file:///etc/passwd", false],
-  ["a:b", false],
-];
-const images: [string, boolean][] = [
-  ["https://example.com/i.png", true],
-  ["images/i.png", true],
-  ["mailto:someone@example.com", false],
-  ["javascript:alert(1)", false],
-  ["data:image/png;base64,AAAA", false],
-];
 
 function tree(): Tree {
-  const children: Inline[] = [
-    ...links.map(([destination]): Inline => ({ type: "link", range, destination, title: null, children: [{ type: "text", range, value: destination }] })),
-    ...images.map(([src]): Inline => ({ type: "image", range, src, alt: src, width: null, height: null })),
-  ];
+  const children: Inline[] = DESTINATIONS.flatMap(([destination]): Inline[] => [
+    { type: "link", range, destination, title: null, children: [{ type: "text", range, value: "link" }] },
+    { type: "image", range, src: destination, alt: "image", width: null, height: null },
+  ]);
   return documentOf([{ type: "paragraph", range, children }]);
 }
 
-test("a tree with no diagnostics links only to destinations whose scheme REF-1 allows", () => {
-  const html = renderToStaticMarkup(createElement(Typemark, { typemark: tree() }));
-  const all = [...elements(canonical(html))];
-  const anchors = all.filter((e) => e.tag === "a");
-  assert.equal(anchors.length, links.length);
-  anchors.forEach((anchor, i) => {
-    const [destination, allowed] = links[i] ?? ["", false];
-    const href = anchor.attributes.find(([name]) => name === "href")?.[1];
-    assert.equal(href, allowed ? destination : undefined, destination);
+function check(rendered: Canonical[]): void {
+  const all = [...elements(rendered)];
+  const links = all.filter((e) => e.tag === "a");
+  const images = all.filter((e) => e.tag === "img");
+  assert.equal(links.length, DESTINATIONS.length);
+  assert.equal(images.length, DESTINATIONS.length);
+  DESTINATIONS.forEach(([destination, link, image], i) => {
+    assert.equal(links[i]?.attributes.find(([name]) => name === "href")?.[1], link ? destination : undefined, `href ${JSON.stringify(destination)}`);
+    assert.equal(images[i]?.attributes.find(([name]) => name === "src")?.[1], image ? destination : undefined, `src ${JSON.stringify(destination)}`);
   });
-  const imgs = all.filter((e) => e.tag === "img");
-  assert.equal(imgs.length, images.length);
-  imgs.forEach((img, i) => {
-    const [src, allowed] = images[i] ?? ["", false];
-    assert.equal(img.attributes.find(([name]) => name === "src")?.[1], allowed ? src : undefined, src);
-  });
-  assert.ok(!html.toLowerCase().includes('href="javascript'));
+}
+
+test("allowedDestination keeps exactly the destinations it should", () => {
+  for (const [destination, link, image] of DESTINATIONS) {
+    assert.equal(allowedDestination(destination, "link"), link, `link ${JSON.stringify(destination)}`);
+    assert.equal(allowedDestination(destination, "image"), image, `image ${JSON.stringify(destination)}`);
+  }
+});
+
+test("on the server, links and images keep only the allowed destinations, with their exact value", () => {
+  check(canonical(renderToStaticMarkup(createElement(Typemark, { typemark: tree() }))));
+});
+
+test("on the client, links and images keep only the allowed destinations, with their exact value", async () => {
+  const container = window.document.createElement("div");
+  const root = createRoot(container);
+  await act(async () => root.render(createElement(Typemark, { typemark: tree() })));
+  check(canonicalChildren(container.childNodes));
+  await act(async () => root.unmount());
 });
 
 test("the link and image components are told which destinations are left out", () => {
@@ -78,5 +72,5 @@ test("the link and image components are told which destinations are left out", (
     },
   };
   renderToStaticMarkup(createElement(Typemark, { typemark: tree(), components }));
-  assert.deepEqual(seen, [...links, ...images].map(([destination, allowed]) => [destination, !allowed]));
+  assert.deepEqual(seen, DESTINATIONS.flatMap(([destination, link, image]): [string, boolean][] => [[destination, !link], [destination, !image]]));
 });
