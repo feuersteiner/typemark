@@ -77,6 +77,26 @@ test("parse never checks files and warns instead", () => {
   assert.deepEqual(codes, ["reference-check-incomplete"]);
 });
 
+// The core caps nesting so that its recursion fits WebAssembly's 1 MiB
+// stack; far deeper input than the 64-level fixtures must not trap.
+test("nesting far beyond the core's limits does not overflow the WebAssembly stack", () => {
+  const n = 10_000;
+  const inputs = {
+    quotes: `# T\n\n${"> ".repeat(n)}x\n`,
+    lists: `# T\n\n${Array.from({ length: 1_000 }, (_, i) => `${"  ".repeat(i)}- x`).join("\n")}\n`,
+    emphasis: `# T\n\n${"*".repeat(n)}x${"*".repeat(n)}\n`,
+    mixed: `# T\n\n${"*_".repeat(n / 10)}x${"_*".repeat(n / 10)}\n`,
+    underline: `# T\n\n${"++".repeat(n)}x${"++".repeat(n)}\n`,
+    links: `# T\n\n${"[".repeat(n)}x${"](a)".repeat(n)}\n`,
+  };
+  for (const [name, source] of Object.entries(inputs)) {
+    const typemark = parse(source);
+    assert.equal(typemark.document.type, "document", name);
+    assert.ok(serialise(typemark).length > 0, name);
+    assert.equal(typeof html(source), "string", name);
+  }
+});
+
 test("parse rejects what is neither text nor bytes", () => {
   assert.throws(() => parse(42 as unknown as string), TypeError);
   assert.throws(() => html({} as unknown as string), TypeError);
