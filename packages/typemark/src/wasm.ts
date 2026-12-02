@@ -1,37 +1,48 @@
 // The bridge to the WebAssembly build of the Rust core (crates/typemark-wasm).
 // It only moves bytes: every result, including validity, HTML and the
-// positions of diagnostics, comes from the core.
+// diagnostic report, comes from the core.
+//
+// No failure leaves the module unusable. If the module traps (most often
+// because a document needs more than the 4 GiB of memory WebAssembly allows),
+// the instance is dropped, the call throws a `TypemarkError` with the reason
+// "core-failed", and the next call starts a fresh instance. An instance whose
+// memory has grown past `RETAINED_MEMORY` is dropped once its document is
+// released, so that a large document does not keep its memory.
+
+import { TypemarkError } from "./common.js";
 
 /** The exports of the module; see crates/typemark-wasm/README.md. */
 interface Exports {
   readonly memory: WebAssembly.Memory;
   typemark_input(len: number): number;
   typemark_parse(sourceLen: number, directoryLen: number, checked: number): number;
-  typemark_json_ptr(): number;
-  typemark_json_len(): number;
-  typemark_html_ptr(): number;
-  typemark_html_len(): number;
-  typemark_positions_ptr(): number;
-  typemark_positions_len(): number;
+  typemark_render(what: number): number;
+  typemark_output_ptr(): number;
+  typemark_output_len(): number;
   typemark_clear(): void;
 }
 
 const FUNCTIONS = [
   "typemark_input",
   "typemark_parse",
-  "typemark_json_ptr",
-  "typemark_json_len",
-  "typemark_html_ptr",
-  "typemark_html_len",
-  "typemark_positions_ptr",
-  "typemark_positions_len",
+  "typemark_render",
+  "typemark_output_ptr",
+  "typemark_output_len",
   "typemark_clear",
 ] as const;
 
-/** `typemark_parse` flags. */
+/** `typemark_parse` results. */
 const VALID = 1;
-const HAS_HTML = 2;
 const BAD_LENGTHS = 0xffffffff;
+
+/** The renderings, with the module's numbers. */
+const RENDERINGS = { json: 0, html: 1, report: 2 } as const;
+export type Rendering = keyof typeof RENDERINGS;
+
+/** The most bytes the module can take: its memory is addressed with 32 bits. */
+const MAX_INPUT = 0xffffffff;
+/** An instance with more memory than this is dropped when its document is released. */
+export const RETAINED_MEMORY = 64 * 1024 * 1024;
 
 /** Path segments are joined by U+0000 when they cross the module boundary. */
 const SEPARATOR = "\0";
@@ -50,99 +61,196 @@ export interface Files {
   readonly exists: Exists;
 }
 
-/** What the core produced for one input. */
-export interface Result {
-  /** The JSON output (spec section 15), exactly as the core serialised it. */
-  readonly json: string;
-  /** Whether the document has no error (spec section 16). */
-  readonly valid: boolean;
-  /** The HTML (spec section 17); `null` exactly when the document is invalid. */
-  readonly html: string | null;
-  /**
-   * The 1-based line and column of each diagnostic's start, in the order of
-   * the diagnostics: `[line0, column0, line1, column1, ...]`.
-   */
-  readonly positions: readonly number[];
-}
-
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
-/** One instance of the module. Calls are synchronous and not re-entrant. */
+/**
+ * The core, on one instance of the module at a time. Calls are synchronous
+ * and not re-entrant. A document is parsed with {@link Core.parse}, rendered
+ * and read any number of times, and released with {@link Core.release}.
+ */
 export class Core {
+  readonly #create: (imports: WebAssembly.Imports) => WebAssembly.Instance;
   #exports: Exports | undefined;
+  /** The file system while the core parses, or `null`. */
   #exists: Exists | null = null;
+  /** What the file system callback threw during this parse, if anything. */
+  #thrown: { error: unknown } | null = null;
+  #parsing = false;
 
-  /** The imports to instantiate the module with. */
+  /** The imports every instance is created with. */
   readonly imports: WebAssembly.Imports = {
     typemark: {
+      // This function never throws: the module calls it from Rust frames,
+      // which must not be unwound. Errors are rethrown after the parse.
       exists: (ptr: number, len: number): number => {
-        const exists = this.#exists;
-        if (exists === null) return 0;
-        const path = decoder.decode(this.#bytes(ptr, len));
-        return exists(path === "" ? [] : path.split(SEPARATOR)) ? 1 : 0;
+        try {
+          const exists = this.#exists;
+          if (exists === null || this.#thrown !== null) return 0;
+          const path = decoder.decode(this.#view(ptr, len));
+          return exists(path === "" ? [] : path.split(SEPARATOR)) ? 1 : 0;
+        } catch (error) {
+          this.#thrown ??= { error };
+          return 0;
+        }
       },
     },
   };
 
-  /** Connects to an instance created with {@link Core.imports}. */
-  attach(instance: WebAssembly.Instance): this {
-    const exports = instance.exports;
-    if (!(exports["memory"] instanceof WebAssembly.Memory)) {
-      throw new Error("typemark.wasm does not export its memory");
-    }
-    for (const name of FUNCTIONS) {
-      if (typeof exports[name] !== "function") {
-        throw new Error(`typemark.wasm does not export ${name}`);
-      }
-    }
-    this.#exports = exports as unknown as Exports;
-    return this;
+  /**
+   * @param create makes a new instance of the module with the given imports,
+   * synchronously; it is called on first use and after a failure.
+   */
+  constructor(create: (imports: WebAssembly.Imports) => WebAssembly.Instance) {
+    this.#create = create;
+  }
+
+  /** Uses an instance already made with {@link Core.imports}. */
+  adopt(instance: WebAssembly.Instance): void {
+    this.#exports = checked(instance);
+  }
+
+  /** Whether a module instance is currently alive (for tests). */
+  get instantiated(): boolean {
+    return this.#exports !== undefined;
   }
 
   /**
-   * Parses a source file's bytes. With `files`, relative references are
-   * checked against them; without, they are not and a
-   * `reference-check-incomplete` warning says so when it matters (REF-4).
+   * Parses a source file's bytes and keeps the document for rendering. With
+   * `files`, relative references are checked against them; without, they
+   * are not and a `reference-check-incomplete` warning says so when it
+   * matters (REF-4). Returns whether the document is valid.
    */
-  run(source: Uint8Array, files: Files | null): Result {
-    const exports = this.#exports;
-    if (exports === undefined) throw new Error("the typemark core is not loaded");
-    if (this.#exists !== null) throw new Error("the typemark core is busy: calls cannot be nested");
+  parse(source: Uint8Array, files: Files | null): boolean {
+    if (this.#parsing) throw new Error("the typemark core is busy: calls cannot be nested");
     const directory = files === null ? new Uint8Array(0) : encoder.encode(files.directory.join(SEPARATOR));
-    const start = exports.typemark_input(source.length + directory.length) >>> 0;
-    const memory = new Uint8Array(exports.memory.buffer);
-    memory.set(source, start);
-    memory.set(directory, start + source.length);
-    // The core calls `exists` back while it parses.
-    this.#exists = files === null ? null : files.exists;
-    let flags: number;
-    try {
-      flags = exports.typemark_parse(source.length, directory.length, files === null ? 0 : 1) >>> 0;
-    } finally {
-      this.#exists = null;
+    const length = source.length + directory.length;
+    if (length > MAX_INPUT) {
+      throw new TypemarkError(
+        "input-too-large",
+        `the document has ${source.length} bytes; the WebAssembly core takes at most ${MAX_INPUT}`,
+      );
     }
-    if (flags === BAD_LENGTHS) throw new Error("typemark.wasm rejected the input lengths");
+    this.#parsing = true;
+    this.#exists = files === null ? null : files.exists;
+    this.#thrown = null;
     try {
-      const json = decoder.decode(this.#bytes(exports.typemark_json_ptr(), exports.typemark_json_len()));
-      const html =
-        (flags & HAS_HTML) === 0
-          ? null
-          : decoder.decode(this.#bytes(exports.typemark_html_ptr(), exports.typemark_html_len()));
-      const count = exports.typemark_positions_len() >>> 0;
-      const view = new DataView(exports.memory.buffer, exports.typemark_positions_ptr() >>> 0, count * 4);
-      const positions: number[] = [];
-      for (let i = 0; i < count; i++) positions.push(view.getUint32(i * 4, true));
-      return { json, valid: (flags & VALID) !== 0, html, positions };
+      const flags = this.#call((exports) => {
+        const start = exports.typemark_input(length) >>> 0;
+        if (start === 0) return null;
+        const memory = new Uint8Array(exports.memory.buffer);
+        memory.set(source, start);
+        memory.set(directory, start + source.length);
+        return exports.typemark_parse(source.length, directory.length, files === null ? 0 : 1) >>> 0;
+      });
+      if (this.#thrown !== null) {
+        const { error } = this.#thrown;
+        this.release();
+        throw error;
+      }
+      if (flags === null) {
+        throw new TypemarkError(
+          "input-too-large",
+          `the WebAssembly core has no memory for a document of ${source.length} bytes`,
+        );
+      }
+      if (flags === BAD_LENGTHS) throw new Error("typemark.wasm rejected the input lengths");
+      return (flags & VALID) !== 0;
     } finally {
-      exports.typemark_clear();
+      this.#parsing = false;
+      this.#exists = null;
+      this.#thrown = null;
+    }
+  }
+
+  /**
+   * Renders the parsed document and returns the rendering's length in
+   * bytes, or `null` when there is none (the HTML of an invalid document).
+   */
+  render(what: Rendering): number | null {
+    return this.#call((exports) =>
+      exports.typemark_render(RENDERINGS[what]) === 0 ? null : exports.typemark_output_len() >>> 0,
+    );
+  }
+
+  /** The last rendering as a string. */
+  text(): string {
+    const bytes = this.#call((exports) => this.#view(exports.typemark_output_ptr(), exports.typemark_output_len()));
+    try {
+      return decoder.decode(bytes);
+    } catch (error) {
+      throw tooLarge(error, bytes.length);
+    }
+  }
+
+  /** The last rendering in copies of at most `size` bytes. */
+  *chunks(size: number): Generator<Uint8Array> {
+    const length = this.#call((exports) => exports.typemark_output_len() >>> 0);
+    for (let offset = 0; offset < length; offset += size) {
+      const end = Math.min(length, offset + size);
+      yield this.#call((exports) => this.#view(exports.typemark_output_ptr() + offset, end - offset).slice());
+    }
+  }
+
+  /** Releases the document, and the instance if its memory has grown large. */
+  release(): void {
+    const exports = this.#exports;
+    if (exports === undefined) return;
+    if (exports.memory.buffer.byteLength > RETAINED_MEMORY) {
+      this.#exports = undefined;
+      return;
+    }
+    this.#call((e) => e.typemark_clear());
+  }
+
+  /** Runs exports, starting an instance if needed and dropping it if it fails. */
+  #call<T>(body: (exports: Exports) => T): T {
+    this.#exports ??= checked(this.#create(this.imports));
+    const exports = this.#exports;
+    try {
+      return body(exports);
+    } catch (error) {
+      // Only the module can throw here: the import never does. After a trap
+      // the instance's state is unknown, so it is dropped.
+      this.#exports = undefined;
+      const used = Math.round(exports.memory.buffer.byteLength / (1024 * 1024));
+      throw new TypemarkError(
+        "core-failed",
+        `the WebAssembly core stopped (${error instanceof Error ? error.message : String(error)}) with ${used} MiB of its 4096 MiB of memory in use, most often because the document needs more`,
+        { cause: error },
+      );
     }
   }
 
   /** A view of the module's memory. Taken afresh, as memory can grow. */
-  #bytes(ptr: number, len: number): Uint8Array {
+  #view(ptr: number, len: number): Uint8Array {
     const exports = this.#exports;
     if (exports === undefined) throw new Error("the typemark core is not loaded");
     return new Uint8Array(exports.memory.buffer, ptr >>> 0, len >>> 0);
   }
+}
+
+/** The `TypemarkError` for a result JavaScript cannot hold, or the error itself. */
+export function tooLarge(error: unknown, bytes: number): unknown {
+  // V8 throws a RangeError for a string or array it cannot make; Node.js's
+  // TextDecoder an Error with the code ERR_STRING_TOO_LONG.
+  const code = (error as { code?: unknown } | null)?.code;
+  if (!(error instanceof RangeError) && code !== "ERR_STRING_TOO_LONG") return error;
+  return new TypemarkError(
+    "output-too-large",
+    `the result has ${bytes} bytes of JSON or HTML, more than a JavaScript string or object can hold (${error instanceof Error ? error.message : String(error)})`,
+    { cause: error },
+  );
+}
+
+/** The exports of an instance, checked. */
+function checked(instance: WebAssembly.Instance): Exports {
+  const exports = instance.exports;
+  if (!(exports["memory"] instanceof WebAssembly.Memory)) {
+    throw new Error("typemark.wasm does not export its memory");
+  }
+  for (const name of FUNCTIONS) {
+    if (typeof exports[name] !== "function") throw new Error(`typemark.wasm does not export ${name}`);
+  }
+  return exports as unknown as Exports;
 }

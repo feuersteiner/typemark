@@ -1,15 +1,19 @@
 //! Everything the WebAssembly module does, in safe Rust: run the core on one
-//! input and keep its outputs until the host has read them.
+//! input, keep the parsed document, and render what the host asks for.
 //!
 //! The host (the JavaScript glue of the npm package) writes the input into a
-//! buffer this module owns, calls [`parse`], and reads the outputs back from
-//! this module's memory through the pointers and lengths it is given. No
-//! reference into the buffers is held while the core runs, so the host's file
-//! system callback cannot observe a borrowed state.
+//! buffer this module owns, calls [`parse`], then [`render`]s the JSON
+//! output, the HTML or the diagnostic report one at a time and reads each
+//! back from this module's memory through [`output`]. Nothing is rendered
+//! that the host does not ask for, so `typemark check` never builds the JSON
+//! output, as the Rust command does not. No reference into the state is held
+//! while the core runs, so the host's file system callback cannot observe a
+//! borrowed state.
 
 #![forbid(unsafe_code)]
 
 use std::cell::RefCell;
+use std::fmt::Write;
 
 use typemark::{FileSystem, LineIndex, Options, Parsed, References};
 
@@ -19,27 +23,11 @@ use typemark::{FileSystem, LineIndex, Options, Parsed, References};
 /// in references (REF-2) and file systems reject it in names.
 pub const SEPARATOR: char = '\0';
 
-/// The outputs of one parse.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Output {
-    /// Whether the document is valid: it has no error (spec section 16).
-    pub valid: bool,
-    /// The JSON output (spec section 15).
-    pub json: String,
-    /// The HTML (spec section 17), present exactly when the document is valid.
-    pub html: Option<String>,
-    /// The position of each diagnostic's start, in the diagnostics' order, as
-    /// pairs of a line and a column, both counted from 1. Lines end at LF, CR
-    /// or CRLF (ENC-3); columns count Unicode scalar values of the source text.
-    /// This is the position the `typemark` command prints.
-    pub positions: Vec<u32>,
-}
-
-/// Parses `source` and collects every output. With a `directory` (the source
-/// file's directory relative to the root, as segments joined by
-/// [`SEPARATOR`], empty for the root itself), relative references are checked
-/// against `files`; without one they are not (REF-4).
-pub fn process(source: &[u8], directory: Option<&str>, files: &dyn FileSystem) -> Output {
+/// Parses `source`. With a `directory` (the source file's directory relative
+/// to the root, as segments joined by [`SEPARATOR`], empty for the root
+/// itself), relative references are checked against `files`; without one
+/// they are not (REF-4).
+pub fn parse_source(source: &[u8], directory: Option<&str>, files: &dyn FileSystem) -> Parsed {
     let segments: Option<Vec<String>> = directory.map(|d| split(d).map(String::from).collect());
     let options = match &segments {
         None => Options::default(),
@@ -47,13 +35,59 @@ pub fn process(source: &[u8], directory: Option<&str>, files: &dyn FileSystem) -
             references: References::Checked { directory, files },
         },
     };
-    let parsed = typemark::parse(source, &options);
-    Output {
-        valid: parsed.is_valid(),
-        json: parsed.to_json(),
-        html: parsed.to_html(),
-        positions: positions(&parsed),
+    typemark::parse(source, &options)
+}
+
+/// What [`render`] produces.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rendering {
+    /// The JSON output (spec section 15).
+    Json,
+    /// The HTML (spec section 17), only for a valid document.
+    Html,
+    /// The diagnostic report of [`report`].
+    Report,
+}
+
+impl Rendering {
+    /// The rendering with the host's number: 0, 1 or 2.
+    pub fn from_number(n: u32) -> Option<Rendering> {
+        match n {
+            0 => Some(Rendering::Json),
+            1 => Some(Rendering::Html),
+            2 => Some(Rendering::Report),
+            _ => None,
+        }
     }
+}
+
+/// Renders a parsed document; `None` for the HTML of an invalid document.
+pub fn rendering(parsed: &Parsed, what: Rendering) -> Option<String> {
+    match what {
+        Rendering::Json => Some(parsed.to_json()),
+        Rendering::Html => parsed.to_html(),
+        Rendering::Report => Some(report(parsed)),
+    }
+}
+
+/// The diagnostics as the `typemark` command prints them, one line each,
+/// without the leading `PATH:` that only the host knows:
+/// `LINE:COLUMN: SEVERITY: CODE: MESSAGE` and LF, in the core's order.
+pub fn report(parsed: &Parsed) -> String {
+    let index = parsed.line_index();
+    let mut out = String::new();
+    for d in &parsed.diagnostics {
+        let (line, column) = position(&parsed.source, &index, d.range.start);
+        // Writing to a String cannot fail.
+        let _ = writeln!(
+            out,
+            "{line}:{column}: {}: {}: {}",
+            d.severity.as_str(),
+            d.code.as_str(),
+            d.message
+        );
+    }
+    out
 }
 
 /// The segments of a path joined by [`SEPARATOR`]. The empty string has none.
@@ -64,19 +98,6 @@ pub fn split(path: &str) -> impl Iterator<Item = &str> {
 /// The segments joined by [`SEPARATOR`], for the host.
 pub fn join(path: &[&str]) -> String {
     path.join(&SEPARATOR.to_string())
-}
-
-/// The 1-based line and column of each diagnostic's start, as [`position`]
-/// counts them.
-fn positions(parsed: &Parsed) -> Vec<u32> {
-    let index = parsed.line_index();
-    let mut out = Vec::with_capacity(parsed.diagnostics.len() * 2);
-    for diagnostic in &parsed.diagnostics {
-        let (line, column) = position(&parsed.source, &index, diagnostic.range.start);
-        out.push(saturate(line));
-        out.push(saturate(column));
-    }
-    out
 }
 
 /// The 1-based line and column of a byte offset in the source text, exactly
@@ -102,17 +123,11 @@ pub fn position(source: &str, index: &LineIndex<'_>, offset: usize) -> (usize, u
     (line + 1, column + 1)
 }
 
-fn saturate(n: usize) -> u32 {
-    u32::try_from(n).unwrap_or(u32::MAX)
-}
-
 /// What [`parse`] returns when the lengths it is given do not fit the input
-/// buffer. Every other result is a combination of [`VALID`] and [`HAS_HTML`].
+/// buffer.
 pub const BAD_LENGTHS: u32 = u32::MAX;
-/// Set in [`parse`]'s result when the document is valid.
+/// What [`parse`] returns for a valid document; 0 for an invalid one.
 pub const VALID: u32 = 1;
-/// Set in [`parse`]'s result when there is HTML.
-pub const HAS_HTML: u32 = 2;
 
 /// The module's state between calls from the host.
 #[derive(Default)]
@@ -120,19 +135,26 @@ struct State {
     /// The bytes the host writes before calling [`parse`]: the source, then
     /// the directory.
     input: Vec<u8>,
-    /// The outputs of the last parse.
-    output: Output,
+    /// The last parsed document.
+    parsed: Option<Parsed>,
+    /// The last rendering.
+    output: String,
 }
 
 thread_local! {
     static STATE: RefCell<State> = RefCell::default();
 }
 
-/// Makes the input buffer `len` bytes long, zeroed, and returns where it
-/// starts, for the host to write the source and the directory into.
+/// Releases everything, then makes the input buffer `len` bytes long, zeroed,
+/// and returns where it starts, for the host to write the source and the
+/// directory into. Returns a null pointer, without trapping, when the memory
+/// cannot be had.
 pub fn input(len: usize) -> *mut u8 {
     STATE.with_borrow_mut(|state| {
-        state.input.clear();
+        *state = State::default();
+        if state.input.try_reserve_exact(len).is_err() {
+            return std::ptr::null_mut();
+        }
         state.input.resize(len, 0);
         state.input.as_mut_ptr()
     })
@@ -140,14 +162,14 @@ pub fn input(len: usize) -> *mut u8 {
 
 /// Parses the input buffer: its first `source_len` bytes are the source, the
 /// next `directory_len` bytes the directory when `checked` is not 0. The
-/// buffer is released and the outputs kept for [`json`], [`html`] and
-/// [`positions_of_diagnostics`]. Returns [`VALID`] and [`HAS_HTML`] flags, or
-/// [`BAD_LENGTHS`].
+/// buffer is released and the document kept for [`render`]. Returns
+/// [`VALID`] or 0, or [`BAD_LENGTHS`].
 pub fn parse(source_len: usize, directory_len: usize, checked: u32, files: &dyn FileSystem) -> u32 {
     // Take the input out of the state, so that nothing is borrowed while the
     // core calls the host's file system.
     let input = STATE.with_borrow_mut(|state| {
-        state.output = Output::default();
+        state.parsed = None;
+        state.output = String::new();
         std::mem::take(&mut state.input)
     });
     let Some(end) = source_len.checked_add(directory_len) else {
@@ -157,40 +179,45 @@ pub fn parse(source_len: usize, directory_len: usize, checked: u32, files: &dyn 
     else {
         return BAD_LENGTHS;
     };
-    let directory = String::from_utf8_lossy(directory);
-    let output = process(source, (checked != 0).then_some(&*directory), files);
-    let flags =
-        if output.valid { VALID } else { 0 } | if output.html.is_some() { HAS_HTML } else { 0 };
-    STATE.with_borrow_mut(|state| state.output = output);
-    flags
+    let directory = String::from_utf8_lossy(directory).into_owned();
+    let parsed = parse_source(source, (checked != 0).then_some(&*directory), files);
+    drop(input);
+    let valid = parsed.is_valid();
+    STATE.with_borrow_mut(|state| state.parsed = Some(parsed));
+    if valid {
+        VALID
+    } else {
+        0
+    }
 }
 
-/// Where the last JSON output starts and how many bytes it has.
-pub fn json() -> (*const u8, usize) {
-    STATE.with_borrow(|state| (state.output.json.as_ptr(), state.output.json.len()))
-}
-
-/// Where the last HTML starts and how many bytes it has; empty when there is
-/// none.
-pub fn html() -> (*const u8, usize) {
-    STATE.with_borrow(|state| {
-        let html = state.output.html.as_deref().unwrap_or("");
-        (html.as_ptr(), html.len())
+/// Renders the last parsed document (0 the JSON output, 1 the HTML, 2 the
+/// report) into the output, replacing the previous rendering. Returns 1 when
+/// there is something to read, 0 when there is not: the HTML of an invalid
+/// document, an unknown rendering, or no parsed document.
+pub fn render(what: u32) -> u32 {
+    STATE.with_borrow_mut(|state| {
+        state.output = String::new();
+        let rendered = match (Rendering::from_number(what), &state.parsed) {
+            (Some(what), Some(parsed)) => rendering(parsed, what),
+            _ => None,
+        };
+        match rendered {
+            Some(text) => {
+                state.output = text;
+                1
+            }
+            None => 0,
+        }
     })
 }
 
-/// Where the last diagnostic positions start and how many `u32` values there
-/// are (two per diagnostic).
-pub fn positions_of_diagnostics() -> (*const u32, usize) {
-    STATE.with_borrow(|state| {
-        (
-            state.output.positions.as_ptr(),
-            state.output.positions.len(),
-        )
-    })
+/// Where the last rendering starts and how many bytes it has.
+pub fn output() -> (*const u8, usize) {
+    STATE.with_borrow(|state| (state.output.as_ptr(), state.output.len()))
 }
 
-/// Releases the outputs of the last parse.
+/// Releases the input, the document and the rendering.
 pub fn clear() {
     STATE.with_borrow_mut(|state| *state = State::default());
 }
@@ -213,44 +240,44 @@ mod tests {
     }
 
     #[test]
-    fn outputs_are_the_core_outputs() {
+    fn renderings_are_the_core_outputs() {
         let source = b"# Title\n\nSee [the guide](docs/guide.pdf).\n";
         let checked = |path: &[&str]| path == ["notes", "docs", "guide.pdf"];
-        let output = process(source, Some("notes"), &checked);
-        let core_files = |path: &[&str]| path == ["notes", "docs", "guide.pdf"];
+        let parsed = parse_source(source, Some("notes"), &checked);
         let directory = vec!["notes".to_string()];
-        let parsed = typemark::parse(
+        let core = typemark::parse(
             source,
             &Options {
                 references: References::Checked {
                     directory: &directory,
-                    files: &core_files,
+                    files: &checked,
                 },
             },
         );
-        assert!(output.valid);
-        assert_eq!(output.json, parsed.to_json());
-        assert_eq!(output.html, parsed.to_html());
-        assert!(output.positions.is_empty());
+        assert_eq!(rendering(&parsed, Rendering::Json), Some(core.to_json()));
+        assert_eq!(rendering(&parsed, Rendering::Html), core.to_html());
+        assert_eq!(rendering(&parsed, Rendering::Report).as_deref(), Some(""));
 
-        let missing = process(source, Some(""), &none);
-        assert!(!missing.valid);
-        assert!(missing.html.is_none());
-        assert!(missing.json.contains("reference-not-found"));
+        let missing = parse_source(source, Some(""), &none);
+        assert!(!missing.is_valid());
+        assert_eq!(rendering(&missing, Rendering::Html), None);
+        assert_eq!(
+            report(&missing),
+            "3:5: error: reference-not-found: Referenced file does not exist.\n"
+        );
 
-        let unchecked = process(source, None, &none);
-        assert!(unchecked.valid);
-        assert!(unchecked.json.contains("reference-check-incomplete"));
-        assert_eq!(unchecked.positions, [1, 1]);
+        let unchecked = parse_source(source, None, &none);
+        assert!(unchecked.is_valid());
+        assert!(report(&unchecked).starts_with("1:1: warning: reference-check-incomplete: "));
     }
 
     #[test]
-    fn positions_count_lines_and_characters() {
+    fn reports_count_lines_and_characters() {
         // The image is on line 3 after a CRLF and a CR; the column counts the
         // two-byte `é` and the tab as one character each.
         let source = "# T\r\n\r\u{e9}\t![x](http://a)\n".as_bytes();
-        let output = process(source, None, &none);
-        assert_eq!(output.positions, [3, 3]);
+        let parsed = parse_source(source, None, &none);
+        assert!(report(&parsed).starts_with("3:3: error: unsupported-scheme: "));
     }
 
     fn at(source: &str, offset: usize) -> (usize, usize) {
@@ -290,20 +317,26 @@ mod tests {
             seen.borrow_mut().push(join(path));
             true
         };
-        assert_eq!(
-            parse(source.len(), directory.len(), 1, &files),
-            VALID | HAS_HTML
-        );
-        assert_eq!(
-            json().1,
-            process(source, Some("a\0b"), &|_: &[&str]| true).json.len()
-        );
-        assert!(html().1 > 0);
-        assert_eq!(positions_of_diagnostics().1, 0);
+        assert_eq!(parse(source.len(), directory.len(), 1, &files), VALID);
         assert_eq!(seen.borrow().as_slice(), ["a\0b\0images\0a.png"]);
+        let expected = parse_source(source, Some("a\0b"), &|_: &[&str]| true);
+        assert_eq!(render(0), 1);
+        assert_eq!(output().1, expected.to_json().len());
+        assert_eq!(render(1), 1);
+        assert_eq!(output().1, expected.to_html().map_or(0, |h| h.len()));
+        assert_eq!(render(2), 1);
+        assert_eq!(output().1, 0);
+        assert_eq!(render(3), 0);
         clear();
-        assert_eq!(json().1, 0);
+        assert_eq!(render(0), 0, "nothing is parsed after clear");
         assert_eq!(parse(5, 0, 0, &files), BAD_LENGTHS);
         assert_eq!(parse(usize::MAX, 1, 0, &files), BAD_LENGTHS);
+    }
+
+    #[test]
+    fn input_that_cannot_be_allocated_is_a_null_pointer() {
+        assert!(input(usize::MAX).is_null());
+        assert!(!input(4).is_null());
+        clear();
     }
 }

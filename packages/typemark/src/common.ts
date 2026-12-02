@@ -1,12 +1,21 @@
 // The public types and functions that the Node.js and browser entry points
-// share. The declarations of this module are part of the public API, so it
-// must not refer to the WebAssembly bridge: consumers compile against them
-// without the DOM library's WebAssembly types.
+// share. The declarations of this module are part of the public API, so they
+// must compile for a consumer with only the ES2022 library: no DOM, no
+// Node.js types, no WebAssembly types.
 
 import type { Typemark } from "./tree.js";
 
 /** A source document: text, or the bytes of a file. */
 export type Source = string | Uint8Array;
+
+/**
+ * A `file:` URL, such as a `URL` object. Declared structurally so that the
+ * package's types need neither the DOM library nor Node.js's.
+ */
+export interface FileUrl {
+  readonly href: string;
+  readonly protocol: string;
+}
 
 /** Options for reading a source file. */
 export interface FileOptions {
@@ -14,7 +23,7 @@ export interface FileOptions {
    * The root that relative references are resolved against (REF-3). By
    * default it is the directory that contains the file.
    */
-  readonly root?: string | URL;
+  readonly root?: string | FileUrl;
 }
 
 /**
@@ -30,9 +39,34 @@ export class RootError extends Error {
 }
 
 /**
+ * Why the WebAssembly core could not give a result:
+ *
+ * - `input-too-large`: the input does not fit the core's memory, which is
+ *   addressed with 32 bits (at most 4 GiB, input included).
+ * - `core-failed`: the core stopped while it worked, most often because the
+ *   document needs more than its 4 GiB of memory. The core is restarted on
+ *   the next call.
+ * - `output-too-large`: the JSON output or HTML is more than a JavaScript
+ *   string can hold (about 2^29 characters in V8).
+ */
+export type TypemarkErrorReason = "input-too-large" | "core-failed" | "output-too-large";
+
+/** The WebAssembly core could not give a result; see {@link TypemarkErrorReason}. */
+export class TypemarkError extends Error {
+  readonly reason: TypemarkErrorReason;
+  constructor(reason: TypemarkErrorReason, message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "TypemarkError";
+    this.reason = reason;
+  }
+}
+
+/**
  * Whether a document is valid: it has no diagnostic of severity `error`
- * (spec section 16). Warnings do not make a document invalid. The
- * diagnostics, and so the answer, are the core's.
+ * (spec section 16). Warnings do not make a document invalid. This is the
+ * core's own definition (`Parsed::is_valid`) applied to the core's
+ * diagnostics; the tests check that it agrees with the core for every
+ * conformance fixture.
  */
 export function isValid(typemark: Typemark): boolean {
   return !typemark.diagnostics.some((d) => d.severity === "error");

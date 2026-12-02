@@ -12,13 +12,15 @@
 // errors are the same, but where the Rust command would start the server
 // this one exits 2 with a message that says so.
 
-import { readFileSync } from "node:fs";
+import { readFileSync, readSync } from "node:fs";
 
-import { RootError } from "./common.js";
+import { RootError, TypemarkError } from "./common.js";
 import { describe, locate } from "./files.js";
 import { core } from "./node-core.js";
-import { tree } from "./run.js";
 import type { Files } from "./wasm.js";
+
+/** The size of the pieces read from standard input and written to the output. */
+const CHUNK = 1 << 20;
 
 /** The document is valid: it has no diagnostic of severity error. */
 const VALID = 0;
@@ -148,7 +150,7 @@ async function run(output: Output, args: readonly string[]): Promise<number> {
   let source: Uint8Array;
   let label: string;
   if (input.kind === "stdin") {
-    source = await readStdin();
+    source = readStdin();
     label = "<stdin>";
   } else {
     try {
@@ -167,24 +169,53 @@ async function run(output: Output, args: readonly string[]): Promise<number> {
       throw error;
     }
   }
-  const result = core.run(source, files);
-  const status = result.valid ? VALID : INVALID;
-  if (output === "json") {
-    await write(process.stdout, result.json);
-    return status;
+  // Nothing of the document is turned into a JavaScript string: the report,
+  // the JSON output and the HTML are copied from the core's memory to the
+  // output in chunks, so the size limit is the core's memory, not V8's.
+  const valid = core.parse(source, files);
+  try {
+    if (output !== "json") {
+      // Diagnostics first: for a valid document they are warnings, for an
+      // invalid one they say why there is no HTML.
+      core.render("report");
+      await writeReport(label);
+    }
+    if (output !== "check" && core.render(output) !== null) {
+      for (const chunk of core.chunks(CHUNK)) await write(process.stdout, chunk);
+    }
+  } finally {
+    core.release();
   }
-  // Diagnostics first: for a valid document they are warnings, for an
-  // invalid one they say why there is no HTML.
-  const { diagnostics } = tree(result.json);
-  let report = "";
-  diagnostics.forEach((d, i) => {
-    const line = result.positions[2 * i];
-    const column = result.positions[2 * i + 1];
-    report += `${label}:${line}:${column}: ${d.severity}: ${d.code}: ${d.message}\n`;
-  });
-  await write(process.stderr, report);
-  if (output === "html" && result.html !== null) await write(process.stdout, result.html);
-  return status;
+  return valid ? VALID : INVALID;
+}
+
+/** Writes the core's report with `label:` before each line, in chunks. */
+async function writeReport(label: string): Promise<void> {
+  const prefix = Buffer.from(`${label}:`);
+  let pending: Uint8Array[] = [];
+  let size = 0;
+  let lineStart = true;
+  for (const chunk of core.chunks(CHUNK)) {
+    let start = 0;
+    while (start < chunk.length) {
+      if (lineStart) {
+        pending.push(prefix);
+        size += prefix.length;
+      }
+      const newline = chunk.indexOf(10, start);
+      const end = newline === -1 ? chunk.length : newline + 1;
+      pending.push(chunk.subarray(start, end));
+      size += end - start;
+      lineStart = newline !== -1;
+      start = end;
+    }
+    if (size >= CHUNK) {
+      await write(process.stderr, Buffer.concat(pending));
+      pending = [];
+      size = 0;
+    }
+  }
+  if (size > 0) await write(process.stderr, Buffer.concat(pending));
 }
 
 /**
@@ -237,24 +268,51 @@ function setRoot(current: string | null, value: string): string {
   return value;
 }
 
-async function readStdin(): Promise<Uint8Array> {
+/**
+ * Reads standard input to its end, synchronously, so that a read error (such
+ * as standard input being a directory) is an error, as in the Rust command.
+ * Like Rust's standard library, a closed standard input reads as empty.
+ */
+function readStdin(): Uint8Array {
   const chunks: Buffer[] = [];
-  try {
-    for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
-  } catch (error) {
-    throw new Other(`cannot read standard input: ${describe(error)}`);
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  for (;;) {
+    const buffer = Buffer.allocUnsafe(CHUNK);
+    let read: number;
+    try {
+      read = readSync(0, buffer, 0, buffer.length, null);
+    } catch (error) {
+      const code = (error as { code?: unknown }).code;
+      // A non-blocking pipe with nothing to read yet.
+      if (code === "EAGAIN") {
+        Atomics.wait(pause, 0, 0, 1);
+        continue;
+      }
+      // The end of a pipe on Windows, and a closed standard input.
+      if (code === "EOF" || code === "EBADF") break;
+      throw new Other(`cannot read standard input: ${describe(error)}`);
+    }
+    if (read === 0) break;
+    chunks.push(buffer.subarray(0, read));
   }
   return Buffer.concat(chunks);
 }
 
-/** Writes text as UTF-8, unchanged, and waits until it is handed to the system. */
-function write(stream: NodeJS.WriteStream, text: string): Promise<void> {
+/**
+ * Writes bytes unchanged and waits until they are handed to the system. As
+ * in Rust's standard library, a closed or read-only descriptor (`EBADF`)
+ * counts as written.
+ */
+function write(stream: NodeJS.WriteStream, bytes: Uint8Array | string): Promise<void> {
   const name = stream === process.stdout ? "standard output" : "standard error";
-  if (text === "") return Promise.resolve();
+  if (bytes.length === 0) return Promise.resolve();
   return new Promise((resolve, reject) => {
-    stream.write(text, (error) => {
-      if (error) reject(new Other(`cannot write to ${name}: ${describe(error)}`));
-      else resolve();
+    stream.write(bytes, (error) => {
+      if (error && (error as { code?: unknown }).code !== "EBADF") {
+        reject(new Other(`cannot write to ${name}: ${describe(error)}`));
+      } else {
+        resolve();
+      }
     });
   });
 }
@@ -271,7 +329,7 @@ main(process.argv.slice(2)).then(
   (error: unknown) => {
     if (error instanceof Usage) {
       process.stderr.write(`typemark: error: ${error.message}\nTry 'typemark --help' for more information.\n`);
-    } else if (error instanceof Other) {
+    } else if (error instanceof Other || error instanceof TypemarkError) {
       process.stderr.write(`typemark: error: ${error.message}\n`);
     } else {
       process.stderr.write(`typemark: error: ${error instanceof Error ? error.message : String(error)}\n`);
