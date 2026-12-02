@@ -41,9 +41,14 @@ function run(command, args) {
 rmSync(dist, { recursive: true, force: true });
 
 // The module, with the `wasm` profile of the workspace's Cargo.toml. Its
-// path comes from cargo's own report, so CARGO_TARGET_DIR is respected.
+// path comes from cargo's own report, so CARGO_TARGET_DIR is respected. The
+// crate depends on no crate from a registry (a test checks this), so the
+// build is `--locked --offline`: it never changes Cargo.lock or reaches the
+// network.
 const messages = run("cargo", [
   "build",
+  "--locked",
+  "--offline",
   "--package",
   "typemark-wasm",
   "--lib",

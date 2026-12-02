@@ -48,10 +48,12 @@ test("input too large for the core throws input-too-large, again and again, and 
 
 test("a core that stops for lack of memory throws core-failed and is restarted", () => {
   // 2.1 GB fits the input buffer, but the core's copy of the text does not.
+  const before = core.instances;
   failsWith("core-failed", () => html(new Uint8Array(2.1e9)));
   assert.equal(core.instantiated, false, "the stopped instance is dropped");
   stillWorks();
   assert.equal(core.instantiated, true);
+  assert.equal(core.instances, before + 1, "one new instance");
 });
 
 test("a result too long for a JavaScript string throws output-too-large; its HTML still works", () => {
@@ -91,23 +93,49 @@ test("an error thrown by the file system callback is rethrown after the parse an
   assert.equal(core.instantiated, true, "no trap: the instance is kept");
   stillWorks();
 
-  // A nested call from inside the callback is refused, and that refusal
-  // comes back the same way.
-  assert.throws(
-    () =>
-      core.parse(source, {
-        directory: [],
-        exists: () => {
-          parse("# T\n");
-          return true;
-        },
-      }),
-    /calls cannot be nested/,
+  // A nested call from inside the callback is refused with a TypemarkError,
+  // and that refusal comes back the same way.
+  const before = core.instances;
+  failsWith("nested-call", () =>
+    core.parse(source, {
+      directory: [],
+      exists: () => {
+        parse("# T\n");
+        return true;
+      },
+    }),
   );
+  assert.equal(core.instances, before, "a refused nested call keeps the instance");
   stillWorks();
   const withFiles = fixtures().find((f) => f.fileSystem && f.expectedHtml !== null);
   assert.ok(withFiles);
   assert.equal(`${JSON.stringify(parseFile(withFiles.input), null, 2)}\n`, withFiles.expectedJson.toString("utf8"));
+});
+
+test("errors in reading the caller's input are the caller's: rethrown, and the instance is kept", () => {
+  stillWorks();
+  const before = core.instances;
+
+  // A view of a detached buffer would read as an empty document.
+  const detached = new Uint8Array(8);
+  structuredClone(detached.buffer, { transfer: [detached.buffer] });
+  assert.throws(() => parse(detached), (error: unknown) => error instanceof TypeError && /detached/.test(String(error)));
+  assert.throws(() => html(detached), TypeError);
+
+  // A Proxy of a Uint8Array whose reads throw: its error comes back unchanged.
+  const boom = new Error("reading the source failed");
+  const proxy = new Proxy(new Uint8Array(new TextEncoder().encode("# T\n")), {
+    get(target, key) {
+      if (key === "length" || key === "buffer") return Reflect.get(target, key);
+      throw boom;
+    },
+  });
+  assert.throws(() => parse(proxy), (error: unknown) => error === boom);
+  assert.throws(() => core.parse(proxy, null), (error: unknown) => error === boom);
+
+  assert.equal(core.instances, before, "no new instance: these are not failures of the core");
+  stillWorks();
+  assert.equal(core.instances, before);
 });
 
 test("a lone surrogate in a string becomes U+FFFD without a diagnostic; bytes keep their invalid-utf8", () => {

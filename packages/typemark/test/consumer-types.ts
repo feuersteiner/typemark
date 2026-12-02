@@ -28,7 +28,7 @@ export type Functions = [
   Expect<Assignable<RootError, Error>>,
   Expect<Assignable<TypemarkError, Error>>,
   Expect<Equal<TypemarkError["reason"], tm.TypemarkErrorReason>>,
-  Expect<Equal<tm.TypemarkErrorReason, "input-too-large" | "core-failed" | "output-too-large">>,
+  Expect<Equal<tm.TypemarkErrorReason, "input-too-large" | "core-failed" | "output-too-large" | "nested-call">>,
 ];
 
 // The output object is the JSON tree and the diagnostics, nothing else.

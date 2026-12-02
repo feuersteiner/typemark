@@ -48,8 +48,10 @@ export class RootError extends Error {
  *   the next call.
  * - `output-too-large`: the JSON output or HTML is more than a JavaScript
  *   string can hold (about 2^29 characters in V8).
+ * - `nested-call`: a function of the package was called while the core was
+ *   already parsing, from inside its file system callback.
  */
-export type TypemarkErrorReason = "input-too-large" | "core-failed" | "output-too-large";
+export type TypemarkErrorReason = "input-too-large" | "core-failed" | "output-too-large" | "nested-call";
 
 /** The WebAssembly core could not give a result; see {@link TypemarkErrorReason}. */
 export class TypemarkError extends Error {

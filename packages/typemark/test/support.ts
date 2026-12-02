@@ -240,6 +240,9 @@ let rustBinary: string | undefined;
 /**
  * The Rust `typemark` binary: `TYPEMARK_BIN` if set, otherwise built here
  * with cargo, which also says where it is (respecting `CARGO_TARGET_DIR`).
+ * The build is `--locked --offline`: it never changes Cargo.lock and never
+ * reaches the network, so the crates the binary needs must already be in
+ * cargo's cache (`cargo fetch --locked`).
  */
 export function rustTypemark(): string {
   if (rustBinary !== undefined) return rustBinary;
@@ -247,10 +250,12 @@ export function rustTypemark(): string {
   if (fromEnv) return (rustBinary = fromEnv);
   const result = spawnSync(
     "cargo",
-    ["build", "--package", "typemark-cli", "--bin", "typemark", "--message-format", "json-render-diagnostics"],
+    ["build", "--locked", "--offline", "--package", "typemark-cli", "--bin", "typemark", "--message-format", "json-render-diagnostics"],
     { cwd: repoDir, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 },
   );
-  if (result.status !== 0) throw new Error("cargo could not build the Rust typemark binary");
+  if (result.status !== 0) {
+    throw new Error("cargo could not build the Rust typemark binary offline; run `cargo fetch --locked` first");
+  }
   for (const line of result.stdout.split("\n")) {
     if (!line.startsWith("{")) continue;
     const message = JSON.parse(line) as { reason?: string; executable?: string | null; target?: { name?: string } };

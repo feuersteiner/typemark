@@ -6,7 +6,7 @@
 // error and exit status, so that the two front ends cannot drift apart.
 
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { before, test } from "node:test";
 
@@ -505,5 +505,56 @@ test("a document beyond the core's 4 GiB of memory exits 2 with a clear message"
     );
   } finally {
     rmSync(file, { force: true });
+  }
+});
+
+// Symbolic links need no privileges here.
+if (process.platform !== "win32") {
+  test("a file reached through a symbolic link inside the root is located lexically, as by the Rust binary", async () => {
+    // root/linked -> elsewhere: lexically the file is in root/linked, so
+    // `../images/a.png` resolves inside the root; with links resolved it
+    // would be outside the root (exit 2).
+    const dir = scratch("lexical-root");
+    const root = path.join(dir, "root");
+    const elsewhere = path.join(dir, "elsewhere");
+    mkdirSync(path.join(root, "images"), { recursive: true });
+    mkdirSync(elsewhere);
+    writeFileSync(path.join(root, "images", "a.png"), "");
+    writeFileSync(path.join(elsewhere, "local.png"), "");
+    writeFileSync(
+      path.join(elsewhere, "doc.tmd"),
+      "# T\n\n![a](../images/a.png) ![b](local.png) ![c](../images/missing.png) ![d](../../outside.png)\n",
+    );
+    symlinkSync(elsewhere, path.join(root, "linked"));
+    const file = path.join(root, "linked", "doc.tmd");
+    for (const command of COMMANDS) {
+      for (const args of [
+        [command, "--root", root, file],
+        [command, `--root=${root}/.`, file],
+      ]) {
+        const { bin, rust } = await both(args);
+        assert.equal(rust.status, 1, `${JSON.stringify(args)}: ${rust.stderr}`);
+        assertSame(JSON.stringify(args), bin, rust);
+      }
+    }
+    // Both missing references are reported, and nothing is outside the root
+    // but the one that leaves it.
+    const check = await typemark(["check", "--root", root, file]);
+    assert.match(check.stderr.toString(), /reference-not-found/);
+    assert.match(check.stderr.toString(), /reference-outside-root/);
+  });
+}
+
+test("a diagnostic report of several MiB gives the Rust binary's output", async () => {
+  // Over 1 MiB of report crosses the bin's chunk boundaries several times;
+  // a long path makes each line's prefix long too.
+  const dir = scratch(`report-${"long-directory-name-".repeat(4)}`);
+  const file = path.join(dir, "many.tmd");
+  writeFileSync(file, `# T\n\n${"![x](http://a) <b>\n\n".repeat(30_000)}`);
+  for (const command of ["check", "html"]) {
+    const bin = await typemark([command, file]);
+    const rust = await run(rustTypemark(), [command, file]);
+    assert.ok(rust.stderr.length > 4 * 1024 * 1024, `the report has ${rust.stderr.length} bytes`);
+    assertSame(`${command} with a large report`, bin, rust);
   }
 });
