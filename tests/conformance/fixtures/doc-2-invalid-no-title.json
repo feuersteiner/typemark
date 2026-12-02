@@ -1,0 +1,58 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "26"
+    },
+    "children": [
+      {
+        "type": "frontmatter",
+        "range": {
+          "start": "0",
+          "end": "18"
+        },
+        "value": "title: Doc\n"
+      },
+      {
+        "type": "paragraph",
+        "range": {
+          "start": "20",
+          "end": "25"
+        },
+        "children": [
+          {
+            "type": "text",
+            "range": {
+              "start": "20",
+              "end": "25"
+            },
+            "value": "Text."
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "missing-title",
+      "severity": "error",
+      "message": "The document has no level-one heading.",
+      "range": {
+        "start": "0",
+        "end": "0"
+      },
+      "related": []
+    },
+    {
+      "code": "frontmatter",
+      "severity": "error",
+      "message": "Frontmatter is not supported; put metadata in the title's property block.",
+      "range": {
+        "start": "0",
+        "end": "18"
+      },
+      "related": []
+    }
+  ]
+}

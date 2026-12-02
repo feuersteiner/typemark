@@ -1,0 +1,90 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "41"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "40"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "7",
+              "end": "21"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "7",
+                  "end": "21"
+                },
+                "value": " NBSP first "
+              }
+            ]
+          },
+          {
+            "type": "section",
+            "range": {
+              "start": "23",
+              "end": "40"
+            },
+            "depth": "2",
+            "title": "﻿BOM heading",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "23",
+                "end": "40"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "26",
+                    "end": "40"
+                  },
+                  "value": "﻿BOM heading"
+                }
+              ]
+            },
+            "properties": [],
+            "fields": null,
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": []
+}

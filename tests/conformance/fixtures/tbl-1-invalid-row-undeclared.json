@@ -1,0 +1,189 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "73"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "72"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "section",
+            "range": {
+              "start": "7",
+              "end": "72"
+            },
+            "depth": "2",
+            "title": "Tasks",
+            "heading": {
+              "type": "heading",
+              "range": {
+                "start": "7",
+                "end": "15"
+              },
+              "depth": "2",
+              "children": [
+                {
+                  "type": "text",
+                  "range": {
+                    "start": "10",
+                    "end": "15"
+                  },
+                  "value": "Tasks"
+                }
+              ]
+            },
+            "properties": [
+              {
+                "type": "property",
+                "range": {
+                  "start": "16",
+                  "end": "48"
+                },
+                "name": "table",
+                "value": {
+                  "type": "schema",
+                  "range": {
+                    "start": "24",
+                    "end": "48"
+                  },
+                  "fields": [
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "24",
+                        "end": "35"
+                      },
+                      "name": "title",
+                      "optional": false,
+                      "fieldType": "text",
+                      "rules": []
+                    },
+                    {
+                      "type": "field-declaration",
+                      "range": {
+                        "start": "36",
+                        "end": "48"
+                      },
+                      "name": "owner",
+                      "optional": true,
+                      "fieldType": "text",
+                      "rules": []
+                    }
+                  ]
+                }
+              }
+            ],
+            "fields": null,
+            "children": [
+              {
+                "type": "section",
+                "range": {
+                  "start": "50",
+                  "end": "72"
+                },
+                "depth": "3",
+                "title": "Write",
+                "heading": {
+                  "type": "heading",
+                  "range": {
+                    "start": "50",
+                    "end": "59"
+                  },
+                  "depth": "3",
+                  "children": [
+                    {
+                      "type": "text",
+                      "range": {
+                        "start": "54",
+                        "end": "59"
+                      },
+                      "value": "Write"
+                    }
+                  ]
+                },
+                "properties": [
+                  {
+                    "type": "property",
+                    "range": {
+                      "start": "60",
+                      "end": "72"
+                    },
+                    "name": "colour",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "69",
+                        "end": "72"
+                      },
+                      "value": "red"
+                    }
+                  }
+                ],
+                "fields": [
+                  {
+                    "type": "field",
+                    "range": {
+                      "start": "50",
+                      "end": "59"
+                    },
+                    "name": "title",
+                    "value": {
+                      "type": "text-value",
+                      "range": {
+                        "start": "54",
+                        "end": "59"
+                      },
+                      "value": "Write"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "undeclared-field",
+      "severity": "error",
+      "message": "Property is not a declared field.",
+      "range": {
+        "start": "60",
+        "end": "72"
+      },
+      "related": []
+    }
+  ]
+}

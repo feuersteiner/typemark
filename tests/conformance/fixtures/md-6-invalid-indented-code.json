@@ -1,0 +1,98 @@
+{
+  "document": {
+    "type": "document",
+    "range": {
+      "start": "0",
+      "end": "48"
+    },
+    "children": [
+      {
+        "type": "section",
+        "range": {
+          "start": "0",
+          "end": "47"
+        },
+        "depth": "1",
+        "title": "Doc",
+        "heading": {
+          "type": "heading",
+          "range": {
+            "start": "0",
+            "end": "5"
+          },
+          "depth": "1",
+          "children": [
+            {
+              "type": "text",
+              "range": {
+                "start": "2",
+                "end": "5"
+              },
+              "value": "Doc"
+            }
+          ]
+        },
+        "properties": [],
+        "fields": null,
+        "children": [
+          {
+            "type": "code-block",
+            "range": {
+              "start": "11",
+              "end": "30"
+            },
+            "info": null,
+            "value": "<div>\n@owner: x\n"
+          },
+          {
+            "type": "paragraph",
+            "range": {
+              "start": "31",
+              "end": "40"
+            },
+            "children": [
+              {
+                "type": "text",
+                "range": {
+                  "start": "31",
+                  "end": "40"
+                },
+                "value": "@owner: y"
+              }
+            ]
+          },
+          {
+            "type": "html-block",
+            "range": {
+              "start": "42",
+              "end": "47"
+            },
+            "value": "<div>"
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [
+    {
+      "code": "misplaced-property",
+      "severity": "error",
+      "message": "Property line outside a property block; properties go directly beneath a heading. Write `\\@` for a literal `@`.",
+      "range": {
+        "start": "31",
+        "end": "40"
+      },
+      "related": []
+    },
+    {
+      "code": "raw-html",
+      "severity": "error",
+      "message": "Raw HTML is not supported.",
+      "range": {
+        "start": "42",
+        "end": "47"
+      },
+      "related": []
+    }
+  ]
+}

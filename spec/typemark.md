@@ -15,7 +15,7 @@ Typemark is a superset of a CommonMark subset. A Typemark document is Markdown a
 | `spec/grammar-tests.json` | Strings that each production must match or reject |
 | `spec/tree.schema.json` | JSON Schema (draft 2020-12) of the JSON output |
 | `spec/diagnostics.json` | Every diagnostic code with its severity and message |
-| `spec/rules.json` | Every rule ID with its kind, diagnostic codes, and the decisions it depends on |
+| `spec/rules.json` | Every rule ID with its kind, diagnostic codes, construct (for definitions), and the decisions it depends on |
 | `tests/conformance/` | Conformance fixtures and their index (section 18) |
 
 These files must agree; `spec/check` verifies most of the agreement mechanically. Where they still disagree, this document prevails and the disagreement is a bug.
@@ -26,8 +26,10 @@ MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119 and RFC 8174 when capita
 
 Rules have stable IDs of the form `AREA-N`, such as `PROP-3`. An ID is never reused for a different rule. There are two kinds:
 
-- A **rule** is a requirement that a document can violate. It names at least one diagnostic code, and it has at least one valid and one invalid fixture.
-- A **definition** fixes behaviour that no document can violate, such as how a construct parses. It names no diagnostic code and has at least one valid fixture.
+- A **rule** is a requirement that a document can violate. It names at least one diagnostic code.
+- A **definition** fixes behaviour that no document can violate, such as how a construct parses. It names no diagnostic code, and it names a **construct** that its fixtures must contain (18.2).
+
+Every ID, of either kind, has at least one valid and at least one invalid fixture. For a definition, an invalid fixture is a document that is invalid for some other reason and contains the definition's construct, so that it pins how the construct parses, where its ranges fall, and which diagnostics appear next to it or inside it (18.2).
 
 Whitespace means U+0020 SPACE and U+0009 TAB. A **blank line** is a line that is empty or contains only whitespace.
 
@@ -153,7 +155,7 @@ A section whose parent is a section of depth *p* MUST have a depth of at most *p
 
 The **title text** of a list of inline nodes is the concatenation, in order, of: the value of each `text` and `code` node; one space for each `soft-break` and `hard-break`; the title text of the children of each `italic`, `bold`, `underline`, and `link` node; and nothing for `image` and `html-inline` nodes. Leading and trailing whitespace is then removed. Inline content **yields text** when its title text is not empty.
 
-A section's `title` is the title text of its heading. It MUST NOT be empty; otherwise its heading produces an `empty-heading` diagnostic. Thus `## **Alpha**` and `## [Alpha](https://example.com)` both have the title `Alpha`, and `## ![Logo](logo.png)` is an error.
+A section's `title` is the title text of its heading. It MUST NOT be empty; otherwise its heading produces an `empty-heading` diagnostic. SEC-1 and SEC-2 are independent, so an empty heading that also skips a level produces both diagnostics. Thus `## **Alpha**` and `## [Alpha](https://example.com)` both have the title `Alpha`, and `## ![Logo](logo.png)` is an error.
 
 ## 6. Properties
 
@@ -227,11 +229,11 @@ A `text-value` holds the property value exactly: Markdown, backslash escapes, an
 1. In the row role, it is an error under TBL-1.
 2. On a section of depth 6, it is an error under SCH-6.
 3. If the section has a live `table` property, it is an error under SCH-7.
-4. Otherwise its value MUST match `type-name` and MUST NOT be `items`, `layout`, `table`, `list`, `title`, `desc`, or `version`; in the document role it MUST NOT be `author`; in the item role it MUST NOT be the name of a field of the parent's schema. Otherwise there is an `invalid-type-name` diagnostic with the property's range, the value is an `invalid-value`, and no schema property exists: a property named after the value is an ordinary data property.
+4. Otherwise its value MUST match `type-name` and MUST NOT be `items`, `layout`, `table`, `list`, `title`, `desc`, or `version`; in the document role it MUST NOT be `author`; in the item role it MUST NOT be the name of a field of the parent's schema. Otherwise there is an `invalid-type-name` diagnostic with the property's range, the value is an `invalid-value`, and no schema property exists: a property named after the value is processed under its own name like any other property (for example as a data property, or as a structural property if its name is structural).
 5. Otherwise the value is a `type-name`. A live property named `T` MUST exist; otherwise there is a `missing-schema` diagnostic with the `items` property's range, and the section is not a collection.
 6. The schema property's value is parsed as a schema (SCH-2 to SCH-4). If the schema is valid, it becomes a `schema` value and the section is a collection. Otherwise the schema property's value is an `invalid-value` and the section is not a collection, so its children have the plain role.
 
-In cases 1 to 3 the `items` property is ignored, and if its value matches `type-name` and a live property of that name exists, that property is ignored too, without a diagnostic of its own.
+In cases 1 to 3 the `items` property is ignored. If its value would pass the checks of step 4 in this section's role (it matches `type-name` and is not a reserved, structural, or role-reserved name) and a live property of that name exists, that property is ignored too, without a diagnostic of its own. A value that would fail step 4 never causes another property to be ignored, so with `@items: layout` at depth 6 the `@layout` property is still processed normally, and beside `@table` an `@items: list` leaves `@list` to get its own `conflicting-declarations`.
 
 Type names never import fields: `@items: card` and `@items: task` work the same way.
 
@@ -245,17 +247,17 @@ Each `field-decl` becomes a `field-declaration` node: its `name`, whether it is 
 - For each rule identifier: if it is not a `rule-name`, `unknown-rule`; otherwise, if it already appeared in this declaration, `duplicate-rule`; otherwise, if the field type is known and the rule does not apply to it (section 9), `rule-type-mismatch`. The range is the rule identifier.
 - The first applicable of: if the name is `items`, `layout`, `table`, `list`, or `version`, `invalid-field-name`; if an earlier declaration has the same name, `duplicate-field`; the checks of SCH-3 and SCH-4. The range is the declaration.
 
-So `size(number text)`, which declares two base types, reports `text` as an unknown rule. Declaration order is field order and table column order. A schema with any diagnostic from SCH-2, SCH-3, or SCH-4 is invalid.
+The type check, the rule checks, and the name check are independent: one declaration can produce a diagnostic from each. So `title(date)` produces both `unknown-field-type` and `invalid-title-field`, while `title(text alt)` produces only `rule-type-mismatch`, because the title check looks only at `?` and the field type. `size(number text)`, which declares two base types, reports `text` as an unknown rule. Declaration order is field order and table column order. A schema with any diagnostic from SCH-2, SCH-3, or SCH-4 is invalid.
 
 ### SCH-3. The title field
 
-Every schema MUST declare a field named `title`; otherwise there is a `missing-title-field` diagnostic whose range is the schema value. It MUST be declared required with type `text`; otherwise its declaration produces an `invalid-title-field` diagnostic. The rules `kebab` and `unique` may be added.
+Every schema MUST declare a field named `title`; otherwise there is a `missing-title-field` diagnostic whose range is the schema value. It MUST be declared without `?` and with the field type `text`; otherwise its declaration produces an `invalid-title-field` diagnostic. Rules on `title` do not affect this check: `kebab` and `unique` apply to it, and any other rule is a `rule-type-mismatch` or `unknown-rule` under SCH-2.
 
 An item's title field takes its value from the item's title text (SEC-2). The field's range is the heading; its value is a `text-value` whose range runs from the start of the heading's first inline node to the end of its last one. An item with an empty heading has no title field and no `missing-field` diagnostic for it; SEC-2 reports the heading.
 
 ### SCH-4. The desc field
 
-A field named `desc` MUST be declared as `desc(markdown)` or `desc?(markdown)`; otherwise its declaration produces an `invalid-desc-field` diagnostic. No rule applies to `markdown`, so a rule on `desc` is a `rule-type-mismatch`.
+A field named `desc` MUST have the field type `markdown`, with or without `?`; otherwise its declaration produces an `invalid-desc-field` diagnostic. Rules on `desc` do not affect this check. No rule applies to `markdown`, so any known rule on `desc` is a `rule-type-mismatch` under SCH-2, and `desc?(markdown unique)` produces only that diagnostic.
 
 An item's desc field takes its value from the item's first body block that is a paragraph and yields text. Body blocks are the item's direct children other than sections, so paragraphs inside block quotes, lists, and child sections never count, and an image-only paragraph is skipped. The field's range and its `markdown-value`'s range are the paragraph's range, and its children are the paragraph's inline children. A required `desc` without such a paragraph produces a `missing-field` diagnostic for `desc` (SCH-5).
 
@@ -277,7 +279,7 @@ When a section has a live `table` property that is not ignored, each of its live
 
 ## 8. Field types
 
-In this section, *V* is a data property's value and *VR* is its range. When *V* is not valid for its type, there is a diagnostic with range *VR*, and the value is an `invalid-value` with range *VR* and `raw` *V*. No rule (section 9) is checked on an `invalid-value`, and its content is not checked for references.
+In this section, *V* is a data property's value and *VR* is its range. When *V* is not valid for its type, there is a diagnostic with range *VR*, and the value is an `invalid-value` with range *VR* and `raw` *V*. No rule (section 9) is checked on an `invalid-value`. An `invalid-value` holds only text, not inline nodes, so nothing inside it produces a diagnostic: no reference check (section 13) and no `raw-html` (MD-1). So `@summary: <br>` on a `markdown` field produces only `invalid-markdown-value`.
 
 ### FLD-1. text and markdown values
 
@@ -337,7 +339,7 @@ Each value whose key equals the key of an earlier sibling's value produces a `du
 
 ### RUL-3. The alt, width and height rules
 
-A field with the rule `alt`, `width`, or `height` MUST supply an image value whose `alt`, `width`, or `height` respectively is not `null`. Otherwise there is an `image-attribute-required` diagnostic whose range is the value; its message names the rule. These rules apply only to `image`.
+When an item or row supplies a valid image value for a field with the rule `alt`, `width`, or `height`, that value's `alt`, `width`, or `height` respectively MUST NOT be `null`. Otherwise there is an `image-attribute-required` diagnostic whose range is the value; its message names the rule. An optional field that is not supplied produces nothing, and a required one that is not supplied produces only `missing-field` (SCH-5). These rules apply only to `image`.
 
 ## 10. Layout
 
@@ -357,12 +359,12 @@ A section with `grid(x, y)` MUST NOT have more than *x* × *y* direct child sect
 
 [X1, DEP-4]
 
-`@table: schema` makes the section a **table** whose schema follows SCH-2 to SCH-4. Its direct child sections are **rows** with the row role: their `fields` are built as for items (SCH-5), including `missing-field` and `undeclared-field`. The columns are the schema's fields in declaration order, headed by the field names. An absent optional cell is empty. Introductory content before the first row is allowed, and an empty table is valid.
+`@table: schema` makes the section a **table** whose schema follows SCH-2 to SCH-4. A valid schema makes the `table` property's value a `schema` node; an invalid one makes it an `invalid-value`, and then the section is not a table and its children have the plain role. Its direct child sections are **rows** with the row role: their `fields` are built as for items (SCH-5), including `missing-field` and `undeclared-field`. The columns are the schema's fields in declaration order, headed by the field names. An absent optional cell is empty. Introductory content before the first row is allowed, and an empty table is valid.
 
 A row contains only its cells:
 
 - Each live structural property of a row (`items`, `layout`, `table`, `list`) produces a `table-row-content` diagnostic with the property's range, and is ignored.
-- Each body block of a row, other than the paragraph that supplies a declared `desc`, produces a `table-row-content` diagnostic with the block's range.
+- Each body block of a row, other than the paragraph that supplies a declared `desc`, produces a `table-row-content` diagnostic with the block's range. A row whose only body block is an image-only paragraph therefore gets `table-row-content` for that paragraph and, if `desc` is required, `missing-field` for `desc`.
 - Each child section of a row produces a `table-row-content` diagnostic whose range is the child's heading. The child is still analysed, with the plain role.
 
 `@table` is the only table syntax: pipe tables are rejected (MD-2).
@@ -433,7 +435,7 @@ When there is no file system or no source path, for example when parsing a strin
 
 ## 14. Markdown
 
-Everything this specification does not override is CommonMark 0.31.2: its block structure (§3 to §5), its inline structure (§6), and its definitions of characters, tabs, escapes, and character references (§2). Typemark's changes are: property lines (3.1, section 6), frontmatter detection (DOC-2), underline (MD-14), the rejection of raw HTML (MD-1) and pipe tables (MD-2), task markers in list modes (LST-2), and reference validation (section 13). Extensions outside CommonMark, such as strikethrough, highlight, extended autolinks, and footnotes, are not recognised: their syntax is ordinary CommonMark text [X4, X5, X6, X7].
+Everything this specification does not override is CommonMark 0.31.2: its block structure (§3 to §5), its inline structure (§6), and its definitions of characters, tabs, escapes, and character references (§2). Typemark's changes are: property lines (3.1, section 6), frontmatter detection (DOC-2), underline (MD-14), the rejection of raw HTML (MD-1) and pipe tables (MD-2), task markers in list modes (LST-2), and reference validation (section 13). Extensions outside CommonMark, such as strikethrough, highlight, extended autolinks, and footnotes, are not recognised: their syntax is ordinary CommonMark text [X4, X5, X6, X7]. Character classes are exactly CommonMark 0.31.2's: a **Unicode whitespace character** is a character of general category Zs, or U+0009, U+000A, U+000C, or U+000D, and a **Unicode punctuation character** is a character of general category P or S, judged on whole characters including those outside the Basic Multilingual Plane. So U+00A0 is whitespace, U+FEFF is neither whitespace nor punctuation, and an emoji such as U+1F389 is punctuation. Wherever CommonMark strips or skips "spaces or tabs" (paragraph and heading content, info strings), only U+0020 and U+0009 are removed: a U+00A0 or U+FEFF at the start or end of a paragraph or heading is content. Link label normalisation strips and collapses only spaces, tabs, and line endings.
 
 The tree keeps every CommonMark node (section 15). An implementation SHOULD also pass the CommonMark 0.31.2 spec examples on its Markdown layer before the Typemark-specific steps, since the conformance fixtures cover only a sample of CommonMark.
 
@@ -441,7 +443,7 @@ The tree keeps every CommonMark node (section 15). An implementation SHOULD also
 
 [L8, I17]
 
-HTML blocks (CommonMark §4.6, all seven kinds, including comments) and raw inline HTML (§6.6) are recognised exactly as CommonMark recognises them, and each one produces a `raw-html` diagnostic with its node's range. The tree keeps them as `html-block` and `html-inline` nodes holding the literal source. `\<` and a `<` that does not form a tag, such as in `a < b`, are text.
+HTML blocks (CommonMark §4.6, all seven kinds, including comments) and raw inline HTML (§6.6) are recognised exactly as CommonMark recognises them, and each `html-block` and `html-inline` node in the tree produces a `raw-html` diagnostic with its node's range, wherever it sits: in a heading, a paragraph, a link, an image description, or a `markdown-value`. The tree keeps them as `html-block` and `html-inline` nodes holding the literal source. `\<` and a `<` that does not form a tag, such as in `a < b`, are text. The whitespace that CommonMark allows inside a tag (between the tag name and attributes, around `=`, and before `>` or `/>`) is only spaces, tabs, and up to one line ending; so `<span` followed by U+00A0 and `class="x">` is not a tag and stays text. In the start conditions of HTML blocks, the character after the tag name must be a space, a tab, the end of the line, `>`, or (for kinds 6 and 7) `/>` as CommonMark lists them.
 
 Raw HTML cannot be typed, cannot carry the class contract of section 17, and would make converters pass through untrusted markup.
 
@@ -485,7 +487,7 @@ Fenced code blocks are CommonMark §4.5, with backtick or tilde fences of any le
 
 [L9, I12, I14, UND-2] Definition.
 
-Link reference definitions (CommonMark §4.7) and full, collapsed, and shortcut reference links and images (§6.3, §6.4) are kept, with CommonMark's label matching. A definition becomes a `definition` node: `label` is the text between its brackets as written, `destination` is the decoded destination, and `title` is the decoded title, or `null` when it is absent or empty. Definitions produce no HTML. Their destinations are checked (section 13).
+Link reference definitions (CommonMark §4.7) and full, collapsed, and shortcut reference links and images (§6.3, §6.4) are kept, with CommonMark's label matching. A definition becomes a `definition` node: `label` is the text between its brackets as written, `destination` is the decoded destination, and `title` is the decoded title, or `null` when it is absent or empty. Definitions produce no HTML. Their destinations are checked (section 13). A link label has at most 999 characters (Unicode scalar values) between its brackets; a longer one is not a label. When several definitions have the same normalised label, the first one in document order is used, whatever order a parser extracts them in (a definition can be extracted early while a later line is recognised as a setext underline). A paragraph that consists only of link reference definitions leaves no `paragraph` node, also when the line after it is a setext underline that then starts a thematic break, as in `[a]: x` followed by `---`.
 
 ### MD-9. Paragraphs and blank lines
 
@@ -498,6 +500,8 @@ Paragraphs and blank lines are CommonMark §4.8 and §4.9, including up to three
 [C1, C2, C3] Definition.
 
 Block quotes are CommonMark §5.1, including lazy continuation and any nested blocks. Headings inside a block quote are `heading` nodes, not sections.
+
+Block nesting is limited [C3, C9]. Every block has a depth: the document has depth 0, and every other block has its parent's depth plus 1. A block quote, list, or list item never has a depth greater than 64. A block-quote start is not recognised where its block quote would have a depth greater than 64, and a list-item start is not recognised where its list item, or the new list that would contain it, would have a depth greater than 64. When a start is not recognised for this reason, the remaining kinds of block start are tried at the same position in CommonMark's order, exactly as when the start does not match; usually the rest of the line becomes paragraph text. So 64 `>` characters open 64 nested block quotes, and a 65th `>` is text in the innermost one; 32 nested `- ` items reach depth 64, and a 33rd `- ` is text.
 
 ### MD-11. Lists
 
@@ -517,6 +521,8 @@ Code spans are CommonMark §6.1. A `code` node holds the normalised content.
 
 Emphasis is CommonMark §6.2. Emphasis, written `*text*` or `_text_`, is an `italic` node; strong emphasis, written `**text**` or `__text__`, is a `bold` node. Nesting follows CommonMark, so `***text***` is italic containing bold, and unmatched delimiters are literal text.
 
+Inline nesting is limited [I6]. Every inline node has a height while inline content is parsed: a node without inline children has height 1; an `italic`, `bold`, or `underline` node has height 1 plus the greatest height among the nodes it encloses; and a `link` or `image` node has height 1 plus the greatest height among its children after emphasis inside it is processed, where an image's children are its description nodes even though the tree keeps only `alt`. In "process emphasis", when a closer finds a matching opener but the greatest height among the nodes between them is 64 or more, the closer is treated as having no matching opener, and the procedure continues as it does for a closer without an opener. When a closing bracket has found a link or image match (inline or by reference) but the greatest height among the nodes after its opening bracket, before emphasis among them is processed, is 64 or more, the bracket is treated as not matching: it becomes literal `]` text and its opener is removed from the bracket stack. So 63 nested emphasis spans around a word parse, and a 64th pair of delimiters stays literal. This limit also applies to underline (MD-14) and to links and images (MD-15, MD-16).
+
 ### MD-14. Underline
 
 [I5, DEP-1] Definition.
@@ -534,7 +540,7 @@ So `C++`, `1 ++ 2`, and `+++x+++` are literal text, and `++a **b**++` is underli
 
 [I8, I9, I10, I11, I16] Definition.
 
-Links are CommonMark §6.3 and autolinks §6.5: titles, angle-bracket destinations, images inside link text, and URI and email autolinks. A `link` node holds the decoded `destination` and the decoded `title`, or `null` when the title is absent or empty. An autolink's children are one text node with the address as written. A link cannot contain another link. Destinations are checked (section 13).
+Links are CommonMark §6.3 and autolinks §6.5: titles, angle-bracket destinations, images inside link text, and URI and email autolinks. A `link` node holds the decoded `destination` and the decoded `title`, or `null` when the title is absent or empty. An autolink's children are one text node with the address as written. A link cannot contain another link. Destinations are checked (section 13). A destination that is not in angle brackets may nest at most 32 unescaped parentheses [I8]: if an unescaped `(` occurs while 32 unescaped `(` are already open, the text is not a link destination, so the construct is not an inline link or a definition (CommonMark §6.3 allows such a limit).
 
 ### MD-16. Images
 
@@ -546,13 +552,13 @@ Images are CommonMark §6.4. An `image` has exactly four properties: `src`, its 
 
 [I18, I19, I20] Definition.
 
-A backslash or two or more spaces at the end of a line inside a paragraph make a `hard-break`; any other line ending inside a paragraph is a `soft-break` (CommonMark §6.7 and §6.8).
+A backslash or two or more spaces at the end of a line inside a paragraph make a `hard-break`; any other line ending inside a paragraph is a `soft-break` (CommonMark §6.7 and §6.8). Only U+0020 characters written literally in the source immediately before the line ending count: they are removed from the preceding text and belong to the break, and two or more of them make a hard break. A space produced by a character reference, such as `&#32;`, is ordinary text: it stays in the `text` value and never makes a break hard [I19, I20].
 
 ### MD-18. Text, escapes and character references
 
 [I21, P4, P5, X4, X5, X6, X7] Definition.
 
-Backslash escapes (CommonMark §2.4) and entity and numeric character references (§2.5) are decoded in text, link destinations, titles, and info strings, but not in code or `text-value`s. Invalid references stay literal. Adjacent text is always one `text` node. `~~strike~~`, `==mark==`, bare URLs, and `[^1]` are plain text.
+Backslash escapes (CommonMark §2.4) and entity and numeric character references (§2.5) are decoded in text, link destinations, titles, and info strings, but not in code or `text-value`s. Invalid references stay literal. Adjacent text is always one `text` node. `~~strike~~`, `==mark==`, bare URLs, and `[^1]` are plain text. A decimal or hexadecimal numeric character reference decodes to the character with that code point, with no remapping: `&#128;` is U+0080, not the Windows-1252 euro sign. A reference to code point 0, to a surrogate (U+D800 to U+DFFF), or to a code point above U+10FFFF decodes to U+FFFD.
 
 ## 15. JSON tree
 
@@ -576,7 +582,7 @@ Ranges are assigned as follows:
 - **Property**: the whole property line (PROP-3). **Values**: every value node of a property (`text-value`, `markdown-value`, `number-value`, `boolean-value`, `type-name`, `schema`, `layout`, `list-mode`, `invalid-value`, and an image value) has the value's range as PROP-3 defines it, including an image value's dimensions; a link value keeps the range of its `link` node.
 - **Field declaration**: the declaration's characters in the schema value.
 - **Field**: its source (SCH-3, SCH-4, SCH-5).
-- **Inline nodes**: exactly the source characters the node was parsed from. A `text` node covers all characters that produced its value, so an escape such as `\*` or a reference such as `&amp;` counts as written. A `code` node includes its backticks. An `italic`, `bold`, or `underline` node runs from the first delimiter character it used to the last; when a delimiter run is only partly used, the used characters are those nearest the content. A `link` or `image` node runs from its `[` or `![` to its final `)` (inline), to the `]` closing its label (full and collapsed references, including `[]`), or to the `]` closing its text (shortcut references); an autolink includes `<` and `>`. A `soft-break` runs from the first trailing space of its line, if any, to the end of the line ending. A `hard-break` runs from its backslash, or from the first of its trailing spaces, to the end of the line ending. Leading whitespace of the next line, and whitespace removed at the end of a paragraph or heading, belongs to no node. An `html-inline` node covers its tag.
+- **Inline nodes**: exactly the source characters the node was parsed from. A `text` node covers all characters that produced its value, so an escape such as `\*` or a reference such as `&amp;` counts as written. A `code` node includes its backticks. An `italic`, `bold`, or `underline` node runs from the first delimiter character it used to the last; when a delimiter run is only partly used, the used characters are those nearest the content. A `link` or `image` node runs from its `[` or `![` to its final `)` (inline), to the `]` closing its label (full and collapsed references, including `[]`), or to the `]` closing its text (shortcut references); an autolink includes `<` and `>`. A `soft-break` runs from the first literal trailing space of its line (MD-17), if any, to the end of the line ending. A `hard-break` runs from its backslash, or from the first of its literal trailing spaces, to the end of the line ending. Leading whitespace of the next line, and whitespace removed at the end of a paragraph or heading, belongs to no node. An `html-inline` node covers its tag.
 
 ### 15.3 Nodes
 
@@ -642,7 +648,7 @@ A **diagnostic** is an object with the members `code`, `severity`, `message`, `r
 
 The diagnostics are sorted by `range.start`, then `range.end`, then `code`, then `message`, comparing numbers numerically and strings by their UTF-8 bytes.
 
-A document is **valid** when it has no diagnostic of severity `error`. Only valid documents have HTML (section 17), and tools that export or publish MUST refuse invalid documents.
+A document is **valid** when it has no diagnostic of severity `error`; warnings do not make it invalid. Exactly the valid documents have HTML (section 17), and tools that export or publish MUST refuse invalid documents.
 
 | Code | Severity | Rule | Range |
 | --- | --- | --- | --- |
@@ -671,8 +677,8 @@ A document is **valid** when it has no diagnostic of severity `error`. Only vali
 | `missing-title-field` | error | SCH-3 | The schema value |
 | `invalid-title-field` | error | SCH-3 | The declaration |
 | `invalid-desc-field` | error | SCH-4 | The declaration |
-| `rule-type-mismatch` | error | RUL-1, RUL-2, RUL-3 | The rule identifier |
-| `undeclared-field` | error | SCH-5 | The property |
+| `rule-type-mismatch` | error | SCH-2 | The rule identifier |
+| `undeclared-field` | error | SCH-5, TBL-1 | The property |
 | `missing-field` | error | SCH-4, SCH-5, TBL-1 | The item's heading |
 | `declaration-at-depth-six` | error | SCH-6 | The property |
 | `conflicting-declarations` | error | SCH-7 | The property |
@@ -778,7 +784,14 @@ Names are lowercase and start with the ID of the fixture's main rule, then `vali
 
 `options` maps a fixture name to how it is run. The only option is `fileSystem`: when it is `false`, the fixture is processed as text without a file system or source path, as WASM `parse(source)` and unsaved editor buffers are, so REF-3 and REF-4 are skipped and `reference-check-incomplete` may appear (REF-4). Fixtures without options run with a file system. `reference-check-incomplete` appears in a fixture if and only if that fixture has `"fileSystem": false` and a destination that passed REF-2.
 
-A fixture listed as `valid` for a rule has no diagnostics at all. A fixture listed as `invalid` for a rule has at least one diagnostic with a code of that rule. A fixture may be listed under several rules. Every rule has at least one valid and one invalid fixture, and a rule with an error code has at least one invalid fixture with an error of that rule; every definition has at least one valid fixture. Every diagnostic code appears in at least one fixture. Whether a fixture has an HTML file depends only on whether it has an error, so a fixture whose only diagnostics are warnings has HTML.
+Every ID in `spec/rules.json`, rule or definition, has at least one `valid` and at least one `invalid` fixture, and a fixture may be listed under several IDs:
+
+- A `valid` fixture for any ID has no diagnostics at all.
+- An `invalid` fixture for a **rule** has at least one diagnostic with a code of that rule. A rule with an error-severity code has at least one invalid fixture with an error of that rule.
+- An `invalid` fixture for a **definition** has at least one error-severity diagnostic, from any rule.
+- Every fixture listed under a definition, valid or invalid, contains the definition's construct. `spec/rules.json` names it in the `construct` member, which is `null` for rules. The constructs are: `carriage-return` (the source has a CR), `tab` (the source has a tab), `thematic-break`, `atx-heading` and `setext-heading` (a `heading` whose source starts, or does not start, with `#`), `indented-code-block` and `fenced-code-block` (a `code-block` whose source does not start, or starts, with three backticks or tildes), `definition`, `paragraph`, `block-quote`, `list`, `code-span` (a `code` node), `italic-or-bold`, `underline`, `link`, `image`, `line-break` (a `soft-break` or `hard-break`), and `escape-or-reference` (a `text` node whose source contains `\` or `&` and differs from its value).
+
+Every diagnostic code appears in at least one fixture. A fixture is **valid** when it has no error-severity diagnostic, and its HTML file exists exactly when it is valid. So a fixture whose only diagnostic is a warning, such as `ref-4-invalid-no-file-system`, is listed as invalid for REF-4 and still has an HTML file.
 
 ### 18.3 The check
 
@@ -788,7 +801,7 @@ From the repository root:
 npm ci --prefix spec/check && npm run check --prefix spec/check
 ```
 
-It needs Node.js 18 or later and fails if: the grammar does not parse, references an undefined production, or disagrees with `spec/grammar-tests.json`; the codes, rules, or decisions disagree with each other or with this document; a rule lacks a valid or an invalid fixture, or a definition lacks a valid one; the index names a missing file, omits a fixture file, or has an unknown option; a diagnostic code appears in no fixture, or `reference-check-incomplete` appears in a fixture that runs with a file system, or a fixture without a file system reports REF-3 or REF-4 errors; a fixture's JSON does not validate against the schema, is not in the serialisation of 15.4, has members out of order, or breaks a range invariant; a diagnostic's code is unknown or its severity, message, or order is wrong; or a fixture's HTML is missing, unexpected, or different from the mapping of section 17 applied to its tree.
+It needs Node.js 18 or later and fails if: the grammar does not parse, references an undefined production, or disagrees with `spec/grammar-tests.json`; the codes, rules, or decisions disagree with each other or with this document, or a decision has an unknown ruling or status; any ID lacks a valid or an invalid fixture, or a fixture breaks the conditions of 18.2 for an ID it is listed under; the index names a missing file, omits a fixture file, or has an unknown option; a diagnostic code appears in no fixture, or `reference-check-incomplete` appears in a fixture that runs with a file system, or a fixture without a file system reports REF-3 or REF-4 errors; a fixture's JSON does not validate against the schema, is not in the serialisation of 15.4, has members out of order, or breaks a range invariant; a diagnostic's code is unknown or its severity, message, or order is wrong; or a fixture's HTML is missing, unexpected, or different from the mapping of section 17 applied to its tree.
 
 ## Appendix A. Decisions
 
@@ -798,13 +811,15 @@ Changing a ruling is a local edit: the rules that cite its ID, and the fixtures 
 
 Rulings are `keep` (CommonMark behaviour unchanged), `restrict` (kept with an added requirement), `change` (different behaviour), or `remove` (not supported; detected as an error, or left as literal text where stated).
 
+Each row has a status: `provisional` means the owner has not ruled on the row yet, so the behaviour may change; `decided` means the owner has ruled and the row is settled. No other status is allowed. Every row is currently `provisional`.
+
 | ID | Feature | Ruling | Behaviour | Rationale | Status |
 | --- | --- | --- | --- | --- | --- |
 | P1 | Line endings | keep | LF, CR, and CRLF are line endings and may be mixed; string values use LF (ENC-3) | CommonMark; editors produce all three | provisional |
 | P2 | Tabs | keep | CommonMark tab stops in Markdown; in property lines and schemas a tab separates tokens like a space (ENC-4) | Direction: keep, and alternative spellings are accepted | provisional |
 | P3 | NUL | keep | U+0000 becomes U+FFFD without a diagnostic (ENC-1) | CommonMark security rule | provisional |
 | P4 | Backslash escapes | keep | All CommonMark escapes; `\@` is the ordinary escape for a literal line-initial `@`; `text-value`s are literal (PROP-1, MD-18) | Needs no new escape | provisional |
-| P5 | Character references | keep | Decoded as CommonMark decodes them; not in code or `text-value`s (MD-18) | Direction: keep | provisional |
+| P5 | Character references | keep | Decoded as CommonMark decodes them, numeric references to their code point without Windows-1252 remapping; not in code or `text-value`s (MD-18) | Direction: keep | provisional |
 | L1 | Thematic breaks | keep | CommonMark thematic breaks, except on the first line (DOC-1, MD-3) | Direction: keep | provisional |
 | L2 | ATX headings | restrict | CommonMark ATX syntax; section headings must yield text (SEC-2) and must not skip a level when descending (SEC-1) | Sections need titles and a sound hierarchy for collections | provisional |
 | L3 | Setext headings | keep | CommonMark setext headings, which create sections and may carry a property block (MD-5) | Direction: keep | provisional |
@@ -818,13 +833,13 @@ Rulings are `keep` (CommonMark behaviour unchanged), `restrict` (kept with an ad
 | L11 | Blank lines | restrict | CommonMark, plus: nothing before the title (DOC-1), and a blank line or heading after a property block (PROP-2) | The title owns the document; property blocks need a clear end | provisional |
 | C1 | Block quotes | keep | CommonMark (MD-10) | Direction: keep | provisional |
 | C2 | Lazy continuation | keep | CommonMark (MD-10, MD-11) | Direction: keep | provisional |
-| C3 | Blocks nested in quotes | keep | CommonMark; headings in quotes are not sections (MD-10) | Direction: keep | provisional |
+| C3 | Blocks nested in quotes | keep | CommonMark; headings in quotes are not sections; block nesting is limited to depth 64 (MD-10) | Direction: keep | provisional |
 | C4 | Bullet marker `-` | keep | CommonMark (MD-11) | Direction: keep | provisional |
 | C5 | Bullet markers `*` and `+` | keep | CommonMark (MD-11) | Alternative spellings are accepted | provisional |
 | C6 | Ordered markers | keep | `1.` and `1)` lists are kept; `@list: numbered` is dropped (MD-11, LST-1) | Direction: keep; one way to number a list | provisional |
 | C7 | Ordered start number | keep | Kept as `start` and the HTML `start` attribute (MD-11) | Direction: keep | provisional |
 | C8 | Multi-block list items | keep | CommonMark (MD-11) | Direction: keep | provisional |
-| C9 | Nested lists | keep | CommonMark indentation rules (MD-11) | Direction: keep | provisional |
+| C9 | Nested lists | keep | CommonMark indentation rules; block nesting is limited to depth 64 (MD-10, MD-11) | Direction: keep | provisional |
 | C10 | Empty list items | keep | CommonMark; an empty item in a check or radio list is `missing-task-state` (MD-11, LST-2) | Direction: keep | provisional |
 | C11 | Tight and loose lists | keep | Kept as `tight` and CommonMark's paragraph rendering (MD-11) | Direction: keep | provisional |
 | C12 | List interrupting a paragraph | keep | CommonMark (MD-11) | Direction: keep | provisional |
@@ -833,9 +848,9 @@ Rulings are `keep` (CommonMark behaviour unchanged), `restrict` (kept with an ad
 | I3 | `_emphasis_` | keep | `italic` (MD-13) | Alternative spellings are accepted | provisional |
 | I4 | `**strong**` | keep | `bold` (MD-13) | Direction: keep | provisional |
 | I5 | `__strong__` | keep | `bold`, as in CommonMark; underline moves to `++` (MD-13, MD-14) | Alternative spellings are accepted | provisional |
-| I6 | Nested emphasis | keep | CommonMark, so `***x***` is italic containing bold (MD-13) | Direction: keep | provisional |
+| I6 | Nested emphasis | keep | CommonMark, so `***x***` is italic containing bold; inline nesting is limited to height 64 (MD-13) | Direction: keep | provisional |
 | I7 | Unmatched delimiters | keep | Literal text (MD-13) | Direction: keep | provisional |
-| I8 | Inline links | restrict | CommonMark syntax; destinations must be `https`, `mailto`, or relative paths (REF-1, REF-2) | Reference validation is a Typemark addition and blocks unsafe schemes | provisional |
+| I8 | Inline links | restrict | CommonMark syntax with at most 32 nested parentheses in a destination; destinations must be `https`, `mailto`, or relative paths (MD-15, REF-1, REF-2) | Reference validation is a Typemark addition and blocks unsafe schemes | provisional |
 | I9 | Link titles | keep | `title` member and HTML `title` attribute (MD-15) | Direction: keep | provisional |
 | I10 | Angle-bracket destinations | keep | CommonMark syntax; the destination must still be valid, so spaces need `%20` (MD-15, REF-2) | Direction: keep | provisional |
 | I11 | Images inside link text | keep | CommonMark (MD-15) | Direction: keep | provisional |
@@ -846,7 +861,7 @@ Rulings are `keep` (CommonMark behaviour unchanged), `restrict` (kept with an ad
 | I16 | Autolinks | keep | CommonMark; their destinations are validated, so `<http://…>` is an error (MD-15, REF-1) | Direction: keep | provisional |
 | I17 | Raw inline HTML | remove | Recognised as CommonMark recognises it and reported as `raw-html` (MD-1) | As L8 | provisional |
 | I18 | Backslash hard break | keep | `hard-break` (MD-17) | Direction: keep | provisional |
-| I19 | Two-space hard break | keep | `hard-break`, as in CommonMark (MD-17) | Direction: keep | provisional |
+| I19 | Two-space hard break | keep | `hard-break`, as in CommonMark; only literal spaces count, not `&#32;` (MD-17) | Direction: keep | provisional |
 | I20 | Soft line breaks | keep | `soft-break`; HTML writes LF (MD-17) | Direction: keep | provisional |
 | I21 | Plain text | keep | CommonMark (MD-18) | Direction: keep | provisional |
 | X1 | Pipe tables | remove | Detected and reported as `pipe-table`; `@table` is the only table form (MD-2, TBL-1) | Named for removal in the direction | provisional |

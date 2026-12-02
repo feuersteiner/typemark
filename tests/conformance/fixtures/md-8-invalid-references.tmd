@@ -1,0 +1,6 @@
+# Doc
+
+[Guide][g] and ![Pic][p] and [x][missing].
+
+[g]: http://example.com "Old"
+[p]: mailto:me@example.com
