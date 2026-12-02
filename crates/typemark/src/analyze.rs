@@ -484,7 +484,7 @@ impl Ctx<'_> {
                     ignored[i] = true;
                     if name == "items" {
                         let (v, _) = text_of(&sec.properties[i]);
-                        if grammar::property_name(&v) {
+                        if valid_type_name(&v, role, parent_schema) {
                             if let Some(sp) = live(&v, &ignored) {
                                 ignored[sp] = true;
                                 schema_prop = Some(v);
@@ -526,7 +526,7 @@ impl Ctx<'_> {
                 if let Some(code) = conflict {
                     self.diag(Diagnostic::new(code, sec.properties[i].range));
                     ignored[i] = true;
-                    if grammar::property_name(&v) {
+                    if valid_type_name(&v, role, parent_schema) {
                         if let Some(sp) = live(&v, &ignored) {
                             ignored[sp] = true;
                             schema_prop = Some(v);
@@ -534,17 +534,7 @@ impl Ctx<'_> {
                     }
                 } else {
                     decided[i] = true;
-                    let context_reserved = match role {
-                        Role::Document => v == "author",
-                        Role::Item => {
-                            parent_schema.is_some_and(|s| s.fields.iter().any(|f| f.name == v))
-                        }
-                        _ => false,
-                    };
-                    if !grammar::property_name(&v)
-                        || RESERVED_TYPES.contains(&v.as_str())
-                        || context_reserved
-                    {
+                    if !valid_type_name(&v, role, parent_schema) {
                         self.diag(Diagnostic::new(
                             Code::InvalidTypeName,
                             sec.properties[i].range,
@@ -921,10 +911,7 @@ impl Ctx<'_> {
             return false;
         };
         let content = &raw.content;
-        let lead = content.len()
-            - content
-                .trim_start_matches(|c: char| c.is_ascii_whitespace())
-                .len();
+        let lead = content.len() - content.trim_start_matches([' ', '\t', '\n']).len();
         let Some((len, checked)) = grammar::task_marker(&content[lead..]) else {
             return false;
         };
@@ -1261,6 +1248,18 @@ impl Ctx<'_> {
             }
         }
     }
+}
+
+/// SCH-1 step 4: whether a value of `@items` is a valid type name in a role.
+/// Only such a value names a schema property, and only such a value makes an
+/// ignored `@items` ignore the property it names.
+fn valid_type_name(v: &str, role: Role, parent_schema: Option<&Schema>) -> bool {
+    let role_reserved = match role {
+        Role::Document => v == "author",
+        Role::Item => parent_schema.is_some_and(|s| s.fields.iter().any(|f| f.name == v)),
+        Role::Row | Role::Plain => false,
+    };
+    grammar::property_name(v) && !RESERVED_TYPES.contains(&v) && !role_reserved
 }
 
 /// Moves a built section and its descendants into a [`Section`].
