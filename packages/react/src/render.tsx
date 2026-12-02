@@ -3,7 +3,7 @@
 // default rendering of its children. It writes the newlines of spec 17.2
 // between elements itself, so the components only write elements.
 
-import { createElement, type Attributes, type ComponentType, type Key, type ReactElement, type ReactNode } from "react";
+import { cloneElement, createElement, isValidElement, type Attributes, type ComponentType, type Key, type ReactNode } from "react";
 import type * as T from "typemark";
 import { defaultComponents } from "./defaults.js";
 import { hasErrors, isStructural, Lines, NEWLINE, rejectedDestinations, taskParagraph } from "./mapping.js";
@@ -20,9 +20,22 @@ interface Task {
   readonly list: T.List;
 }
 
-function element<K extends ComponentName>(context: Context, name: K, props: ComponentProps[K], key: Key): ReactElement {
-  const component = (context.components[name] ?? defaultComponents[name]) as ComponentType<ComponentProps[K]>;
-  return createElement(component, { ...props, key } as ComponentProps[K] & Attributes);
+/**
+ * The rendering of a node by its component. An override is rendered as a
+ * React component. A default component is a plain function of its props
+ * without hooks, so it is called here and its elements are used directly:
+ * this halves the depth of the element tree. React's server renderer
+ * recurses once per level of that tree, and when it runs out of stack it
+ * retries the subtree in a new task and, with React 19.3, its output loses
+ * elements; the core nests documents up to 64 blocks and 64 inline spans
+ * deep, and with a component around every element such a document came
+ * close enough to the default stack size for that to happen.
+ */
+function element<K extends ComponentName>(context: Context, name: K, props: ComponentProps[K], key: Key): ReactNode {
+  const override = context.components[name] as ComponentType<ComponentProps[K]> | undefined;
+  if (override !== undefined) return createElement(override, { ...props, key } as ComponentProps[K] & Attributes);
+  const rendered = (defaultComponents[name] as (props: ComponentProps[K]) => ReactNode)(props);
+  return isValidElement(rendered) ? cloneElement(rendered, { key }) : rendered;
 }
 
 function unreachable(_: never): null {
