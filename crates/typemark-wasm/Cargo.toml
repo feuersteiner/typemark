@@ -1,0 +1,19 @@
+[package]
+name = "typemark-wasm"
+version = "0.1.0"
+description = "WebAssembly build of the Typemark core for the typemark npm package"
+readme = "README.md"
+# Shipped inside the npm package (packages/typemark), not on crates.io.
+publish = false
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+# cdylib is the .wasm module; rlib lets the session logic be unit-tested on
+# the host.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+typemark = { path = "../typemark", version = "0.1.0" }
