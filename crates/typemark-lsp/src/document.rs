@@ -89,6 +89,18 @@ impl View<'_> {
     pub(crate) fn range(&self, range: Range) -> Value {
         range_json(self.position(range.start), self.position(range.end))
     }
+
+    /// The protocol positions of many source ranges, in time linear in the
+    /// text's length plus the number of ranges.
+    pub(crate) fn ranges(&self, ranges: &[Range]) -> Vec<(Position, Position)> {
+        let offsets: Vec<usize> = ranges
+            .iter()
+            .flat_map(|r| [r.start, r.end])
+            .map(|o| self.map.text_offset(o))
+            .collect();
+        let positions = self.lines.positions(&offsets);
+        positions.chunks(2).map(|p| (p[0], p[1])).collect()
+    }
 }
 
 pub(crate) fn position_json(p: Position) -> Value {

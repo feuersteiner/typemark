@@ -7,12 +7,12 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
-use typemark::Severity;
+use typemark::{Range, Severity};
 
 use crate::actions;
 use crate::completion;
 use crate::document::{range_json, read_position, read_range, Document};
-use crate::position::{Encoding, Lines};
+use crate::position::{Encoding, Lines, Position};
 use crate::protocol::{self, Incoming};
 use crate::root;
 use crate::uri;
@@ -411,34 +411,47 @@ impl Server {
         Ok(())
     }
 
-    /// The diagnostics of a document as protocol diagnostics.
-    fn diagnostics(&self, document: &Document) -> Vec<(typemark::Diagnostic, Value)> {
+    /// The diagnostics of a document as protocol diagnostics, with their
+    /// protocol ranges. All ranges are converted together, so the work is
+    /// linear in the document's length plus the number of diagnostics.
+    fn diagnostics<'a>(&self, document: &'a Document) -> Vec<Converted<'a>> {
         let view = document.view(self.client.encoding);
-        document
-            .parsed
-            .diagnostics
+        let found = &document.parsed.diagnostics;
+        let all: Vec<Range> = found
+            .iter()
+            .flat_map(|d| std::iter::once(d.range).chain(d.related.iter().copied()))
+            .collect();
+        let mut positions = view.ranges(&all).into_iter();
+        found
             .iter()
             .map(|d| {
+                let (start, end) = positions.next().expect("one range per diagnostic");
+                let related: Vec<(Position, Position)> =
+                    positions.by_ref().take(d.related.len()).collect();
                 let mut value = json!({
-                    "range": view.range(d.range),
+                    "range": range_json(start, end),
                     "severity": match d.severity { Severity::Error => 1, Severity::Warning => 2 },
                     "code": d.code.as_str(),
                     "source": "typemark",
                     "message": d.message,
                 });
-                if self.client.related_information && !d.related.is_empty() {
-                    value["relatedInformation"] = d
-                        .related
-                        .iter()
-                        .map(|r| {
+                if self.client.related_information && !related.is_empty() {
+                    value["relatedInformation"] = related
+                        .into_iter()
+                        .map(|(s, e)| {
                             json!({
-                                "location": { "uri": document.uri, "range": view.range(*r) },
+                                "location": { "uri": document.uri, "range": range_json(s, e) },
                                 "message": "First occurrence",
                             })
                         })
                         .collect();
                 }
-                (d.clone(), value)
+                Converted {
+                    diagnostic: d,
+                    value,
+                    start,
+                    end,
+                }
             })
             .collect()
     }
@@ -447,7 +460,7 @@ impl Server {
         let diagnostics: Vec<Value> = self
             .diagnostics(document)
             .into_iter()
-            .map(|(_, v)| v)
+            .map(|c| c.value)
             .collect();
         let mut params = json!({ "uri": document.uri, "diagnostics": diagnostics });
         if let Some(version) = document.version {
@@ -508,29 +521,49 @@ impl Server {
         }
         let view = document.view(self.client.encoding);
         let mut actions = Vec::new();
-        for (diagnostic, value) in self.diagnostics(document) {
-            let (d_start, d_end) = (
-                view.position(diagnostic.range.start),
-                view.position(diagnostic.range.end),
-            );
-            if d_start > end || start > d_end {
+        let mut verified = 0;
+        for c in self.diagnostics(document) {
+            if c.start > end || start > c.end {
                 continue;
             }
-            let Some(fix) = actions::fix(document, &diagnostic) else {
+            // Each fix is checked by parsing the fixed text, so the number
+            // checked per request is capped to keep a request linear in the
+            // document's size.
+            if verified == MAX_VERIFIED_FIXES {
+                break;
+            }
+            let Some(fix) = actions::candidate(document, c.diagnostic) else {
                 continue;
             };
+            verified += 1;
+            if !actions::verified(document, c.diagnostic, &fix) {
+                continue;
+            }
             let edit_range =
                 range_json(view.position(fix.range.start), view.position(fix.range.end));
             actions.push(json!({
                 "title": fix.title,
                 "kind": "quickfix",
-                "diagnostics": [value],
+                "diagnostics": [c.value],
                 "isPreferred": true,
                 "edit": { "changes": { document.uri.clone(): [ { "range": edit_range, "newText": fix.text } ] } },
             }));
         }
         Ok(Value::Array(actions))
     }
+}
+
+/// The most quick fixes checked for one `textDocument/codeAction` request.
+/// Editors ask for the diagnostics at the cursor or selection, which are
+/// far fewer; past the cap, a request offers no more fixes.
+pub(crate) const MAX_VERIFIED_FIXES: usize = 16;
+
+/// A diagnostic with its protocol form and range.
+struct Converted<'a> {
+    diagnostic: &'a typemark::Diagnostic,
+    value: Value,
+    start: Position,
+    end: Position,
 }
 
 /// A `window/logMessage` warning, for problems with notifications, which

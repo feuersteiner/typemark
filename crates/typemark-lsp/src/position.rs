@@ -6,8 +6,6 @@
 //! every U+0000 becomes U+FFFD. Ranges from the core are mapped to the
 //! editor's text first, then converted to lines and columns of that text.
 
-use typemark::LineIndex;
-
 /// How columns are counted (`PositionEncodingKind`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Encoding {
@@ -58,32 +56,92 @@ pub(crate) struct Position {
 /// protocol and ENC-3 define them.
 pub(crate) struct Lines<'a> {
     text: &'a str,
-    index: LineIndex<'a>,
+    /// The offset of each line's first character.
+    starts: Vec<usize>,
     encoding: Encoding,
 }
 
 impl<'a> Lines<'a> {
     pub(crate) fn new(text: &'a str, encoding: Encoding) -> Lines<'a> {
+        let b = text.as_bytes();
+        let mut starts = vec![0];
+        let mut i = 0;
+        while i < b.len() {
+            match b[i] {
+                b'\r' if b.get(i + 1) == Some(&b'\n') => {
+                    i += 2;
+                    starts.push(i);
+                }
+                b'\r' | b'\n' => {
+                    i += 1;
+                    starts.push(i);
+                }
+                _ => i += 1,
+            }
+        }
         Lines {
             text,
-            index: LineIndex::new(text),
+            starts,
             encoding,
         }
     }
 
-    /// The position of a byte offset of the text.
-    pub(crate) fn position(&self, offset: usize) -> Position {
-        let line = self.index.position(offset).line;
-        let (start, _) = self.index.line_range(line).unwrap_or((0, 0));
-        let mut end = offset.min(self.text.len());
-        while !self.text.is_char_boundary(end) {
-            end -= 1;
+    /// An offset clamped to the text and moved back to a character start.
+    fn clamp(&self, offset: usize) -> usize {
+        let mut offset = offset.min(self.text.len());
+        while !self.text.is_char_boundary(offset) {
+            offset -= 1;
         }
-        let character = self.text[start..end]
+        offset
+    }
+
+    fn line_of(&self, offset: usize) -> usize {
+        self.starts.partition_point(|&s| s <= offset) - 1
+    }
+
+    fn units(&self, from: usize, to: usize) -> usize {
+        #[cfg(test)]
+        tests::SCANNED.with(|n| n.set(n.get() + (to - from)));
+        self.text[from..to]
             .chars()
             .map(|c| self.encoding.width(c))
-            .sum();
+            .sum()
+    }
+
+    /// The position of a byte offset of the text.
+    pub(crate) fn position(&self, offset: usize) -> Position {
+        let offset = self.clamp(offset);
+        let line = self.line_of(offset);
+        let character = self.units(self.starts[line], offset);
         Position { line, character }
+    }
+
+    /// The positions of many byte offsets, in time linear in the length of
+    /// the text plus the number of offsets: they are converted in sorted
+    /// order, counting each column on from the previous offset on the same
+    /// line instead of from the line's start.
+    pub(crate) fn positions(&self, offsets: &[usize]) -> Vec<Position> {
+        let mut order: Vec<usize> = (0..offsets.len()).collect();
+        order.sort_by_key(|&i| offsets[i]);
+        let mut out = vec![
+            Position {
+                line: 0,
+                character: 0
+            };
+            offsets.len()
+        ];
+        let (mut at, mut line, mut character) = (0, 0, 0);
+        for i in order {
+            let offset = self.clamp(offsets[i]);
+            let target = self.line_of(offset);
+            if target != line || offset < at {
+                (at, line, character) = (self.starts[target], target, 0);
+            }
+            character += self.units(at, offset);
+            at = offset;
+            out[i] = Position { line, character };
+        }
+        out
     }
 
     /// The byte offset of a position. As the protocol requires, a column
@@ -91,9 +149,12 @@ impl<'a> Lines<'a> {
     /// last means the end of the text. A column inside a character means
     /// the start of that character.
     pub(crate) fn offset(&self, position: Position) -> usize {
-        let Some((start, end)) = self.index.line_range(position.line) else {
+        let Some(&start) = self.starts.get(position.line) else {
             return self.text.len();
         };
+        let end = self.text[start..]
+            .find(['\n', '\r'])
+            .map_or(self.text.len(), |i| start + i);
         let mut units = 0;
         for (i, c) in self.text[start..end].char_indices() {
             units += self.encoding.width(c);
@@ -113,38 +174,40 @@ pub(crate) struct SourceMap {
     /// Text offsets of every U+0000, each 1 byte in the text and 3 bytes
     /// (U+FFFD) in the source.
     nuls: Vec<usize>,
+    /// Source offsets of those U+FFFD.
+    replaced: Vec<usize>,
 }
 
 impl SourceMap {
     pub(crate) fn new(text: &str) -> SourceMap {
         let bom = if text.starts_with('\u{FEFF}') { 3 } else { 0 };
-        let nuls = text.match_indices('\0').map(|(i, _)| i).collect();
-        SourceMap { bom, nuls }
+        let nuls: Vec<usize> = text.match_indices('\0').map(|(i, _)| i).collect();
+        let replaced = nuls
+            .iter()
+            .enumerate()
+            .map(|(k, &n)| n - bom + 2 * k)
+            .collect();
+        SourceMap {
+            bom,
+            nuls,
+            replaced,
+        }
     }
 
     /// The text offset of a source offset. An offset inside a U+FFFD that
     /// replaced a U+0000 maps to that U+0000.
     pub(crate) fn text_offset(&self, source: usize) -> usize {
-        let mut text = source + self.bom;
-        for (k, &n) in self.nuls.iter().enumerate() {
-            // Where this U+0000's replacement starts in the source.
-            let s = n - self.bom + 2 * k;
-            if source >= s + 3 {
-                text -= 2;
-            } else {
-                if source > s {
-                    text = n;
-                }
-                break;
-            }
+        let whole = self.replaced.partition_point(|&s| s + 3 <= source);
+        match self.replaced.get(whole) {
+            Some(&s) if s < source => self.nuls[whole],
+            _ => source + self.bom - 2 * whole,
         }
-        text
     }
 
     /// The source offset of a text offset. Offsets inside a leading U+FEFF
     /// map to 0.
     pub(crate) fn source_offset(&self, text: usize) -> usize {
-        let before = self.nuls.iter().take_while(|&&n| n < text).count();
+        let before = self.nuls.partition_point(|&n| n < text);
         text.saturating_sub(self.bom) + 2 * before
     }
 }
@@ -152,6 +215,35 @@ impl SourceMap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    thread_local! {
+        /// Bytes of text scanned to count columns, to test how conversion
+        /// scales.
+        pub(super) static SCANNED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    #[test]
+    fn many_positions_scan_the_text_once() {
+        // One long line with an offset every few characters, given out of
+        // order: converting them one by one would scan the line for each.
+        let line = "ab😀 ".repeat(20_000);
+        let text = format!("x\n{line}\nend");
+        let offsets: Vec<usize> = (2..text.len())
+            .step_by(7)
+            .filter(|&o| text.is_char_boundary(o))
+            .rev()
+            .collect();
+        let lines = Lines::new(&text, Encoding::Utf16);
+        SCANNED.with(|n| n.set(0));
+        let bulk = lines.positions(&offsets);
+        let scanned = SCANNED.with(|n| n.get());
+        assert!(scanned <= text.len(), "scanned {scanned} of {}", text.len());
+        // The same results as one by one.
+        for (o, p) in offsets.iter().zip(&bulk).step_by(997) {
+            assert_eq!(lines.position(*o), *p);
+        }
+        assert_eq!(lines.positions(&[]), vec![]);
+    }
 
     #[test]
     fn positions_in_each_encoding() {

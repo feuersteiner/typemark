@@ -38,12 +38,6 @@ pub(crate) struct Fix {
     pub(crate) text: String,
 }
 
-/// The quick fix for a diagnostic of the document, if it has one.
-pub(crate) fn fix(document: &Document, diagnostic: &Diagnostic) -> Option<Fix> {
-    let fix = candidate(document, diagnostic)?;
-    verified(document, diagnostic, &fix).then_some(fix)
-}
-
 fn insert(at: usize, text: impl Into<String>, title: impl Into<String>) -> Option<Fix> {
     Some(Fix {
         title: title.into(),
@@ -60,7 +54,8 @@ fn replace(range: Range, text: impl Into<String>, title: impl Into<String>) -> O
     })
 }
 
-fn candidate(document: &Document, d: &Diagnostic) -> Option<Fix> {
+/// The fix a diagnostic would get, before it is verified.
+pub(crate) fn candidate(document: &Document, d: &Diagnostic) -> Option<Fix> {
     let source = document.parsed.source.as_str();
     let tree = &document.parsed.document;
     let r = d.range;
@@ -281,7 +276,7 @@ fn list_item_in(block: &Block, range: Range) -> Option<&[Block]> {
 /// Whether applying the fix removes the diagnostic without adding any:
 /// every diagnostic of the fixed text, mapped back across the edit, must be
 /// one of the document's diagnostics other than the one fixed.
-fn verified(document: &Document, diagnostic: &Diagnostic, fix: &Fix) -> bool {
+pub(crate) fn verified(document: &Document, diagnostic: &Diagnostic, fix: &Fix) -> bool {
     let view_map = crate::position::SourceMap::new(&document.text);
     let start = view_map.text_offset(fix.range.start);
     let end = view_map.text_offset(fix.range.end);
